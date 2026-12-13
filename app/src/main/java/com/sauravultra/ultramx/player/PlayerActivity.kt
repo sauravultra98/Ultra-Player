@@ -745,15 +745,15 @@ class PlayerActivity : AppCompatActivity() {
                 text = item.label
                 textSize = 12f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(if (item.active) Color.WHITE else palette.textPrimary)
                 setPadding((8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt())
                 layoutParams = GridLayout.LayoutParams().apply {
                     width = 0
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 }
-                val fill = if (item.active) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 24)
-                val stroke = if (item.active) Color.WHITE else ColorUtils.setAlphaComponent(Color.WHITE, 45)
+                val fill = if (item.active) palette.primary else ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 24 else 14)
+                val stroke = if (item.active) palette.primary else palette.strokeColor
                 ThemeEngine.applyPillSurface(this, fill, stroke, 16f, palette.primary)
                 setOnClickListener { item.onClick() }
             }
@@ -1122,7 +1122,7 @@ class PlayerActivity : AppCompatActivity() {
         val tvLabel = TextView(this).apply {
             text = name
             textSize = 12f
-            setTextColor(Color.WHITE)
+            setTextColor(palette.textPrimary)
             layoutParams = LinearLayout.LayoutParams((82 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val tvValue = TextView(this).apply {
@@ -1203,6 +1203,12 @@ class PlayerActivity : AppCompatActivity() {
         b.tvVideoTitle.setTextColor(palette.textPrimary)
         b.tvCurrentTime.setTextColor(palette.textPrimary)
         b.tvTotalTime.setTextColor(palette.textSecondary)
+        b.tvSelectorTitle.setTextColor(palette.textPrimary)
+        b.tvToolsTitle.setTextColor(palette.textPrimary)
+        b.tvFilterTitle.setTextColor(palette.textPrimary)
+        b.btnCloseSelector.setColorFilter(palette.textPrimary)
+        b.btnCloseTools.setColorFilter(palette.textPrimary)
+        b.btnCloseFilters.setColorFilter(palette.textPrimary)
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
@@ -1248,6 +1254,10 @@ class PlayerActivity : AppCompatActivity() {
                 )
             }
         }
+        exoPlayer?.setVideoChangeFrameRateStrategy(
+            if (enabled) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        )
         b.glSurfaceView.renderMode = if (enabled) {
             android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY
         } else {
@@ -1282,7 +1292,7 @@ class PlayerActivity : AppCompatActivity() {
                 id = View.generateViewId()
                 text = label
                 textSize = 13.5f
-                setTextColor(Color.WHITE)
+                setTextColor(palette.textPrimary)
                 buttonTintList = tint
                 setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
                 isChecked = isSelected
@@ -1368,15 +1378,15 @@ class PlayerActivity : AppCompatActivity() {
                 text = name
                 textSize = 11f
                 gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
                 setPadding((6 * d).toInt(), (7 * d).toInt(), (6 * d).toInt(), (7 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = (4 * d).toInt()
                 }
                 ThemeEngine.applyPillSurface(
                     this,
-                    if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 22),
-                    if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 50),
+                    if (selected) palette.primary else ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 22 else 12),
+                    if (selected) palette.primary else palette.strokeColor,
                     12f,
                     palette.primary
                 )
@@ -1395,7 +1405,7 @@ class PlayerActivity : AppCompatActivity() {
             text = "Audio Volume: $curPct%"
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(palette.textPrimary)
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val volSeek = SeekBar(this).apply {
@@ -1462,7 +1472,7 @@ class PlayerActivity : AppCompatActivity() {
             text = "Subtitle Size: ${subStyle.fontSizeSp.roundToInt()}sp"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(palette.textPrimary)
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val sizeSeek = SeekBar(this).apply {
@@ -1487,7 +1497,7 @@ class PlayerActivity : AppCompatActivity() {
             text = "Subtitle Delay: +${String.format(Locale.US, "%.1f", subtitleDelayMs / 1000f)}s"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(palette.textPrimary)
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         }
         val delaySeek = SeekBar(this).apply {

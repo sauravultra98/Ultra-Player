@@ -305,16 +305,19 @@ object MediaScanner {
                 }
                 if (fps <= 0 && videoTrackIdx >= 0) {
                     extractor.selectTrack(videoTrackIdx)
-                    val times = ArrayList<Long>(6)
-                    while (times.size < 6) {
+                    val times = ArrayList<Long>(16)
+                    var steps = 0
+                    while (times.size < 16 && steps < 48) {
                         val t = extractor.sampleTime
                         if (t < 0L) break
-                        if (times.isEmpty() || t > times.last()) times.add(t)
+                        times.add(t)
+                        steps++
                         if (!extractor.advance()) break
                     }
-                    if (times.size >= 2) {
-                        val totalDelta = times.last() - times.first()
-                        val avgDelta = totalDelta.toDouble() / (times.size - 1)
+                    val distinct = times.distinct().sorted()
+                    if (distinct.size >= 4) {
+                        val totalDelta = distinct.last() - distinct.first()
+                        val avgDelta = totalDelta.toDouble() / (distinct.size - 1)
                         if (avgDelta > 1000.0) {
                             fps = kotlin.math.round(1_000_000.0 / avgDelta).toInt().coerceIn(1, 240)
                         }

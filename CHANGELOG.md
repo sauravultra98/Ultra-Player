@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.6
+- **Fixed Player Dialog & Sheet Light/Dark Text Contrast:** Replaced all hardcoded `Color.WHITE` labels, titles, close buttons, RadioButtons, EQ chips, and Options grid buttons with `palette.textPrimary` / `palette.strokeColor` so Light Mode dialogs and sheets are crisp and readable.
+- **Fixed B-Frame FPS Miscalculation:** Sorted `MediaExtractor` presentation timestamps (`sampleTime`) in `MediaScanner.loadVideoFps` so B-frame reordering no longer produces wrong FPS values on the video list.
+- **60 FPS Frame Rate Strategy:** Updated `apply60FpsMode` to set `VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF` on `ExoPlayer` alongside 60Hz display refresh rate and `Surface.setFrameRate(60f)`.
+
 ## v1.20.5
 - **Refined Material 3 Dark & Light Theme:** Updated Material 3 neutral charcoal Dark (`#121214` / `#1C1C1F` / `#26262A`) and crisp Light (`#F5F5F7` / `#FFFFFF` / `#EEEEF2`) surfaces and subtle borders across all cards, dialogs, and player UI to match the design system.
 
