@@ -1158,18 +1158,14 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerTheme() {
-        val glassFill = if (palette.isFluid) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#111827"), 190)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), 220)
-        }
-        val stroke = if (palette.isFluid) Color.parseColor("#44FFFFFF") else Color.parseColor("#24FFFFFF")
-        val radius = if (palette.isFluid) 24f else 14f
+        val glassFill = palette.surfaceGlass
+        val stroke = palette.strokeColor
 
         val d = resources.displayMetrics.density
         b.playerTopBar.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(glassFill)
             cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 16f * d, 16f * d, 16f * d, 16f * d)
+            setStroke((1f * d).toInt(), stroke)
         }
         b.playerBottomBar.background = android.graphics.drawable.GradientDrawable().apply {
             setColor(glassFill)
@@ -1182,9 +1178,13 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.osdCenterCard, glassFill, stroke, 20f)
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnUnlockCorner, glassFill, stroke, 999f)
-        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 195), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 205), Color.WHITE, 999f)
+        listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach {
+            ThemeEngine.applyPillSurface(it, glassFill, stroke, 999f, palette.primary)
+        }
+        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 235), Color.WHITE, 999f)
+        b.btnPlayPause.setColorFilter(Color.WHITE)
+        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 215), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 215), Color.WHITE, 999f)
         val sheetGlass = palette.surfaceGlass
         ThemeEngine.applyPillSurface(b.playerToolsSheet, sheetGlass, stroke, 22f)
         ThemeEngine.applyPillSurface(b.filterStudioSheet, sheetGlass, stroke, 22f)

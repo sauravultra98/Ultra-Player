@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.7
+- **Player Light/Dark Glass UI & Concept Buttons:** Applied `palette.surfaceGlass` and `palette.strokeColor` to `playerTopBar`, `playerBottomBar`, `osdVerticalCard`, `osdCenterCard`, `btnUnlockCorner`, and all player sheets (`playerToolsSheet`, `filterStudioSheet`, `playerSelectorSheet`), plus circular frosted glass pills behind `btnPrevVideo`, `btnRew10`, `btnFwd10`, `btnNextVideo` and white icon on `btnPlayPause` matching the concept UI.
+
 ## v1.20.6
 - **Fixed Player Dialog & Sheet Light/Dark Text Contrast:** Replaced all hardcoded `Color.WHITE` labels, titles, close buttons, RadioButtons, EQ chips, and Options grid buttons with `palette.textPrimary` / `palette.strokeColor` so Light Mode dialogs and sheets are crisp and readable.
 - **Fixed B-Frame FPS Miscalculation:** Sorted `MediaExtractor` presentation timestamps (`sampleTime`) in `MediaScanner.loadVideoFps` so B-frame reordering no longer produces wrong FPS values on the video list.
