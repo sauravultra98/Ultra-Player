@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.20.14
+- **HW Button Accent**: Matched `HW` (`btnDecoder`) accent color to `palette.primary` for consistency with `btnFilters`.
+- **Retained Zoom & Decoder**: Preserved screen size/zoom (`130%` etc.) and `HW`/`SW`/`HW+` selection across all videos.
+- **Popup Blur & Corners**: Increased player UI popup frosted blur opacity by ~50% for better readability, and added blur-behind with rounded corners and `clipToOutline` on video screen popups/sheets.
+- **Multi-Select Video Actions**: Added **Select All**, **Move Selected**, **Copy Selected**, and **Delete Selected** actions in the video list selection menu.
+
 ## v1.20.13
 - **Fixed 8h+ Video Duration, Thumbnail & Played Progress:** Probed `MediaMetadataRetriever` metadata even when `MediaStore.Video.Media` reports `0ms` duration so 8+ hour videos show exact duration, thumbnail, and played progress bar.
 - **Fixed Search on Folders Tab:** Searching from the Folders tab now searches across all videos and hides `swipeRefresh` when `No Videos Found` is displayed.

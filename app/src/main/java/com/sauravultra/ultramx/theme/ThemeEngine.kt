@@ -253,8 +253,8 @@ object ThemeEngine {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val topAlpha = if (elevated) 218 else 206
-        val botAlpha = if (elevated) 200 else 188
+        val topAlpha = if (elevated) 244 else 238
+        val botAlpha = if (elevated) 236 else 228
         val topColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), topAlpha)
         } else {
@@ -422,7 +422,13 @@ object ThemeEngine {
             .setView(container)
             .create()
 
-        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && palette.isFluid) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes.apply { blurBehindRadius = 40 }
+            }
+        }
 
         fun addActionBtn(label: String, isPrimary: Boolean, onClick: () -> Unit) {
             val btn = android.widget.TextView(context).apply {

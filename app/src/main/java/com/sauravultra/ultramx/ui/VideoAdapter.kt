@@ -187,6 +187,14 @@ class VideoAdapter(
         onSelectionChanged?.invoke(0)
     }
 
+    fun selectAll() {
+        selectedUris.clear()
+        currentList.forEach { selectedUris.add(it.uriString) }
+        isSelectionMode = selectedUris.isNotEmpty()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(selectedUris.size)
+    }
+
     fun getSelectedVideos(): List<VideoItem> =
         currentList.filter { it.uriString in selectedUris }
 

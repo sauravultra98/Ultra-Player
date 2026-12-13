@@ -531,6 +531,7 @@ class PlayerActivity : AppCompatActivity() {
         p.prepare()
         p.playWhenReady = true
         b.tvVideoTitle.text = videoTitle
+        applyAspectAndZoom()
         scheduleHideControls()
     }
 
@@ -1247,7 +1248,7 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayPause.setColorFilter(Color.WHITE)
         b.btnPlayPause.elevation = 8f * d
 
-        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 230), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnDecoder, palette.primary, palette.primary, 999f)
         ThemeEngine.applyPillSurface(
             b.btnPlayerTools,
             iconPillFill,
@@ -1261,6 +1262,9 @@ class PlayerActivity : AppCompatActivity() {
         b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
         b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
         b.playerSelectorSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+        b.playerToolsSheet.clipToOutline = true
+        b.filterStudioSheet.clipToOutline = true
+        b.playerSelectorSheet.clipToOutline = true
         b.playerToolsSheet.elevation = 14f * d
         b.filterStudioSheet.elevation = 14f * d
         b.playerSelectorSheet.elevation = 14f * d

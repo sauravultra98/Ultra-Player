@@ -2159,11 +2159,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateSelectionUi(count: Int) {
         if (count > 0) {
-            b.tvAppTitle.text = "$count selected (Tap to clear)"
+            b.tvAppTitle.text = "$count selected"
             b.tvAppTitle.setOnClickListener { videoAdapter.clearSelection() }
-            b.tvQuickSearchLabel.text = "Delete ($count)"
-            b.tvQuickSearchLabel.setTextColor(Color.parseColor("#EF4444"))
-            b.tvQuickSearchLabel.setOnClickListener { deleteSelectedVideos() }
+            b.tvQuickSearchLabel.text = "Actions ($count)"
+            b.tvQuickSearchLabel.setTextColor(palette.primary)
+            b.tvQuickSearchLabel.setOnClickListener { anchor ->
+                val popup = PopupMenu(this, anchor)
+                popup.menu.add(0, 1, 0, "Move Selected")
+                popup.menu.add(0, 2, 1, "Copy Selected")
+                popup.menu.add(0, 3, 2, "Delete Selected")
+                popup.menu.add(0, 4, 3, "Select All")
+                popup.menu.add(0, 5, 4, "Clear Selection")
+                popup.setOnMenuItemClickListener { item ->
+                    when (item.itemId) {
+                        1 -> transferSelectedVideos(isMove = true)
+                        2 -> transferSelectedVideos(isMove = false)
+                        3 -> deleteSelectedVideos()
+                        4 -> videoAdapter.selectAll()
+                        5 -> videoAdapter.clearSelection()
+                    }
+                    true
+                }
+                popup.show()
+            }
         } else {
             b.tvAppTitle.text = "UltraMx"
             b.tvAppTitle.setOnClickListener(null)
@@ -2171,6 +2189,72 @@ class MainActivity : AppCompatActivity() {
             b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
             b.tvQuickSearchLabel.setOnClickListener(null)
         }
+    }
+
+    private fun transferSelectedVideos(isMove: Boolean) {
+        val selected = videoAdapter.getSelectedVideos()
+        if (selected.isEmpty()) return
+        val d = resources.displayMetrics.density
+        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val subtitle = TextView(this).apply {
+            text = "${if (isMove) "Move" else "Copy"} ${selected.size} selected video(s) to:"
+            textSize = 13f
+            setTextColor(palette.textSecondary)
+            setPadding(0, 0, 0, (10 * d).toInt())
+        }
+        container.addView(subtitle)
+
+        val radioGroup = android.widget.RadioGroup(this).apply { orientation = android.widget.RadioGroup.VERTICAL }
+        val tintList = android.content.res.ColorStateList.valueOf(palette.primary)
+        val folderById = mutableMapOf<Int, VideoFolder>()
+        allFolders.forEach { folder ->
+            val rb = android.widget.RadioButton(this).apply {
+                id = View.generateViewId()
+                text = "${folder.name} (${folder.videos.size})"
+                textSize = 14f
+                setTextColor(palette.textPrimary)
+                buttonTintList = tintList
+                setPadding((6 * d).toInt(), (8 * d).toInt(), 0, (8 * d).toInt())
+            }
+            folderById[rb.id] = folder
+            radioGroup.addView(rb)
+        }
+        if (folderById.isNotEmpty()) radioGroup.check(folderById.keys.first())
+        container.addView(radioGroup)
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = if (isMove) "Move ${selected.size} Videos" else "Copy ${selected.size} Videos",
+            bodyView = container,
+            positiveText = if (isMove) "Move" else "Copy",
+            onPositive = {
+                val folder = folderById[radioGroup.checkedRadioButtonId] ?: return@showStyledDialog
+                videoAdapter.clearSelection()
+                lifecycleScope.launch {
+                    var okCount = 0
+                    val pendingDeletes = mutableListOf<Uri>()
+                    selected.forEach { video ->
+                        val res = MediaScanner.copyOrMoveVideo(this@MainActivity, video, folder.path, folder.name, isMove)
+                        if (res.success) {
+                            okCount++
+                            res.pendingDeleteUri?.let { pendingDeletes.add(it) }
+                        }
+                    }
+                    if (isMove && pendingDeletes.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val pending = MediaStore.createDeleteRequest(contentResolver, pendingDeletes)
+                        deleteRequestLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+                    }
+                    Toast.makeText(
+                        this@MainActivity,
+                        "${if (isMove) "Moved" else "Copied"} $okCount/${selected.size} to ${folder.name}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    loadLibrary()
+                }
+            },
+            negativeText = "Cancel"
+        )
     }
 
     private fun deleteSelectedVideos() {
