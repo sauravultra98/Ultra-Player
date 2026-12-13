@@ -85,13 +85,19 @@ object MediaScanner {
                     } else {
                         "Internal Storage"
                     }
-                    val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
+                    var durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
                     var sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
                     if (sizeBytes <= 0L && path.isNotBlank()) {
                         sizeBytes = runCatching { File(path).length() }.getOrDefault(0L)
                     }
-                    val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
-                    val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+                    var width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
+                    var height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+                    if (durationMs <= 0L && path.isNotBlank() && File(path).canRead()) {
+                        val (pDur, pW, pH) = probeVideoMeta(path)
+                        if (pDur > 0L) durationMs = pDur
+                        if (width <= 0 && pW > 0) width = pW
+                        if (height <= 0 && pH > 0) height = pH
+                    }
                     val dateAdded = cursor.getLong(dateCol)
                     val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
 

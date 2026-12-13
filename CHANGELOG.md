@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.13
+- **Fixed 8h+ Video Duration, Thumbnail & Played Progress:** Probed `MediaMetadataRetriever` metadata even when `MediaStore.Video.Media` reports `0ms` duration so 8+ hour videos show exact duration, thumbnail, and played progress bar.
+- **Fixed Search on Folders Tab:** Searching from the Folders tab now searches across all videos and hides `swipeRefresh` when `No Videos Found` is displayed.
+- **Unified Player Accent & Font:** Applied `palette.primary` to `seekBar.thumbTintList` and `ThemeEngine.applyFontRecursively` to the full `playerRoot`.
+
 ## v1.20.12
 - **Fixed Top Bar Clipping & Uniform `HW` Pill Size:** Added `clipChildren=false`, `clipToPadding=false`, `20dp` edge padding on `playerTopBar`, and removed `1.15x` icon-pack scaling on circular pill buttons so all top-bar and transport circles match `btnDecoder` cleanly without clipping.
 - **Material 3 Solid Surfaces (No Blur):** `ThemeEngine.applyCardSurface` and `PlayerActivity` `RenderEffect` blur now apply frosted glass blur only when **ColorOS 17 Fluid** is selected, keeping **Material 3** solid and clean.

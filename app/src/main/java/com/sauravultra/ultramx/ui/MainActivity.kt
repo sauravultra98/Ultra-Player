@@ -1145,15 +1145,13 @@ class MainActivity : AppCompatActivity() {
 
         val q = searchQuery.lowercase(Locale.ROOT)
         val cols = prefs.homeGridColumns.coerceIn(1, 3)
-        if (currentTab == Tab.FOLDERS && activeFolder == null) {
+        if (currentTab == Tab.FOLDERS && activeFolder == null && q.isEmpty()) {
             b.folderHeaderBar.visibility = View.GONE
             val visibleFolders = allFolders.filter {
                 prefs.showHiddenFolders || !prefs.isFolderHidden(it.bucketId)
             }
-            val filtered = if (q.isEmpty()) visibleFolders else visibleFolders.filter {
-                it.name.lowercase(Locale.ROOT).contains(q)
-            }
-            if (filtered.isEmpty()) {
+            if (visibleFolders.isEmpty()) {
+                b.swipeRefresh.visibility = View.GONE
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
@@ -1164,7 +1162,7 @@ class MainActivity : AppCompatActivity() {
                     LinearLayoutManager(this)
                 }
                 b.recyclerView.adapter = folderAdapter
-                folderAdapter.submit(filtered, palette)
+                folderAdapter.submit(visibleFolders, palette)
             }
         } else {
             val folder = activeFolder

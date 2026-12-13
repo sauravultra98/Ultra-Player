@@ -1304,14 +1304,14 @@ class PlayerActivity : AppCompatActivity() {
             palette.primary,
             trackInactive
         )
-        b.seekBar.thumbTintList = ColorStateList.valueOf(palette.secondary)
+        b.seekBar.thumbTintList = ColorStateList.valueOf(palette.primary)
         b.osdVerticalProgress.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
             thicknessDp,
             palette.primary,
             trackInactive
         )
-        ThemeEngine.applyFontRecursively(b.controlsOverlay, prefs.appFontStyle)
+        ThemeEngine.applyFontRecursively(b.playerRoot, prefs.appFontStyle)
 
         if (b.playerRoot.tag != "blur_hooked") {
             b.playerRoot.tag = "blur_hooked"
