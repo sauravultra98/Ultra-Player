@@ -253,17 +253,17 @@ object ThemeEngine {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val topAlpha = if (elevated) 190 else 180
-        val botAlpha = if (elevated) 168 else 158
+        val topAlpha = if (elevated) 218 else 206
+        val botAlpha = if (elevated) 200 else 188
         val topColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(palette.surfaceElevated, topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), topAlpha)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#F2F7FF"), topAlpha)
         }
         val bottomColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(palette.surface, botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#141B29"), botAlpha)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#EFF4FA"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#E0ECFF"), botAlpha)
         }
         return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE

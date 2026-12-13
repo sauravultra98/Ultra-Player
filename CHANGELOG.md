@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.11
+- **Frost-Blue Glass Pills & Stronger Blur:** Added cool frost-blue gradient tint (`#F2F7FF` → `#E0ECFF` Light / `#1E293B` → `#141B29` Dark) across `frostedGradientDrawable`, player bars, circular icon pills, and `Options` pill, with `36f` `RenderEffect` backdrop blur behind open popups.
+- **Circular `HW` Pill & Prominent Toolbar Padding:** Made `btnDecoder` a `36dp × 36dp` circle matching all other top-bar icons, increased `playerTopBar` edge padding (`18dp`) and inter-button spacing (`8–10dp`) so buttons never clip near rounded corners.
+
 ## v1.20.10
 - **Enhanced Light Mode Frosted Blur & Bold Popup Text:** Tuned `frostedGradientDrawable` translucency (`190/168`) for visible backdrop blur in Light & Dark modes, and applied bold typography across player popups.
 - **Identical Circular Glass Pills & Active-Only Accent:** Standardized all 4 center transport buttons to `48dp` circles and top bar buttons to `36dp` circles with `8dp` spacing, using accent color only when Filters or Subtitles are active.

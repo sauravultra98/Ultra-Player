@@ -1166,14 +1166,14 @@ class PlayerActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
 
         val barTopColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(palette.surfaceElevated, 224)
+            ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), 222)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, 228)
+            ColorUtils.setAlphaComponent(Color.parseColor("#F2F7FF"), 226)
         }
         val barBotColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(palette.surface, 198)
+            ColorUtils.setAlphaComponent(Color.parseColor("#141B29"), 204)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#EEF3F9"), 204)
+            ColorUtils.setAlphaComponent(Color.parseColor("#E0ECFF"), 210)
         }
         b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
@@ -1191,9 +1191,9 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         val iconPillFill = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(palette.surfaceElevated, 212)
+            ColorUtils.setAlphaComponent(Color.parseColor("#243247"), 216)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, 215)
+            ColorUtils.setAlphaComponent(Color.parseColor("#E8F1FF"), 224)
         }
         ThemeEngine.applyPillSurface(b.btnFloatRotate, iconPillFill, stroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, stroke, 999f, palette.primary)
@@ -1247,12 +1247,13 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 230), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(
             b.btnPlayerTools,
-            ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 28 else 16),
+            iconPillFill,
             stroke,
             999f,
             palette.primary
         )
         b.btnPlayerTools.setTextColor(palette.textPrimary)
+        b.btnPlayerTools.elevation = 3f * d
 
         b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
         b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
@@ -1320,7 +1321,7 @@ class PlayerActivity : AppCompatActivity() {
                     lastPopupOpen = popupOpen
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val eff = if (popupOpen) {
-                            android.graphics.RenderEffect.createBlurEffect(26f, 26f, android.graphics.Shader.TileMode.CLAMP)
+                            android.graphics.RenderEffect.createBlurEffect(36f, 36f, android.graphics.Shader.TileMode.CLAMP)
                         } else {
                             null
                         }
