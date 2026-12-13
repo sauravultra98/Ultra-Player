@@ -1269,8 +1269,8 @@ class PlayerActivity : AppCompatActivity() {
         b.filterStudioSheet.elevation = 14f * d
         b.playerSelectorSheet.elevation = 14f * d
         val uiAlpha = (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
-        b.topControls.alpha = uiAlpha
-        b.bottomControls.alpha = uiAlpha
+        b.playerTopBar.alpha = uiAlpha
+        b.playerBottomBar.alpha = uiAlpha
 
         ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(
