@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.9
+- **Unified Frosted Glass Blur Across Player, List, Folders, About & Dialogs:** Added `ThemeEngine.frostedGradientDrawable` with balanced 2-stop Light/Dark frosted gradients, `surfaceGlass` contrast tuning (`218` Light / `206` Dark), and Android 12+ GPU `RenderEffect` backdrop blur behind open player popups so text is crisp over any video frame.
+- **Concept-Matched Circular Glass Icon Pills:** Added `36dp` circular frosted glass pills behind `btnBack`, `btnFilters`, `btnAudio`, `btnSubtitles`, and `btnPip`, alongside `btnPrevVideo`/`btnRew10`/`btnFwd10`/`btnNextVideo` and a frosted `Options` pill matching the concept UI.
+
 ## v1.20.8
 - **True Translucent Frosted Glass & Larger Player Popups:** Reduced `surfaceGlass` opacity (`165` Light / `178` Dark) for genuine frosted glass translucency instead of opaque white, enlarged `filterStudioSheet` / `playerToolsSheet` (`460dp`) and `playerSelectorSheet` (`420dp`) by ~35% so all titles and preset chips fit without clipping, and themed `tvToolsTitle`, `tvFilterTitle`, `filterPageIndicator`, and preset chips with `palette.textPrimary`.
 

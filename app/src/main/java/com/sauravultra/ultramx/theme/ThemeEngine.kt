@@ -117,15 +117,15 @@ object ThemeEngine {
         }
 
         val surfaceGlass = if (isDark) {
-            ColorUtils.setAlphaComponent(surfaceElevated, 178)
+            ColorUtils.setAlphaComponent(surfaceElevated, 206)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, 165)
+            ColorUtils.setAlphaComponent(Color.WHITE, 218)
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {
-            if (isDark) Color.parseColor("#2CFFFFFF") else Color.parseColor("#220F172A")
+            if (isDark) Color.parseColor("#38FFFFFF") else Color.parseColor("#2E0F172A")
         } else {
-            if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#1E0F172A")
+            if (isDark) Color.parseColor("#30FFFFFF") else Color.parseColor("#280F172A")
         }
 
         val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
@@ -244,6 +244,37 @@ object ThemeEngine {
         view.elevation = if (palette.isFluid) 0f else 4f * d
     }
 
+    fun frostedGradientDrawable(
+        context: Context,
+        palette: ThemePalette,
+        cornerDp: Float,
+        elevated: Boolean = false,
+        showBorder: Boolean = true
+    ): GradientDrawable {
+        val density = context.resources.displayMetrics.density
+        val radiusPx = cornerDp * density
+        val topAlpha = if (elevated) 232 else 218
+        val botAlpha = if (elevated) 204 else 192
+        val topColor = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(palette.surfaceElevated, topAlpha)
+        } else {
+            ColorUtils.setAlphaComponent(Color.WHITE, topAlpha)
+        }
+        val bottomColor = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(palette.surface, botAlpha)
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#EFF4FA"), botAlpha)
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(topColor, bottomColor)).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            if (showBorder) {
+                val strokePx = (1.05f * density).toInt().coerceAtLeast(1)
+                setStroke(strokePx, palette.strokeColor)
+            }
+        }
+    }
+
     fun applyCardSurface(
         view: View,
         palette: ThemePalette,
@@ -254,21 +285,7 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val fill = if (palette.isFluid) {
-            if (elevated) palette.surfaceGlass else ColorUtils.setAlphaComponent(palette.surface, if (palette.isDark) 215 else 235)
-        } else {
-            if (elevated) palette.surfaceElevated else palette.surface
-        }
-
-        val bgDrawable = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = radiusPx
-            setColor(fill)
-            if (showBorder) {
-                val strokePx = if (palette.isFluid) (1.1f * density).toInt() else (0.9f * density).toInt()
-                setStroke(strokePx.coerceAtLeast(1), palette.strokeColor)
-            }
-        }
+        val bgDrawable = frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder)
 
         if (clickableRipple) {
             val rippleColor = ColorUtils.setAlphaComponent(palette.primary, 40)
@@ -282,7 +299,7 @@ object ThemeEngine {
             view.background = bgDrawable
         }
 
-        view.elevation = if (palette.isFluid) 0f else if (elevated) 5f * density else 2f * density
+        view.elevation = if (elevated) 8f * density else 3f * density
     }
 
     fun applyPillSurface(
@@ -479,19 +496,20 @@ object ThemeEngine {
             }
             FolderSurfaceStyle.GLASS -> {
                 val top = ColorUtils.setAlphaComponent(
-                    customTint?.let { ColorUtils.blendARGB(palette.surfaceElevated, it, 0.28f) } ?: palette.surfaceGlass,
-                    if (palette.isDark) 195 else 210
+                    customTint?.let { ColorUtils.blendARGB(palette.surfaceElevated, it, 0.24f) }
+                        ?: if (palette.isDark) palette.surfaceElevated else Color.WHITE,
+                    224
                 )
                 val bottom = ColorUtils.setAlphaComponent(
-                    customTint?.let { ColorUtils.blendARGB(palette.surface, it, 0.14f) } ?: palette.surface,
-                    if (palette.isDark) 150 else 175
+                    customTint?.let { ColorUtils.blendARGB(palette.surface, it, 0.14f) }
+                        ?: if (palette.isDark) palette.surface else Color.parseColor("#EFF4FA"),
+                    196
                 )
                 GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(top, bottom)).apply {
                     cornerRadius = radiusPx
                     if (showBorder) {
-                        val stroke = customTint?.let { ColorUtils.setAlphaComponent(it, 150) }
-                            ?: ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else palette.primary, if (palette.isDark) 58 else 75)
-                        setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
+                        val stroke = customTint?.let { ColorUtils.setAlphaComponent(it, 150) } ?: palette.strokeColor
+                        setStroke((1.1f * d).toInt().coerceAtLeast(1), stroke)
                     }
                 }
             }

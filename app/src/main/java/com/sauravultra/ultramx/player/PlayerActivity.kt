@@ -1162,36 +1162,82 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyPlayerTheme() {
         val glassFill = palette.surfaceGlass
         val stroke = palette.strokeColor
-
         val d = resources.displayMetrics.density
-        b.playerTopBar.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(glassFill)
-            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 16f * d, 16f * d, 16f * d, 16f * d)
-            setStroke((1f * d).toInt(), stroke)
+
+        val barTopColor = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(palette.surfaceElevated, 224)
+        } else {
+            ColorUtils.setAlphaComponent(Color.WHITE, 228)
         }
-        b.playerBottomBar.background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(glassFill)
+        val barBotColor = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(palette.surface, 198)
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#EEF3F9"), 204)
+        }
+        b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(barTopColor, barBotColor)
+        ).apply {
+            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 18f * d, 18f * d, 18f * d, 18f * d)
+            setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+        }
+        b.playerBottomBar.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(barTopColor, barBotColor)
+        ).apply {
             cornerRadii = floatArrayOf(20f * d, 20f * d, 20f * d, 20f * d, 0f, 0f, 0f, 0f)
-            setStroke((1f * d).toInt(), stroke)
+            setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
         }
-        ThemeEngine.applyPillSurface(b.btnFloatRotate, glassFill, stroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.btnFloatColor, glassFill, stroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.osdVerticalCard, glassFill, stroke, 20f)
-        ThemeEngine.applyPillSurface(b.osdCenterCard, glassFill, stroke, 20f)
+
+        val iconPillFill = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(palette.surfaceElevated, 212)
+        } else {
+            ColorUtils.setAlphaComponent(Color.WHITE, 215)
+        }
+        ThemeEngine.applyPillSurface(b.btnFloatRotate, iconPillFill, stroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, stroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, stroke, 999f)
+
+        listOf(
+            b.btnBack, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip,
+            b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo
+        ).forEach {
+            ThemeEngine.applyPillSurface(it, iconPillFill, stroke, 999f, palette.primary)
+            it.setColorFilter(palette.textPrimary)
+            it.elevation = 3f * d
+            ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
+        }
+
+        b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
+        b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
+        b.osdVerticalLabel.setTextColor(palette.textPrimary)
+        b.osdVerticalIcon.setColorFilter(palette.textPrimary)
+        b.osdCenterTitle.setTextColor(palette.textPrimary)
+        b.osdCenterSubtitle.setTextColor(palette.textSecondary)
+
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnUnlockCorner, glassFill, stroke, 999f)
-        listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach {
-            ThemeEngine.applyPillSurface(it, glassFill, stroke, 999f, palette.primary)
-        }
-        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 235), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 240), Color.WHITE, 999f)
         b.btnPlayPause.setColorFilter(Color.WHITE)
-        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 215), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 215), Color.WHITE, 999f)
-        val sheetGlass = palette.surfaceGlass
-        ThemeEngine.applyPillSurface(b.playerToolsSheet, sheetGlass, stroke, 22f)
-        ThemeEngine.applyPillSurface(b.filterStudioSheet, sheetGlass, stroke, 22f)
-        ThemeEngine.applyPillSurface(b.playerSelectorSheet, sheetGlass, stroke, 22f)
-        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 200), Color.WHITE, 999f)
+        b.btnPlayPause.elevation = 8f * d
+
+        ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 230), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(
+            b.btnPlayerTools,
+            ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 28 else 16),
+            stroke,
+            999f,
+            palette.primary
+        )
+        b.btnPlayerTools.setTextColor(palette.textPrimary)
+
+        b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+        b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+        b.playerSelectorSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+        b.playerToolsSheet.elevation = 14f * d
+        b.filterStudioSheet.elevation = 14f * d
+        b.playerSelectorSheet.elevation = 14f * d
+
+        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(
             b.btnResetFilters,
             ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 28 else 18),
@@ -1221,28 +1267,45 @@ class PlayerActivity : AppCompatActivity() {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
             height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
-        listOf(
-            b.btnBack, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip,
-            b.btnRew10, b.btnFwd10, b.btnPrevVideo, b.btnNextVideo
-        ).forEach {
-            it.setColorFilter(palette.textPrimary)
-            ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
-        }
+
         val thicknessDp = prefs.progressThicknessDp
+        val trackInactive = ColorUtils.setAlphaComponent(palette.textSecondary, 68)
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
             thicknessDp,
             palette.primary,
-            ColorUtils.setAlphaComponent(Color.WHITE, 64)
+            trackInactive
         )
         b.seekBar.thumbTintList = ColorStateList.valueOf(palette.secondary)
         b.osdVerticalProgress.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
             thicknessDp,
             palette.primary,
-            ColorUtils.setAlphaComponent(Color.WHITE, 48)
+            trackInactive
         )
         ThemeEngine.applyFontRecursively(b.controlsOverlay, prefs.appFontStyle)
+
+        if (b.playerRoot.tag != "blur_hooked") {
+            b.playerRoot.tag = "blur_hooked"
+            var lastPopupOpen = false
+            b.playerRoot.viewTreeObserver.addOnGlobalLayoutListener {
+                val popupOpen = b.filterStudioSheet.visibility == View.VISIBLE ||
+                    b.playerToolsSheet.visibility == View.VISIBLE ||
+                    b.playerSelectorSheet.visibility == View.VISIBLE
+                if (popupOpen != lastPopupOpen) {
+                    lastPopupOpen = popupOpen
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val eff = if (popupOpen) {
+                            android.graphics.RenderEffect.createBlurEffect(26f, 26f, android.graphics.Shader.TileMode.CLAMP)
+                        } else {
+                            null
+                        }
+                        b.aspectFrame.setRenderEffect(eff)
+                        b.subtitleView.setRenderEffect(eff)
+                    }
+                }
+            }
+        }
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
