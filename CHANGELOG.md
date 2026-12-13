@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.15
+- **Player UI & Popup Blur/Opacity Sliders**: Added **Player UI Opacity**, **Popup Menu Opacity**, and **Popup Menu Blur** progress bar sliders under the **Themes** tab, wired to player controls, OSD cards, player sheets, and styled dialogs.
+
 ## v1.20.14
 - **HW Button Accent**: Matched `HW` (`btnDecoder`) accent color to `palette.primary` for consistency with `btnFilters`.
 - **Retained Zoom & Decoder**: Preserved screen size/zoom (`130%` etc.) and `HW`/`SW`/`HW+` selection across all videos.

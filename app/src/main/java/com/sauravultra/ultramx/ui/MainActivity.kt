@@ -1787,6 +1787,15 @@ class MainActivity : AppCompatActivity() {
         addSeekSlider(cardVideo, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
             prefs.playerBottomBarHeightDp = it; refreshAll()
         }
+        addSeekSlider(cardVideo, "Player UI Opacity", 10, 100, prefs.playerUiOpacity, "%") {
+            prefs.playerUiOpacity = it; refreshAll()
+        }
+        addSeekSlider(cardVideo, "Popup Menu Opacity", 20, 100, prefs.popupMenuOpacity, "%") {
+            prefs.popupMenuOpacity = it; refreshAll()
+        }
+        addSeekSlider(cardVideo, "Popup Menu Blur", 0, 100, prefs.popupMenuBlur, "%") {
+            prefs.popupMenuBlur = it; refreshAll()
+        }
 
         // CARD 5: Typography & Display DPI
         val cardFont = createCard("Typography & Display DPI", "Global font family & interface scale")

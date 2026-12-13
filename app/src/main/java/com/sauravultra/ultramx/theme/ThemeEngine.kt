@@ -249,12 +249,21 @@ object ThemeEngine {
         palette: ThemePalette,
         cornerDp: Float,
         elevated: Boolean = false,
-        showBorder: Boolean = true
+        showBorder: Boolean = true,
+        opacityPct: Int? = null
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val topAlpha = if (elevated) 244 else 238
-        val botAlpha = if (elevated) 236 else 228
+        val topAlpha = if (opacityPct != null) {
+            (255f * opacityPct.coerceIn(10, 100) / 100f).toInt()
+        } else {
+            if (elevated) 244 else 238
+        }
+        val botAlpha = if (opacityPct != null) {
+            (topAlpha - 8).coerceAtLeast(20)
+        } else {
+            if (elevated) 236 else 228
+        }
         val topColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), topAlpha)
         } else {
@@ -391,7 +400,13 @@ object ThemeEngine {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding((18 * d).toInt(), (18 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
         }
-        applyCardSurface(container, palette, cornerDp = 24f, elevated = true, clickableRipple = false)
+        val prefs = com.sauravultra.ultramx.data.PreferencesManager(context)
+        if (palette.isFluid) {
+            container.background = frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+            container.clipToOutline = true
+        } else {
+            applyCardSurface(container, palette, cornerDp = 24f, elevated = true, clickableRipple = false)
+        }
 
         val titleTv = android.widget.TextView(context).apply {
             text = title
@@ -424,9 +439,9 @@ object ThemeEngine {
 
         dialog.window?.apply {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && palette.isFluid) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && palette.isFluid && prefs.popupMenuBlur > 0) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply { blurBehindRadius = 40 }
+                attributes = attributes.apply { blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(1, 64) }
             }
         }
 

@@ -1236,8 +1236,8 @@ class PlayerActivity : AppCompatActivity() {
         b.btnSubtitles.scaleY = 1.0f
         b.btnSubtitles.elevation = 3f * d
 
-        b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
-        b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
+        b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+        b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
         b.osdVerticalLabel.setTextColor(palette.textPrimary)
         b.osdVerticalIcon.setColorFilter(palette.textPrimary)
         b.osdCenterTitle.setTextColor(palette.textPrimary)
@@ -1259,15 +1259,18 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayerTools.setTextColor(palette.textPrimary)
         b.btnPlayerTools.elevation = 3f * d
 
-        b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
-        b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
-        b.playerSelectorSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+        b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+        b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+        b.playerSelectorSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
         b.playerToolsSheet.clipToOutline = true
         b.filterStudioSheet.clipToOutline = true
         b.playerSelectorSheet.clipToOutline = true
         b.playerToolsSheet.elevation = 14f * d
         b.filterStudioSheet.elevation = 14f * d
         b.playerSelectorSheet.elevation = 14f * d
+        val uiAlpha = (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
+        b.topControls.alpha = uiAlpha
+        b.bottomControls.alpha = uiAlpha
 
         ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(

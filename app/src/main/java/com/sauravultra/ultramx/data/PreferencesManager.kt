@@ -351,6 +351,18 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, 94).coerceIn(56, 120)
         set(value) = prefs.edit().putInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, value.coerceIn(56, 120)).apply()
 
+    var playerUiOpacity: Int
+        get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_UI_OPACITY, value.coerceIn(10, 100)).apply()
+
+    var popupMenuOpacity: Int
+        get() = prefs.getInt(KEY_POPUP_MENU_OPACITY, 94).coerceIn(20, 100)
+        set(value) = prefs.edit().putInt(KEY_POPUP_MENU_OPACITY, value.coerceIn(20, 100)).apply()
+
+    var popupMenuBlur: Int
+        get() = prefs.getInt(KEY_POPUP_MENU_BLUR, 75).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt(KEY_POPUP_MENU_BLUR, value.coerceIn(0, 100)).apply()
+
     var showHiddenFolders: Boolean
         get() = prefs.getBoolean(KEY_SHOW_HIDDEN_FOLDERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_HIDDEN_FOLDERS, value).apply()
@@ -397,6 +409,9 @@ class PreferencesManager(context: Context) {
         private const val KEY_PLAYER_TOP_WIDTH_PCT = "player_top_width_pct"
         private const val KEY_PLAYER_TOP_HEIGHT_DP = "player_top_height_dp"
         private const val KEY_PLAYER_BOTTOM_HEIGHT_DP = "player_bottom_height_dp"
+        private const val KEY_PLAYER_UI_OPACITY = "player_ui_opacity"
+        private const val KEY_POPUP_MENU_OPACITY = "popup_menu_opacity"
+        private const val KEY_POPUP_MENU_BLUR = "popup_menu_blur"
         private const val KEY_APP_FONT = "app_font_style"
         private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
         private const val KEY_APP_DISPLAY_DENSITY_SCALE = "app_display_density_scale"
