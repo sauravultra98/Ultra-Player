@@ -1204,8 +1204,6 @@ class PlayerActivity : AppCompatActivity() {
         b.tvCurrentTime.setTextColor(palette.textPrimary)
         b.tvTotalTime.setTextColor(palette.textSecondary)
         b.tvSelectorTitle.setTextColor(palette.textPrimary)
-        b.tvToolsTitle.setTextColor(palette.textPrimary)
-        b.tvFilterTitle.setTextColor(palette.textPrimary)
         b.btnCloseSelector.setColorFilter(palette.textPrimary)
         b.btnCloseTools.setColorFilter(palette.textPrimary)
         b.btnCloseFilters.setColorFilter(palette.textPrimary)
