@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.16
+- **60 FPS Temporal Frame-Blending**: Added real-time OpenGL temporal frame-blending (`uFrameAlpha` + `GL_BLEND`) to `VideoGlSurfaceView` when **60 FPS** is enabled, smoothing 24fps/30fps offline videos at 60Hz.
+
 ## v1.20.15
 - **Player UI & Popup Blur/Opacity Sliders**: Added **Player UI Opacity**, **Popup Menu Opacity**, and **Popup Menu Blur** progress bar sliders under the **Themes** tab, wired to player controls, OSD cards, player sheets, and styled dialogs.
 

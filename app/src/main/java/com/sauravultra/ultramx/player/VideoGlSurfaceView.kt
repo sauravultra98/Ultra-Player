@@ -60,6 +60,12 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         requestRender()
     }
 
+    fun setFrameBlendEnabled(enabled: Boolean) {
+        renderer.frameBlendEnabled = enabled
+        renderer.needsInitialClear = true
+        requestRender()
+    }
+
     fun setVideoSize(width: Int, height: Int, pixelAspectRatio: Float = 1f) {
         renderer.setVideoSize(width, height, pixelAspectRatio)
         requestRender()
@@ -142,6 +148,9 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uVignetteLoc = 0
         private var uTexelSizeLoc = 0
         private var uBypassLoc = 0
+        private var uFrameAlphaLoc = 0
+        @Volatile var frameBlendEnabled: Boolean = false
+        @Volatile var needsInitialClear: Boolean = true
 
         private val vertexBuffer: FloatBuffer = ByteBuffer
             .allocateDirect(QUAD_VERTICES.size * 4)
@@ -181,6 +190,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uVignetteLoc = GLES20.glGetUniformLocation(programId, "uVignette")
             uTexelSizeLoc = GLES20.glGetUniformLocation(programId, "uTexelSize")
             uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
+            uFrameAlphaLoc = GLES20.glGetUniformLocation(programId, "uFrameAlpha")
 
             val textures = IntArray(1)
             GLES20.glGenTextures(1, textures, 0)
@@ -244,8 +254,20 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             } catch (_: Exception) {
             }
 
-            GLES20.glClearColor(0f, 0f, 0f, 1f)
-            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            val blend = frameBlendEnabled
+            if (blend) {
+                if (needsInitialClear) {
+                    GLES20.glClearColor(0f, 0f, 0f, 1f)
+                    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+                    needsInitialClear = false
+                }
+                GLES20.glEnable(GLES20.GL_BLEND)
+                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            } else {
+                GLES20.glDisable(GLES20.GL_BLEND)
+                GLES20.glClearColor(0f, 0f, 0f, 1f)
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            }
 
             computeMvpMatrix()
 
@@ -274,6 +296,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 1f / videoHeight.coerceAtLeast(1)
             )
             GLES20.glUniform1i(uBypassLoc, if (bypassFilter) 1 else 0)
+            GLES20.glUniform1f(uFrameAlphaLoc, if (frameBlendEnabled) 0.55f else 1.0f)
 
             vertexBuffer.position(0)
             GLES20.glVertexAttribPointer(aPositionLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
@@ -437,11 +460,12 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform float uVignette;
             uniform vec2 uTexelSize;
             uniform int uBypass;
+            uniform float uFrameAlpha;
 
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
                 if (uBypass == 1) {
-                    gl_FragColor = vec4(color, 1.0);
+                    gl_FragColor = vec4(color, uFrameAlpha);
                     return;
                 }
 
@@ -487,7 +511,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     color *= clamp(1.0 - dist * uVignette * 1.5, 0.0, 1.0);
                 }
 
-                gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+                gl_FragColor = vec4(clamp(color, 0.0, 1.0), uFrameAlpha);
             }
         """
     }

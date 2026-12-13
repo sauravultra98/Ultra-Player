@@ -1359,6 +1359,7 @@ class PlayerActivity : AppCompatActivity() {
             if (enabled) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
             else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
         )
+        b.glSurfaceView.setFrameBlendEnabled(enabled)
         b.glSurfaceView.renderMode = if (enabled) {
             android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY
         } else {
