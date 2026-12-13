@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.8
+- **True Translucent Frosted Glass & Larger Player Popups:** Reduced `surfaceGlass` opacity (`165` Light / `178` Dark) for genuine frosted glass translucency instead of opaque white, enlarged `filterStudioSheet` / `playerToolsSheet` (`460dp`) and `playerSelectorSheet` (`420dp`) by ~35% so all titles and preset chips fit without clipping, and themed `tvToolsTitle`, `tvFilterTitle`, `filterPageIndicator`, and preset chips with `palette.textPrimary`.
+
 ## v1.20.7
 - **Player Light/Dark Glass UI & Concept Buttons:** Applied `palette.surfaceGlass` and `palette.strokeColor` to `playerTopBar`, `playerBottomBar`, `osdVerticalCard`, `osdCenterCard`, `btnUnlockCorner`, and all player sheets (`playerToolsSheet`, `filterStudioSheet`, `playerSelectorSheet`), plus circular frosted glass pills behind `btnPrevVideo`, `btnRew10`, `btnFwd10`, `btnNextVideo` and white icon on `btnPlayPause` matching the concept UI.
 

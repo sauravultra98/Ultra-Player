@@ -116,18 +116,10 @@ object ThemeEngine {
             else -> Color.parseColor("#EEEEF2")
         }
 
-        val surfaceGlass = if (style == DesignStyle.COLOROS_17_FLUID) {
-            if (isDark) {
-                ColorUtils.setAlphaComponent(surfaceElevated, 218)
-            } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, 236)
-            }
+        val surfaceGlass = if (isDark) {
+            ColorUtils.setAlphaComponent(surfaceElevated, 178)
         } else {
-            if (isDark) {
-                ColorUtils.setAlphaComponent(surface, 235)
-            } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, 245)
-            }
+            ColorUtils.setAlphaComponent(Color.WHITE, 165)
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {

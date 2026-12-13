@@ -994,25 +994,27 @@ class PlayerActivity : AppCompatActivity() {
         b.filterPresetsRow.removeAllViews()
         val d = resources.displayMetrics.density
         VideoFilterPreset.entries.forEach { preset ->
+            val selected = currentFilter == preset.config
             val chip = TextView(this).apply {
                 text = preset.label
-                textSize = 12f
-                setTextColor(Color.WHITE)
+                textSize = 11.5f
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
                 gravity = Gravity.CENTER
-                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                setPadding((11 * d).toInt(), (5 * d).toInt(), (11 * d).toInt(), (5 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    (32 * d).toInt()
-                ).apply { marginEnd = (8 * d).toInt() }
+                    (30 * d).toInt()
+                ).apply { marginEnd = (6 * d).toInt() }
                 ThemeEngine.applyPillSurface(
                     this,
-                    ColorUtils.setAlphaComponent(palette.primary, 90),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 70),
+                    if (selected) palette.primary else ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 24 else 14),
+                    if (selected) palette.primary else palette.strokeColor,
                     999f,
                     palette.primary
                 )
                 setOnClickListener {
                     updateFilter(preset.config)
+                    rebuildPresetChips()
                     rebuildFilterSliders()
                 }
             }
@@ -1204,6 +1206,9 @@ class PlayerActivity : AppCompatActivity() {
         b.tvCurrentTime.setTextColor(palette.textPrimary)
         b.tvTotalTime.setTextColor(palette.textSecondary)
         b.tvSelectorTitle.setTextColor(palette.textPrimary)
+        b.tvToolsTitle.setTextColor(palette.textPrimary)
+        b.tvFilterTitle.setTextColor(palette.textPrimary)
+        b.filterPageIndicator.setTextColor(palette.textSecondary)
         b.btnCloseSelector.setColorFilter(palette.textPrimary)
         b.btnCloseTools.setColorFilter(palette.textPrimary)
         b.btnCloseFilters.setColorFilter(palette.textPrimary)
