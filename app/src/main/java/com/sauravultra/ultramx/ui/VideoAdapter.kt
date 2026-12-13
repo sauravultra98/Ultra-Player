@@ -161,10 +161,34 @@ class VideoAdapter(
     private var isGrid: Boolean,
     private val scope: CoroutineScope,
     private val onVideoClick: (VideoItem, Int) -> Unit,
-    private val onMoreClick: (VideoItem, View) -> Unit
+    private val onMoreClick: (VideoItem, View) -> Unit,
+    private val onSelectionChanged: ((Int) -> Unit)? = null
 ) : ListAdapter<VideoItem, RecyclerView.ViewHolder>(VIDEO_DIFF) {
 
     private var lastStyleKey: String = ""
+    val selectedUris = LinkedHashSet<String>()
+    var isSelectionMode: Boolean = false
+        private set
+
+    fun toggleSelection(uriString: String) {
+        if (!selectedUris.add(uriString)) {
+            selectedUris.remove(uriString)
+        }
+        isSelectionMode = selectedUris.isNotEmpty()
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(selectedUris.size)
+    }
+
+    fun clearSelection() {
+        if (selectedUris.isEmpty() && !isSelectionMode) return
+        selectedUris.clear()
+        isSelectionMode = false
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(0)
+    }
+
+    fun getSelectedVideos(): List<VideoItem> =
+        currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
         val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}"
@@ -243,11 +267,32 @@ class VideoAdapter(
             }
             ThemeEngine.applyFontRecursively(b.cardRoot, prefs.appFontStyle)
 
+            val isSelected = video.uriString in selectedUris
+            b.cardRoot.alpha = if (isSelectionMode && !isSelected) 0.72f else 1.0f
+            if (isSelected) {
+                ThemeEngine.applyPillSurface(
+                    b.cardRoot,
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(palette.primary, 48),
+                    palette.primary,
+                    palette.cornerRadiusDp,
+                    palette.primary
+                )
+            }
             b.btnFavorite.visibility = View.GONE
             b.btnMore.setColorFilter(palette.textSecondary)
             ThemeEngine.applyIconPackToBarIcon(b.btnMore, prefs.iconPackStyle)
             b.btnMore.setOnClickListener { onMoreClick(video, it) }
-            b.cardRoot.setOnClickListener { onVideoClick(video, pos) }
+            b.cardRoot.setOnClickListener {
+                if (isSelectionMode) {
+                    toggleSelection(video.uriString)
+                } else {
+                    onVideoClick(video, pos)
+                }
+            }
+            b.cardRoot.setOnLongClickListener {
+                toggleSelection(video.uriString)
+                true
+            }
 
             thumbJob?.cancel()
             b.ivThumb.setImageResource(R.drawable.ic_video)
@@ -314,9 +359,30 @@ class VideoAdapter(
             }
             ThemeEngine.applyFontRecursively(b.cardRoot, prefs.appFontStyle)
 
+            val isSelected = video.uriString in selectedUris
+            b.cardRoot.alpha = if (isSelectionMode && !isSelected) 0.72f else 1.0f
+            if (isSelected) {
+                ThemeEngine.applyPillSurface(
+                    b.cardRoot,
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(palette.primary, 48),
+                    palette.primary,
+                    palette.cornerRadiusDp,
+                    palette.primary
+                )
+            }
             b.btnMore.setColorFilter(palette.textSecondary)
             b.btnMore.setOnClickListener { onMoreClick(video, it) }
-            b.cardRoot.setOnClickListener { onVideoClick(video, pos) }
+            b.cardRoot.setOnClickListener {
+                if (isSelectionMode) {
+                    toggleSelection(video.uriString)
+                } else {
+                    onVideoClick(video, pos)
+                }
+            }
+            b.cardRoot.setOnLongClickListener {
+                toggleSelection(video.uriString)
+                true
+            }
 
             thumbJob?.cancel()
             b.ivThumb.setImageResource(R.drawable.ic_video)

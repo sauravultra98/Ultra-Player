@@ -1205,8 +1205,9 @@ class PlayerActivity : AppCompatActivity() {
         ).forEach {
             ThemeEngine.applyPillSurface(it, iconPillFill, stroke, 999f, palette.primary)
             it.setColorFilter(palette.textPrimary)
+            it.scaleX = 1.0f
+            it.scaleY = 1.0f
             it.elevation = 3f * d
-            ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
         }
         val filtersActive = !currentFilter.isDefault()
         ThemeEngine.applyPillSurface(
@@ -1217,8 +1218,9 @@ class PlayerActivity : AppCompatActivity() {
             palette.primary
         )
         b.btnFilters.setColorFilter(if (filtersActive) Color.WHITE else palette.textPrimary)
+        b.btnFilters.scaleX = 1.0f
+        b.btnFilters.scaleY = 1.0f
         b.btnFilters.elevation = 3f * d
-        ThemeEngine.applyIconPackToBarIcon(b.btnFilters, prefs.iconPackStyle)
 
         val subsActive = subtitlesEnabledByUser
         ThemeEngine.applyPillSurface(
@@ -1229,8 +1231,9 @@ class PlayerActivity : AppCompatActivity() {
             palette.primary
         )
         b.btnSubtitles.setColorFilter(if (subsActive) Color.WHITE else palette.textPrimary)
+        b.btnSubtitles.scaleX = 1.0f
+        b.btnSubtitles.scaleY = 1.0f
         b.btnSubtitles.elevation = 3f * d
-        ThemeEngine.applyIconPackToBarIcon(b.btnSubtitles, prefs.iconPackStyle)
 
         b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
         b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
@@ -1320,7 +1323,7 @@ class PlayerActivity : AppCompatActivity() {
                 if (popupOpen != lastPopupOpen) {
                     lastPopupOpen = popupOpen
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val eff = if (popupOpen) {
+                        val eff = if (popupOpen && palette.isFluid) {
                             android.graphics.RenderEffect.createBlurEffect(36f, 36f, android.graphics.Shader.TileMode.CLAMP)
                         } else {
                             null

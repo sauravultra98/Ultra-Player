@@ -222,7 +222,8 @@ class MainActivity : AppCompatActivity() {
                 val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
                 launchPlayer(list, idx)
             },
-            onMoreClick = { video, anchor -> showVideoMenu(video, anchor) }
+            onMoreClick = { video, anchor -> showVideoMenu(video, anchor) },
+            onSelectionChanged = { count -> updateSelectionUi(count) }
         )
 
         streamAdapter = StreamAdapter(
@@ -2155,6 +2156,61 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    private fun updateSelectionUi(count: Int) {
+        if (count > 0) {
+            b.tvAppTitle.text = "$count selected (Tap to clear)"
+            b.tvAppTitle.setOnClickListener { videoAdapter.clearSelection() }
+            b.tvQuickSearchLabel.text = "Delete ($count)"
+            b.tvQuickSearchLabel.setTextColor(Color.parseColor("#EF4444"))
+            b.tvQuickSearchLabel.setOnClickListener { deleteSelectedVideos() }
+        } else {
+            b.tvAppTitle.text = "UltraMx"
+            b.tvAppTitle.setOnClickListener(null)
+            b.tvQuickSearchLabel.text = "Search"
+            b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
+            b.tvQuickSearchLabel.setOnClickListener(null)
+        }
+    }
+
+    private fun deleteSelectedVideos() {
+        val selected = videoAdapter.getSelectedVideos()
+        if (selected.isEmpty()) return
+        val contentUris = selected.mapNotNull {
+            val u = Uri.parse(it.uriString)
+            if (u.scheme == "content") u else null
+        }
+        val filePaths = selected.mapNotNull {
+            val u = Uri.parse(it.uriString)
+            if (u.scheme == "file" && it.path.isNotBlank()) it.path else null
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && contentUris.isNotEmpty()) {
+            val pending = MediaStore.createDeleteRequest(contentResolver, contentUris)
+            deleteRequestLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+            filePaths.forEach { p -> runCatching { File(p).delete() } }
+            videoAdapter.clearSelection()
+        } else {
+            val tv = TextView(this).apply {
+                text = "Permanently delete ${selected.size} selected video(s)?"
+                textSize = 13f
+                setTextColor(palette.textPrimary)
+            }
+            ThemeEngine.showStyledDialog(
+                context = this,
+                palette = palette,
+                title = "Delete Selected",
+                bodyView = tv,
+                positiveText = "Delete",
+                onPositive = {
+                    contentUris.forEach { u -> runCatching { contentResolver.delete(u, null, null) } }
+                    filePaths.forEach { p -> runCatching { File(p).delete() } }
+                    videoAdapter.clearSelection()
+                    loadLibrary()
+                },
+                negativeText = "Cancel"
+            )
         }
     }
 

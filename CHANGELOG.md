@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.20.12
+- **Fixed Top Bar Clipping & Uniform `HW` Pill Size:** Added `clipChildren=false`, `clipToPadding=false`, `20dp` edge padding on `playerTopBar`, and removed `1.15x` icon-pack scaling on circular pill buttons so all top-bar and transport circles match `btnDecoder` cleanly without clipping.
+- **Material 3 Solid Surfaces (No Blur):** `ThemeEngine.applyCardSurface` and `PlayerActivity` `RenderEffect` blur now apply frosted glass blur only when **ColorOS 17 Fluid** is selected, keeping **Material 3** solid and clean.
+- **8h+ Video Duration, Thumbnail & Completion Progress:** Added `MediaMetadataRetriever` metadata probing (`probeVideoMeta`) and positive hash IDs in `MediaScanner` so 8+ hour direct-scanned videos display duration, thumbnail, and watched progress bars.
+- **Long-Press Multi-Video Selection & Batch Delete:** Long-pressing any video in the list or inside a folder enters multi-selection mode with visual highlight and a header **Delete (N)** action.
+
 ## v1.20.11
 - **Frost-Blue Glass Pills & Stronger Blur:** Added cool frost-blue gradient tint (`#F2F7FF` → `#E0ECFF` Light / `#1E293B` → `#141B29` Dark) across `frostedGradientDrawable`, player bars, circular icon pills, and `Options` pill, with `36f` `RenderEffect` backdrop blur behind open popups.
 - **Circular `HW` Pill & Prominent Toolbar Padding:** Made `btnDecoder` a `36dp × 36dp` circle matching all other top-bar icons, increased `playerTopBar` edge padding (`18dp`) and inter-button spacing (`8–10dp`) so buttons never clip near rounded corners.

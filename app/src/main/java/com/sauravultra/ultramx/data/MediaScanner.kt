@@ -199,19 +199,20 @@ object MediaScanner {
                             if (sizeBytes <= 0L) return@forEach
                             seenPaths.add(path)
                             val folderName = file.parentFile?.name ?: dir.name
+                            val (durMs, w, h) = probeVideoMeta(path)
                             videos.add(
                                 VideoItem(
-                                    id = path.hashCode().toLong(),
+                                    id = (path.hashCode().toLong() and 0x7FFFFFFFL).coerceAtLeast(1L),
                                     title = file.nameWithoutExtension,
                                     displayName = file.name,
                                     uriString = Uri.fromFile(file).toString(),
                                     path = path,
                                     folderName = folderName,
                                     bucketId = folderName.lowercase(Locale.ROOT),
-                                    durationMs = 0L,
+                                    durationMs = durMs,
                                     sizeBytes = sizeBytes,
-                                    width = 0,
-                                    height = 0,
+                                    width = w,
+                                    height = h,
                                     dateAddedSec = file.lastModified() / 1000L,
                                     mimeType = "video/*"
                                 )
@@ -247,6 +248,21 @@ object MediaScanner {
 
             Pair(sortedFolders, sortedVideos)
         }
+
+    private fun probeVideoMeta(path: String): Triple<Long, Int, Int> {
+        val mmr = android.media.MediaMetadataRetriever()
+        return try {
+            mmr.setDataSource(path)
+            val dur = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val w = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val h = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            Triple(dur, w, h)
+        } catch (_: Exception) {
+            Triple(0L, 0, 0)
+        } finally {
+            runCatching { mmr.release() }
+        }
+    }
 
     fun sortVideos(videos: List<VideoItem>, order: SortOrder): List<VideoItem> {
         return when (order) {

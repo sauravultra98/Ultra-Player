@@ -285,7 +285,19 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val bgDrawable = frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder)
+        val bgDrawable = if (palette.isFluid) {
+            frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder)
+        } else {
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(if (elevated) palette.surfaceElevated else palette.surface)
+                if (showBorder) {
+                    val strokePx = (1.0f * density).toInt().coerceAtLeast(1)
+                    setStroke(strokePx, palette.strokeColor)
+                }
+            }
+        }
 
         if (clickableRipple) {
             val rippleColor = ColorUtils.setAlphaComponent(palette.primary, 40)
