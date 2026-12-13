@@ -89,45 +89,45 @@ object ThemeEngine {
 
         val bg = when {
             isAmoled -> Color.BLACK
-            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#080D16")
+            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#0D1017")
             isDark -> Color.parseColor("#0F131A")
-            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#ECF3FB")
+            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F4F6FA")
             else -> Color.parseColor("#F1F5FA")
         }
 
         val bgTop = if (style == DesignStyle.COLOROS_17_FLUID) {
-            ColorUtils.blendARGB(bg, primary, if (isDark) 0.16f else 0.12f)
+            ColorUtils.blendARGB(bg, primary, if (isDark) 0.14f else 0.08f)
         } else {
             bg
         }
 
         val surface = when {
             isAmoled -> Color.parseColor("#0D1017")
-            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#131B2B")
+            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#181D26")
             isDark -> Color.parseColor("#181E28")
             else -> Color.parseColor("#FFFFFF")
         }
 
         val surfaceElevated = when {
             isAmoled -> Color.parseColor("#151A24")
-            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#1C273D")
+            isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#202734")
             isDark -> Color.parseColor("#222A38")
-            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F4F8FF")
+            style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F8FAFC")
             else -> Color.parseColor("#E6ECF5")
         }
 
         val surfaceGlass = if (style == DesignStyle.COLOROS_17_FLUID) {
             if (isDark) {
-                ColorUtils.setAlphaComponent(surfaceElevated, 204)
+                ColorUtils.setAlphaComponent(surfaceElevated, 218)
             } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, 218)
+                ColorUtils.setAlphaComponent(Color.WHITE, 236)
             }
         } else {
             surface
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {
-            if (isDark) Color.parseColor("#38FFFFFF") else Color.parseColor("#B8FFFFFF")
+            if (isDark) Color.parseColor("#2CFFFFFF") else Color.parseColor("#220F172A")
         } else {
             if (isDark) Color.parseColor("#1AFFFFFF") else Color.parseColor("#180F172A")
         }

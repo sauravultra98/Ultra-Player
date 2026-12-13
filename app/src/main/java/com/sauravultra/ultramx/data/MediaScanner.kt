@@ -12,7 +12,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
-import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
@@ -48,133 +47,136 @@ object MediaScanner {
                 MediaStore.Video.Media.MIME_TYPE
             )
 
-            // Scan each mounted external volume so videos on secondary/adopted storage
-            // are not omitted by devices whose default external URI only exposes primary storage.
-            val volumeNames = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                runCatching { MediaStore.getExternalVolumeNames(context).toList() }
-                    .getOrDefault(emptyList())
-                    .ifEmpty { listOf("external") }
-            } else listOf("external")
-            val seenUris = HashSet<String>()
+            val queryUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            context.contentResolver.query(
+                queryUri,
+                projection,
+                null,
+                null,
+                "${MediaStore.Video.Media.DATE_ADDED} DESC"
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
+                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+                val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
+                val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
+                val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+                val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+                val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+                val widthCol = cursor.getColumnIndex(MediaStore.Video.Media.WIDTH)
+                val heightCol = cursor.getColumnIndex(MediaStore.Video.Media.HEIGHT)
+                val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
+                val mimeCol = cursor.getColumnIndex(MediaStore.Video.Media.MIME_TYPE)
 
-            for (volumeName in volumeNames) {
-                val queryUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    MediaStore.Video.Media.getContentUri(volumeName)
-                } else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    val contentUri = ContentUris.withAppendedId(queryUri, id)
+                    val displayName = cursor.getString(nameCol) ?: "Video"
+                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
+                        ?: displayName.substringBeforeLast('.')
+                    val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                    val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
+                    val folderName = if (bucketNameCol >= 0) {
+                        cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
+                    } else {
+                        "Internal Storage"
+                    }
+                    val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
+                    var sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
+                    if (sizeBytes <= 0L && path.isNotBlank()) {
+                        sizeBytes = runCatching { File(path).length() }.getOrDefault(0L)
+                    }
+                    val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
+                    val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
+                    val dateAdded = cursor.getLong(dateCol)
+                    val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
 
-                try {
-                    context.contentResolver.query(
-                        queryUri, projection, null, null,
-                        "${MediaStore.Video.Media.DATE_ADDED} DESC"
-                    )?.use { cursor ->
-                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
-                        val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
-                        val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
-                        val dataCol = cursor.getColumnIndex(MediaStore.Video.Media.DATA)
-                        val bucketIdCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
-                        val bucketNameCol = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
-                        val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-                        val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
-                        val widthCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.WIDTH)
-                        val heightCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)
-                        val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
-                        val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE)
-
-                        while (cursor.moveToNext()) {
-                            val id = cursor.getLong(idCol)
-                            val contentUri = ContentUris.withAppendedId(queryUri, id)
-                            val uriString = contentUri.toString()
-                            if (!seenUris.add(uriString)) continue
-
-                            val displayName = cursor.getString(nameCol) ?: "Video"
-                            val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
-                                ?: displayName.substringBeforeLast('.')
-                            val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
-                            val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
-                            val folderName = if (bucketNameCol >= 0) {
-                                cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
-                            } else "Internal Storage"
-                            // Duration is a Long in milliseconds; intentionally no duration cap.
-                            val durationMs = cursor.getLong(durationCol).coerceAtLeast(0L)
-                            // Keep zero-size entries: downloaders/recorders can be indexed before
-                            // MediaStore has finished updating their size metadata.
-                            val sizeBytes = cursor.getLong(sizeCol).coerceAtLeast(0L)
-                            val width = if (widthCol >= 0) cursor.getInt(widthCol) else 0
-                            val height = if (heightCol >= 0) cursor.getInt(heightCol) else 0
-                            val dateAdded = cursor.getLong(dateCol)
-                            val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "video/*" else "video/*"
-
-                            videos.add(
-                                VideoItem(
-                                    id = id,
-                                    title = title,
-                                    displayName = displayName,
-                                    uriString = uriString,
-                                    path = path,
-                                    folderName = folderName,
-                                    bucketId = "$volumeName:$bucketId",
-                                    durationMs = durationMs,
-                                    sizeBytes = sizeBytes,
-                                    width = width,
-                                    height = height,
-                                    dateAddedSec = dateAdded,
-                                    mimeType = mime
-                                )
+                    if (sizeBytes > 0L) {
+                        videos.add(
+                            VideoItem(
+                                id = id,
+                                title = title,
+                                displayName = displayName,
+                                uriString = contentUri.toString(),
+                                path = path,
+                                folderName = folderName,
+                                bucketId = bucketId,
+                                durationMs = durationMs,
+                                sizeBytes = sizeBytes,
+                                width = width,
+                                height = height,
+                                dateAddedSec = dateAdded,
+                                mimeType = mime
                             )
-                        }
+                        )
                     }
-                } catch (_: SecurityException) {
-                    // A removable volume may be unavailable or outside granted storage access.
-                } catch (_: IllegalArgumentException) {
-                    // Ignore vendor-reported volume names unsupported by this MediaStore.
                 }
             }
 
-            // SAF fallback for downloader folders that are absent from MediaStore.
-            val treeUriString = context.getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE)
-                .getString("video_tree_uri", null)
-            if (!treeUriString.isNullOrBlank()) runCatching {
-                val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUriString))
-                val visited = HashSet<String>()
-                fun scanTree(folder: DocumentFile, depth: Int) {
-                    if (depth > 12 || !folder.isDirectory || !visited.add(folder.uri.toString())) return
-                    folder.listFiles().forEach { doc ->
-                        if (doc.isDirectory) scanTree(doc, depth + 1)
-                        else if (!doc.isDirectory && (doc.type?.startsWith("video/") == true ||
-                            doc.name?.substringAfterLast('.', "")?.lowercase(Locale.ROOT) in
-                            setOf("mp4", "mkv", "webm", "avi", "mov", "3gp", "ts", "m4v", "flv"))) {
-                            val uri = doc.uri
-                            val uriString = uri.toString()
-                            if (!seenUris.add(uriString)) return@forEach
-                            val name = doc.name ?: "Video"
-                            var duration = 0L
-                            var width = 0
-                            var height = 0
-                            runCatching {
-                                val retriever = android.media.MediaMetadataRetriever()
-                                try {
-                                    retriever.setDataSource(context, uri)
-                                    duration = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                                    width = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
-                                    height = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
-                                } finally { retriever.release() }
-                            }
-                            val folderName = doc.parentFile?.name ?: root?.name ?: "1DM"
-                            val id = (uriString.hashCode().toLong() and 0x7fffffffL).coerceAtLeast(1L)
-                            videos.add(VideoItem(
-                                id = id, title = name.substringBeforeLast('.'), displayName = name,
-                                uriString = uriString, path = "", folderName = folderName,
-                                bucketId = "saf:" + folderName + ":" + uriString.substringBeforeLast('/'),
-                                durationMs = duration, sizeBytes = doc.length().coerceAtLeast(0L),
-                                width = width, height = height,
-                                dateAddedSec = (doc.lastModified() / 1000L).coerceAtLeast(0L),
-                                mimeType = doc.type ?: "video/*"
-                            ))
-                        }
+            // Fallback: pick up very long / large videos (e.g. 8-10h MKV/TS/MP4) indexed under Files
+            val seenPaths = videos.mapNotNull { it.path.takeIf { p -> p.isNotBlank() } }.toHashSet()
+            val videoExts = setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "flv", "ts", "3gp", "wmv", "mpg", "mpeg")
+            val filesUri = MediaStore.Files.getContentUri("external")
+            val filesProj = arrayOf(
+                MediaStore.Files.FileColumns._ID,
+                MediaStore.Files.FileColumns.DISPLAY_NAME,
+                MediaStore.Files.FileColumns.DATA,
+                MediaStore.Files.FileColumns.SIZE,
+                MediaStore.Files.FileColumns.DATE_ADDED,
+                MediaStore.Files.FileColumns.MIME_TYPE
+            )
+            runCatching {
+                context.contentResolver.query(
+                    filesUri,
+                    filesProj,
+                    "${MediaStore.Files.FileColumns.MEDIA_TYPE} != ?",
+                    arrayOf(MediaStore.Files.FileColumns.MEDIA_TYPE_NONE.toString()),
+                    "${MediaStore.Files.FileColumns.DATE_ADDED} DESC"
+                )?.use { fc ->
+                    val fIdCol = fc.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                    val fNameCol = fc.getColumnIndex(MediaStore.Files.FileColumns.DISPLAY_NAME)
+                    val fDataCol = fc.getColumnIndex(MediaStore.Files.FileColumns.DATA)
+                    val fSizeCol = fc.getColumnIndex(MediaStore.Files.FileColumns.SIZE)
+                    val fDateCol = fc.getColumnIndex(MediaStore.Files.FileColumns.DATE_ADDED)
+                    val fMimeCol = fc.getColumnIndex(MediaStore.Files.FileColumns.MIME_TYPE)
+                    while (fc.moveToNext()) {
+                        val path = if (fDataCol >= 0) fc.getString(fDataCol) ?: "" else ""
+                        if (path.isBlank() || path in seenPaths) continue
+                        val ext = path.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                        if (ext !in videoExts) continue
+                        val file = File(path)
+                        if (!file.exists() || !file.isFile) continue
+                        val sizeBytes = (if (fSizeCol >= 0) fc.getLong(fSizeCol) else 0L)
+                            .let { if (it > 0L) it else file.length() }
+                        if (sizeBytes <= 0L) continue
+                        val id = fc.getLong(fIdCol)
+                        val displayName = (if (fNameCol >= 0) fc.getString(fNameCol) else null) ?: file.name
+                        val folderName = file.parentFile?.name ?: "Internal Storage"
+                        val bucketId = folderName.lowercase(Locale.ROOT)
+                        val dateAdded = if (fDateCol >= 0) fc.getLong(fDateCol) else (file.lastModified() / 1000L)
+                        val mime = (if (fMimeCol >= 0) fc.getString(fMimeCol) else null) ?: "video/*"
+                        seenPaths.add(path)
+                        videos.add(
+                            VideoItem(
+                                id = id,
+                                title = displayName.substringBeforeLast('.'),
+                                displayName = displayName,
+                                uriString = Uri.fromFile(file).toString(),
+                                path = path,
+                                folderName = folderName,
+                                bucketId = bucketId,
+                                durationMs = 0L,
+                                sizeBytes = sizeBytes,
+                                width = 0,
+                                height = 0,
+                                dateAddedSec = dateAdded,
+                                mimeType = mime
+                            )
+                        )
                     }
                 }
-                root?.let { scanTree(it, 0) }
             }
+
             val sortedVideos = sortVideos(videos, sortOrder)
             val folders = sortedVideos
                 .groupBy { it.bucketId }
@@ -269,7 +271,7 @@ object MediaScanner {
     private val fpsCache = java.util.concurrent.ConcurrentHashMap<Long, Int>()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val fpsDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val fpsDispatcher = Dispatchers.IO.limitedParallelism(2)
 
     suspend fun loadVideoFps(context: Context, video: VideoItem): Int {
         if (video.id <= 0L) return 0
@@ -279,13 +281,43 @@ object MediaScanner {
             var fps = 0
             val extractor = android.media.MediaExtractor()
             try {
-                extractor.setDataSource(context, Uri.parse(video.uriString), null)
+                if (video.path.isNotBlank() && File(video.path).canRead()) {
+                    extractor.setDataSource(video.path)
+                } else {
+                    extractor.setDataSource(context, Uri.parse(video.uriString), null)
+                }
+                var videoTrackIdx = -1
                 for (i in 0 until extractor.trackCount) {
                     val fmt = extractor.getTrackFormat(i)
                     val mime = fmt.getString(android.media.MediaFormat.KEY_MIME) ?: ""
-                    if (mime.startsWith("video/") && fmt.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) {
-                        fps = fmt.getInteger(android.media.MediaFormat.KEY_FRAME_RATE)
+                    if (mime.startsWith("video/")) {
+                        videoTrackIdx = i
+                        if (fmt.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) {
+                            fps = runCatching { fmt.getInteger(android.media.MediaFormat.KEY_FRAME_RATE) }
+                                .getOrElse {
+                                    runCatching {
+                                        kotlin.math.round(fmt.getFloat(android.media.MediaFormat.KEY_FRAME_RATE)).toInt()
+                                    }.getOrDefault(0)
+                                }
+                        }
                         break
+                    }
+                }
+                if (fps <= 0 && videoTrackIdx >= 0) {
+                    extractor.selectTrack(videoTrackIdx)
+                    val times = ArrayList<Long>(6)
+                    while (times.size < 6) {
+                        val t = extractor.sampleTime
+                        if (t < 0L) break
+                        if (times.isEmpty() || t > times.last()) times.add(t)
+                        if (!extractor.advance()) break
+                    }
+                    if (times.size >= 2) {
+                        val totalDelta = times.last() - times.first()
+                        val avgDelta = totalDelta.toDouble() / (times.size - 1)
+                        if (avgDelta > 1000.0) {
+                            fps = kotlin.math.round(1_000_000.0 / avgDelta).toInt().coerceIn(1, 240)
+                        }
                     }
                 }
             } catch (_: Exception) {
@@ -293,6 +325,21 @@ object MediaScanner {
                 try {
                     extractor.release()
                 } catch (_: Exception) {
+                }
+            }
+            if (fps <= 0) {
+                val mmr = android.media.MediaMetadataRetriever()
+                try {
+                    if (video.path.isNotBlank() && File(video.path).canRead()) {
+                        mmr.setDataSource(video.path)
+                    } else {
+                        mmr.setDataSource(context, Uri.parse(video.uriString))
+                    }
+                    val rateStr = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
+                    fps = rateStr?.toFloatOrNull()?.let { kotlin.math.round(it).toInt() } ?: 0
+                } catch (_: Exception) {
+                } finally {
+                    runCatching { mmr.release() }
                 }
             }
             fpsCache[video.id] = fps

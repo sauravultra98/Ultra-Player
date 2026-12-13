@@ -156,6 +156,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_SCREEN_MOVE_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_SCREEN_MOVE_ENABLED, value).apply()
 
+    var force60FpsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FORCE_60FPS, false)
+        set(value) = prefs.edit().putBoolean(KEY_FORCE_60FPS, value).apply()
+
     var savedAspectMode: AspectMode
         get() = runCatching {
             AspectMode.valueOf(prefs.getString(KEY_SAVED_ASPECT_MODE, AspectMode.FIT.name)!!)
@@ -416,6 +420,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_AUTO_PLAY_NEXT = "auto_play_next"
         private const val KEY_GESTURES_ENABLED = "gestures_enabled"
         private const val KEY_SCREEN_MOVE_ENABLED = "screen_move_enabled"
+        private const val KEY_FORCE_60FPS = "force_60fps_enabled"
         private const val KEY_SAVED_ASPECT_MODE = "saved_aspect_mode"
         private const val KEY_SAVED_VIDEO_ZOOM = "saved_video_zoom"
         private const val KEY_AUTO_CHECK_OTA = "auto_check_ota"

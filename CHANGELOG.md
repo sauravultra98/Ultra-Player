@@ -1,16 +1,11 @@
-## v1.20.1
-- Fix folder-list discovery for video files whose document provider reports no MIME type (including some MKV downloads).
-- Detect candidate video files by extension even when the provider does not mark them as regular files.
-
-## v1.20.0
-- Add a user-selected folder scan for 1DM downloads that are missing from Android MediaStore.
-- Persist folder access and include supported video formats with metadata and no duration limit.
-
 # Changelog
 
 ## v1.19.0
-- **Improved long-video and download discovery:** Scan all mounted external MediaStore volumes, retain videos with temporarily zero size metadata, and preserve full long-duration values without a short-video duration cap.
-
+- **8–10 Hour Long Video Detection:** Added `File.length()` fallback and `MediaStore.Files` video-extension scan in `MediaScanner.scanLibrary` so very long/large MKV/MP4/TS videos are always detected.
+- **Portrait Video Auto-Orientation:** `PlayerActivity.onVideoSizeChanged` now automatically switches to `SCREEN_ORIENTATION_SENSOR_PORTRAIT` for portrait videos (`height > width`) and landscape for landscape videos.
+- **High-Size Video FPS Detection:** Fixed `MediaScanner.loadVideoFps` to read both `Int` and `Float` `KEY_FRAME_RATE`, plus `MediaExtractor` sample-timestamp delta and `MediaMetadataRetriever` fallbacks.
+- **ColorOS 17 Dark & Light Glass UI Refinement:** Refined Dark (`#0D1017` / `#181D26` / `#2CFFFFFF`) and Light (`#F4F6FA` / `#FFFFFF` / `#220F172A`) glass palettes in `ThemeEngine` and applied them across `PlayerActivity` top/bottom bars, sheets, dialogs, and menu icons.
+- **60 FPS Playback Toggle:** Added **60 FPS: ON/OFF** inside Player Options (`apply60FpsMode`) to request 60Hz display refresh rate, `Surface.setFrameRate(60f)`, and continuous GL render pacing.
 
 ## v1.18.0
 - **Bluetooth Earbuds & OnePlus Buds Support (MediaSession + In-Ear Detection + Gestures):** Added an active Media3 `MediaSession` in `PlayerHolder`, `ACTION_AUDIO_BECOMING_NOISY` receiver, and `onKeyDown` media key handling in `PlayerActivity` so taking off earbuds pauses video playback and bud gestures (Play/Pause, Next Video, Previous Video, Fast-Forward/Rewind) control video playback directly.

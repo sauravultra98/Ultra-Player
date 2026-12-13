@@ -104,6 +104,7 @@ class PlayerActivity : AppCompatActivity() {
     private var isLoopSingle = false
     private var wasStopped = false
     private var pendingGlRebind = false
+    private var userRotatedManually = false
 
     private var abPointAMs: Long = -1L
     private var abPointBMs: Long = -1L
@@ -197,6 +198,18 @@ class PlayerActivity : AppCompatActivity() {
                 )
                 applyAspectAndZoom()
                 updatePipParams()
+                if (!userRotatedManually) {
+                    val effW = (videoSize.width * videoSize.pixelWidthHeightRatio).toInt().coerceAtLeast(1)
+                    val effH = videoSize.height.coerceAtLeast(1)
+                    val targetOrient = if (effH > effW) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    }
+                    if (requestedOrientation != targetOrient) {
+                        requestedOrientation = targetOrient
+                    }
+                }
             }
         }
 
@@ -314,6 +327,7 @@ class PlayerActivity : AppCompatActivity() {
         setupFilterStudio()
         applyPlayerTheme()
         applySubtitleStyle()
+        apply60FpsMode(prefs.force60FpsEnabled)
 
         ContextCompat.registerReceiver(
             this,
@@ -666,6 +680,7 @@ class PlayerActivity : AppCompatActivity() {
                 rebuildToolsGrid()
             },
             ToolItem("Rotate Screen", false) {
+                userRotatedManually = true
                 b.playerToolsSheet.visibility = View.GONE
                 val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 requestedOrientation = if (isLand) {
@@ -673,6 +688,13 @@ class PlayerActivity : AppCompatActivity() {
                 } else {
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 }
+            },
+            ToolItem(if (prefs.force60FpsEnabled) "60 FPS: ON" else "60 FPS: OFF", prefs.force60FpsEnabled) {
+                val next = !prefs.force60FpsEnabled
+                prefs.force60FpsEnabled = next
+                apply60FpsMode(next)
+                showCenterOsd(if (next) "60 FPS Mode ON" else "60 FPS Mode OFF", if (next) "Smooth 60Hz Playback" else "Native FPS")
+                rebuildToolsGrid()
             },
             ToolItem("Speed: ${normalSpeed}x", normalSpeed != 1.0f) {
                 b.playerToolsSheet.visibility = View.GONE
@@ -1163,12 +1185,24 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 225), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnDecoder, ColorUtils.setAlphaComponent(palette.primary, 195), Color.WHITE, 999f)
         ThemeEngine.applyPillSurface(b.btnPlayerTools, ColorUtils.setAlphaComponent(palette.primary, 205), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.playerToolsSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
-        ThemeEngine.applyPillSurface(b.filterStudioSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
-        ThemeEngine.applyPillSurface(b.playerSelectorSheet, ColorUtils.setAlphaComponent(Color.parseColor("#0B1120"), 238), stroke, 22f)
-        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 190), Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnResetFilters, ColorUtils.setAlphaComponent(Color.WHITE, 30), stroke, 999f)
+        val sheetGlass = palette.surfaceGlass
+        ThemeEngine.applyPillSurface(b.playerToolsSheet, sheetGlass, stroke, 22f)
+        ThemeEngine.applyPillSurface(b.filterStudioSheet, sheetGlass, stroke, 22f)
+        ThemeEngine.applyPillSurface(b.playerSelectorSheet, sheetGlass, stroke, 22f)
+        ThemeEngine.applyPillSurface(b.btnCompareOriginal, ColorUtils.setAlphaComponent(palette.primary, 200), Color.WHITE, 999f)
+        ThemeEngine.applyPillSurface(
+            b.btnResetFilters,
+            ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 28 else 18),
+            stroke,
+            999f
+        )
+        b.btnResetFilters.setTextColor(palette.textPrimary)
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
+        b.btnSaveDefaultFilter.setTextColor(Color.WHITE)
+
+        b.tvVideoTitle.setTextColor(palette.textPrimary)
+        b.tvCurrentTime.setTextColor(palette.textPrimary)
+        b.tvTotalTime.setTextColor(palette.textSecondary)
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
@@ -1179,9 +1213,12 @@ class PlayerActivity : AppCompatActivity() {
             height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
         listOf(
-            b.btnBack, b.btnAudio, b.btnSubtitles, b.btnPip,
+            b.btnBack, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip,
             b.btnRew10, b.btnFwd10, b.btnPrevVideo, b.btnNextVideo
-        ).forEach { ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle) }
+        ).forEach {
+            it.setColorFilter(palette.textPrimary)
+            ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
+        }
         val thicknessDp = prefs.progressThicknessDp
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
@@ -1197,6 +1234,25 @@ class PlayerActivity : AppCompatActivity() {
             ColorUtils.setAlphaComponent(Color.WHITE, 48)
         )
         ThemeEngine.applyFontRecursively(b.controlsOverlay, prefs.appFontStyle)
+    }
+
+    private fun apply60FpsMode(enabled: Boolean) {
+        val lp = window.attributes
+        lp.preferredRefreshRate = if (enabled) 60f else 0f
+        window.attributes = lp
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                glSurfaceReady?.setFrameRate(
+                    if (enabled) 60f else 0f,
+                    android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
+                )
+            }
+        }
+        b.glSurfaceView.renderMode = if (enabled) {
+            android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        } else {
+            android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        }
     }
 
     private fun openSelectorSheet(title: String): LinearLayout {
