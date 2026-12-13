@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.5
+- **Refined Material 3 Dark & Light Theme:** Updated Material 3 neutral charcoal Dark (`#121214` / `#1C1C1F` / `#26262A`) and crisp Light (`#F5F5F7` / `#FFFFFF` / `#EEEEF2`) surfaces and subtle borders across all cards, dialogs, and player UI to match the design system.
+
 ## v1.19.0
 - **8–10 Hour Long Video Detection:** Added `File.length()` fallback and `MediaStore.Files` video-extension scan in `MediaScanner.scanLibrary` so very long/large MKV/MP4/TS videos are always detected.
 - **Portrait Video Auto-Orientation:** `PlayerActivity.onVideoSizeChanged` now automatically switches to `SCREEN_ORIENTATION_SENSOR_PORTRAIT` for portrait videos (`height > width`) and landscape for landscape videos.

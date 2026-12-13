@@ -90,9 +90,9 @@ object ThemeEngine {
         val bg = when {
             isAmoled -> Color.BLACK
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#0D1017")
-            isDark -> Color.parseColor("#0F131A")
+            isDark -> Color.parseColor("#121214")
             style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F4F6FA")
-            else -> Color.parseColor("#F1F5FA")
+            else -> Color.parseColor("#F5F5F7")
         }
 
         val bgTop = if (style == DesignStyle.COLOROS_17_FLUID) {
@@ -104,16 +104,16 @@ object ThemeEngine {
         val surface = when {
             isAmoled -> Color.parseColor("#0D1017")
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#181D26")
-            isDark -> Color.parseColor("#181E28")
+            isDark -> Color.parseColor("#1C1C1F")
             else -> Color.parseColor("#FFFFFF")
         }
 
         val surfaceElevated = when {
             isAmoled -> Color.parseColor("#151A24")
             isDark && style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#202734")
-            isDark -> Color.parseColor("#222A38")
+            isDark -> Color.parseColor("#26262A")
             style == DesignStyle.COLOROS_17_FLUID -> Color.parseColor("#F8FAFC")
-            else -> Color.parseColor("#E6ECF5")
+            else -> Color.parseColor("#EEEEF2")
         }
 
         val surfaceGlass = if (style == DesignStyle.COLOROS_17_FLUID) {
@@ -123,13 +123,17 @@ object ThemeEngine {
                 ColorUtils.setAlphaComponent(Color.WHITE, 236)
             }
         } else {
-            surface
+            if (isDark) {
+                ColorUtils.setAlphaComponent(surface, 235)
+            } else {
+                ColorUtils.setAlphaComponent(Color.WHITE, 245)
+            }
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {
             if (isDark) Color.parseColor("#2CFFFFFF") else Color.parseColor("#220F172A")
         } else {
-            if (isDark) Color.parseColor("#1AFFFFFF") else Color.parseColor("#180F172A")
+            if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#1E0F172A")
         }
 
         val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
