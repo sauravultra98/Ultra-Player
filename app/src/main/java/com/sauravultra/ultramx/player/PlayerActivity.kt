@@ -1125,6 +1125,7 @@ class PlayerActivity : AppCompatActivity() {
             text = name
             textSize = 12f
             setTextColor(palette.textPrimary)
+            setTypeface(null, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams((82 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val tvValue = TextView(this).apply {
@@ -1199,7 +1200,7 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, stroke, 999f)
 
         listOf(
-            b.btnBack, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip,
+            b.btnBack, b.btnAudio, b.btnPip,
             b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo
         ).forEach {
             ThemeEngine.applyPillSurface(it, iconPillFill, stroke, 999f, palette.primary)
@@ -1207,6 +1208,29 @@ class PlayerActivity : AppCompatActivity() {
             it.elevation = 3f * d
             ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
         }
+        val filtersActive = !currentFilter.isDefault()
+        ThemeEngine.applyPillSurface(
+            b.btnFilters,
+            if (filtersActive) palette.primary else iconPillFill,
+            if (filtersActive) palette.primary else stroke,
+            999f,
+            palette.primary
+        )
+        b.btnFilters.setColorFilter(if (filtersActive) Color.WHITE else palette.textPrimary)
+        b.btnFilters.elevation = 3f * d
+        ThemeEngine.applyIconPackToBarIcon(b.btnFilters, prefs.iconPackStyle)
+
+        val subsActive = subtitlesEnabledByUser
+        ThemeEngine.applyPillSurface(
+            b.btnSubtitles,
+            if (subsActive) palette.primary else iconPillFill,
+            if (subsActive) palette.primary else stroke,
+            999f,
+            palette.primary
+        )
+        b.btnSubtitles.setColorFilter(if (subsActive) Color.WHITE else palette.textPrimary)
+        b.btnSubtitles.elevation = 3f * d
+        ThemeEngine.applyIconPackToBarIcon(b.btnSubtitles, prefs.iconPackStyle)
 
         b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
         b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true)
@@ -1359,6 +1383,7 @@ class PlayerActivity : AppCompatActivity() {
                 text = label
                 textSize = 13.5f
                 setTextColor(palette.textPrimary)
+                setTypeface(null, Typeface.BOLD)
                 buttonTintList = tint
                 setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
                 isChecked = isSelected

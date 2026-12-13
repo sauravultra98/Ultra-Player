@@ -47,7 +47,11 @@ object MediaScanner {
                 MediaStore.Video.Media.MIME_TYPE
             )
 
-            val queryUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            val queryUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                MediaStore.setIncludePending(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+            } else {
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            }
             context.contentResolver.query(
                 queryUri,
                 projection,
@@ -173,6 +177,46 @@ object MediaScanner {
                                 mimeType = mime
                             )
                         )
+                    }
+                }
+            }
+
+            // Direct scan of Downloads & Movies for ongoing downloads and >5h videos not yet indexed
+            val scanDirs = listOf(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+            )
+            scanDirs.forEach { dir ->
+                if (dir != null && dir.exists() && dir.canRead()) {
+                    runCatching {
+                        dir.walkTopDown().maxDepth(3).forEach { file ->
+                            if (!file.isFile) return@forEach
+                            val path = file.absolutePath
+                            if (path in seenPaths) return@forEach
+                            val ext = file.extension.lowercase(Locale.ROOT)
+                            if (ext !in videoExts) return@forEach
+                            val sizeBytes = file.length()
+                            if (sizeBytes <= 0L) return@forEach
+                            seenPaths.add(path)
+                            val folderName = file.parentFile?.name ?: dir.name
+                            videos.add(
+                                VideoItem(
+                                    id = path.hashCode().toLong(),
+                                    title = file.nameWithoutExtension,
+                                    displayName = file.name,
+                                    uriString = Uri.fromFile(file).toString(),
+                                    path = path,
+                                    folderName = folderName,
+                                    bucketId = folderName.lowercase(Locale.ROOT),
+                                    durationMs = 0L,
+                                    sizeBytes = sizeBytes,
+                                    width = 0,
+                                    height = 0,
+                                    dateAddedSec = file.lastModified() / 1000L,
+                                    mimeType = "video/*"
+                                )
+                            )
+                        }
                     }
                 }
             }

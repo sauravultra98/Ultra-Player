@@ -253,8 +253,8 @@ object ThemeEngine {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val topAlpha = if (elevated) 232 else 218
-        val botAlpha = if (elevated) 204 else 192
+        val topAlpha = if (elevated) 190 else 180
+        val botAlpha = if (elevated) 168 else 158
         val topColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(palette.surfaceElevated, topAlpha)
         } else {
@@ -726,9 +726,14 @@ object ThemeEngine {
             setColor(primaryColor)
         }
         val clip = ClipDrawable(fg, Gravity.START, ClipDrawable.HORIZONTAL)
+        val heightPx = (thicknessDp.coerceIn(2, 16) * density).toInt().coerceAtLeast(3)
         return LayerDrawable(arrayOf(bg, clip)).apply {
             setId(0, android.R.id.background)
             setId(1, android.R.id.progress)
+            setLayerHeight(0, heightPx)
+            setLayerHeight(1, heightPx)
+            setLayerGravity(0, Gravity.CENTER_VERTICAL)
+            setLayerGravity(1, Gravity.CENTER_VERTICAL)
         }
     }
 

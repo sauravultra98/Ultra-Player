@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.10
+- **Enhanced Light Mode Frosted Blur & Bold Popup Text:** Tuned `frostedGradientDrawable` translucency (`190/168`) for visible backdrop blur in Light & Dark modes, and applied bold typography across player popups.
+- **Identical Circular Glass Pills & Active-Only Accent:** Standardized all 4 center transport buttons to `48dp` circles and top bar buttons to `36dp` circles with `8dp` spacing, using accent color only when Filters or Subtitles are active.
+- **Ongoing Downloads & >5h Videos + Progress Bar Thickness:** Included `MediaStore.setIncludePending` and direct `Downloads`/`Movies` directory scan in `MediaScanner.scanLibrary`, and applied `setLayerHeight` inside `ThemeEngine.createProgressDrawable` so Themes thickness changes immediately reflect in the player seekbar.
+
 ## v1.20.9
 - **Unified Frosted Glass Blur Across Player, List, Folders, About & Dialogs:** Added `ThemeEngine.frostedGradientDrawable` with balanced 2-stop Light/Dark frosted gradients, `surfaceGlass` contrast tuning (`218` Light / `206` Dark), and Android 12+ GPU `RenderEffect` backdrop blur behind open player popups so text is crisp over any video frame.
 - **Concept-Matched Circular Glass Icon Pills:** Added `36dp` circular frosted glass pills behind `btnBack`, `btnFilters`, `btnAudio`, `btnSubtitles`, and `btnPip`, alongside `btnPrevVideo`/`btnRew10`/`btnFwd10`/`btnNextVideo` and a frosted `Options` pill matching the concept UI.
