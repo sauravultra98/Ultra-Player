@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.31
+- **About Tab 3D Pill Buttons Fixed**: Set `cornerRadius = 999dp` and `setTextColor(Color.WHITE)` after `applyPillSurface` on About tab `MaterialButton`s.
+- **Translucent Glassmorphic Cards**: Lowered default card alpha in `frostedGradientDrawable` (`195/170` elevated, `165/140` standard) for a true glassmorphic look.
+- **ULTRA Player Pill Glow**: Added `12dp` elevation, cyan/pink shadow glow, and text `shadowLayer` to `tvAppTitle` in ColorOS 17 mode.
+
 ## v1.20.30
 - **ColorOS 17 ULTRA Player Pill**: Styled `tvAppTitle` with `ULTRA Player` typography and iridescent glass pill surface in ColorOS 17 Fluid mode.
 - **About Tab 3D Accented Buttons**: Cleared `MaterialButton.backgroundTintList` so all About tab buttons render the 3D accented `applyPillSurface` style.

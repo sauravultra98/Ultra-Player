@@ -747,8 +747,15 @@ class MainActivity : AppCompatActivity() {
         if (palette.isFluid) {
             b.tvAppTitle.setTextColor(palette.textPrimary)
             val fill = if (palette.isDark) Color.parseColor("#CC1E2633") else Color.parseColor("#EEFFFFFF")
-            val stroke = if (palette.isDark) Color.parseColor("#8838BDF8") else Color.parseColor("#88A855F7")
+            val stroke = if (palette.isDark) Color.parseColor("#AA38BDF8") else Color.parseColor("#AAA855F7")
             ThemeEngine.applyPillSurface(b.tvAppTitle, fill, stroke, 999f, palette.primary)
+            val dGlow = resources.displayMetrics.density
+            b.tvAppTitle.elevation = 12f * dGlow
+            b.tvAppTitle.setShadowLayer(10f * dGlow, 0f, 0f, Color.parseColor("#AA38BDF8"))
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                b.tvAppTitle.outlineSpotShadowColor = Color.parseColor("#CC38BDF8")
+                b.tvAppTitle.outlineAmbientShadowColor = Color.parseColor("#CCF472B6")
+            }
         } else {
             b.tvAppTitle.setTextColor(Color.WHITE)
             ThemeEngine.applyPillSurface(
@@ -810,8 +817,9 @@ class MainActivity : AppCompatActivity() {
         val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
             btn.backgroundTintList = null
-            btn.setTextColor(Color.WHITE)
+            btn.cornerRadius = (999 * d).toInt()
             ThemeEngine.applyPillSurface(btn, palette.primary, accentStroke, 999f, palette.primary)
+            btn.setTextColor(Color.WHITE)
         }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName

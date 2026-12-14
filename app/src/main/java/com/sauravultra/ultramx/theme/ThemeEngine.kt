@@ -257,12 +257,12 @@ object ThemeEngine {
         val topAlpha = if (opacityPct != null) {
             (255f * opacityPct.coerceIn(10, 100) / 100f).toInt()
         } else {
-            if (elevated) 244 else 238
+            if (elevated) 195 else 165
         }
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 8).coerceAtLeast(20)
         } else {
-            if (elevated) 236 else 228
+            if (elevated) 170 else 140
         }
         val topColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
