@@ -740,35 +740,119 @@ class MainActivity : AppCompatActivity() {
 
         val titleSpan = android.text.SpannableString("ULTRA Player").apply {
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.ScaleXSpan(1.06f), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        if (b.tvAppTitle.text.toString() == "Ultra Player" || b.tvAppTitle.text.toString() == "ULTRA Player") {
-            b.tvAppTitle.text = titleSpan
-        }
+        b.tvAppTitle.text = titleSpan
         val dGlow = resources.displayMetrics.density
         b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
-        val glassTop = if (palette.isDark) Color.parseColor("#44FFFFFF") else Color.parseColor("#CCFFFFFF")
-        val glassBot = if (palette.isDark) Color.parseColor("#1AFFFFFF") else Color.parseColor("#88F1F5F9")
-        val glassStroke = if (palette.isDark) Color.parseColor("#55FFFFFF") else Color.parseColor("#AAFFFFFF")
-        val glassBg = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(glassTop, glassBot)
-        ).apply {
-            cornerRadius = 32f * dGlow
-            setStroke((1.2f * dGlow).toInt().coerceAtLeast(1), glassStroke)
+        b.tvAppTitle.setShadowLayer(
+            if (palette.isDark) 8f * dGlow else 0f,
+            0f,
+            0f,
+            if (palette.isDark) Color.parseColor("#8800E5FF") else Color.TRANSPARENT
+        )
+        b.tvAppTitle.background = object : android.graphics.drawable.Drawable() {
+            private val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            private val rimPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 1.5f * dGlow
+            }
+            private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+            }
+            private val specularPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 1.0f * dGlow
+            }
+
+            override fun draw(canvas: android.graphics.Canvas) {
+                val w = bounds.width().toFloat()
+                val h = bounds.height().toFloat()
+                if (w <= 0f || h <= 0f) return
+                val rad = 32f * dGlow
+                val rect = android.graphics.RectF(bounds)
+
+                val rimColors = if (palette.isDark) {
+                    intArrayOf(
+                        Color.parseColor("#FF007F"),
+                        Color.parseColor("#8A2BE2"),
+                        Color.parseColor("#00E5FF"),
+                        Color.parseColor("#FB923C")
+                    )
+                } else {
+                    intArrayOf(
+                        Color.parseColor("#FF69B4"),
+                        Color.parseColor("#40E0D0"),
+                        Color.parseColor("#FFA07A")
+                    )
+                }
+                val rimShader = android.graphics.LinearGradient(
+                    0f, 0f, w, h * 0.4f, rimColors, null, android.graphics.Shader.TileMode.CLAMP
+                )
+
+                // Soft 360-degree iridescent outer bloom
+                glowPaint.shader = rimShader
+                val glowSteps = listOf(
+                    Triple(2.0f * dGlow, 3.0f * dGlow, if (palette.isDark) 88 else 70),
+                    Triple(4.5f * dGlow, 5.0f * dGlow, if (palette.isDark) 44 else 36),
+                    Triple(7.5f * dGlow, 6.0f * dGlow, if (palette.isDark) 18 else 16)
+                )
+                glowSteps.forEach { (expand, sw, a) ->
+                    glowPaint.alpha = a
+                    glowPaint.strokeWidth = sw
+                    val gr = android.graphics.RectF(
+                        rect.left - expand, rect.top - expand,
+                        rect.right + expand, rect.bottom + expand
+                    )
+                    canvas.drawRoundRect(gr, rad + expand, rad + expand, glowPaint)
+                }
+
+                // Frosted glass capsule fill
+                val fillColors = if (palette.isDark) {
+                    intArrayOf(Color.parseColor("#C41A202B"), Color.parseColor("#B312141A"))
+                } else {
+                    intArrayOf(Color.parseColor("#EAFFFFFF"), Color.parseColor("#C8F1F5F9"))
+                }
+                fillPaint.shader = android.graphics.LinearGradient(
+                    0f, 0f, 0f, h, fillColors, null, android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rect, rad, rad, fillPaint)
+
+                // Inner top-edge specular sheen
+                specularPaint.shader = android.graphics.LinearGradient(
+                    0f, 0f, 0f, h * 0.55f,
+                    Color.parseColor(if (palette.isDark) "#48FFFFFF" else "#CCFFFFFF"),
+                    Color.TRANSPARENT,
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                val innerRect = android.graphics.RectF(
+                    rect.left + 1.5f * dGlow, rect.top + 1.5f * dGlow,
+                    rect.right - 1.5f * dGlow, rect.bottom - 1.5f * dGlow
+                )
+                canvas.drawRoundRect(innerRect, rad - 1.5f * dGlow, rad - 1.5f * dGlow, specularPaint)
+
+                // Crisp 1.5dp iridescent gradient border rim
+                rimPaint.shader = rimShader
+                val rimRect = android.graphics.RectF(
+                    rect.left + 0.75f * dGlow, rect.top + 0.75f * dGlow,
+                    rect.right - 0.75f * dGlow, rect.bottom - 0.75f * dGlow
+                )
+                canvas.drawRoundRect(rimRect, rad, rad, rimPaint)
+            }
+
+            override fun setAlpha(alpha: Int) {}
+            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
         }
-        b.tvAppTitle.background = glassBg
-        b.tvAppTitle.elevation = 6f * dGlow
-        b.tvAppTitle.clipToOutline = true
-        b.tvAppTitle.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        b.tvAppTitle.elevation = 0f
+        b.tvAppTitle.clipToOutline = false
         applyProfileAvatar()
 
-        ThemeEngine.applyPillSurface(
-            b.topSearchPill,
-            ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235),
-            palette.strokeColor,
-            999f,
-            palette.primary
-        )
+        val pillFill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#E6EEF1F6")
+        val pillStroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#E2E6EE")
+        ThemeEngine.applyPillSurface(b.topSearchPill, pillFill, pillStroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.headerMenuPill, pillFill, pillStroke, 999f, palette.primary)
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
@@ -847,10 +931,6 @@ class MainActivity : AppCompatActivity() {
             v1.15.0
             • True OS-level Display Size / Element DPI scaling (50%–130%) alongside Font Size Scale
         """.trimIndent()
-        b.btnPickAvatarPhoto.setBackgroundColor(palette.primary)
-        b.btnCheckOtaFromAbout.setBackgroundColor(palette.primary)
-        b.btnEditProfileName.setTextColor(palette.primary)
-        b.btnOpenSettingsFromAbout.setTextColor(palette.primary)
         buildAvatarPickerRow()
 
         ThemeEngine.applyCardSurface(b.emptyStateCard, palette, clickableRipple = false)
@@ -1237,18 +1317,36 @@ class MainActivity : AppCompatActivity() {
             val selected = activeFilter == filter
             val chip = TextView(this).apply {
                 text = filter.label
-                textSize = 12f
-                setTypeface(null, android.graphics.Typeface.BOLD)
+                textSize = 14f
+                setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                 gravity = Gravity.CENTER
-                setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+                setPadding((18 * d).toInt(), (9 * d).toInt(), (18 * d).toInt(), (9 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = (8 * d).toInt() }
-                val fill = if (selected) palette.primary else palette.surfaceElevated
-                val stroke = if (selected) palette.primary else palette.strokeColor
-                ThemeEngine.applyPillSurface(this, fill, stroke, 14f, palette.primary)
-                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
+                ).apply { marginEnd = (9 * d).toInt() }
+                if (selected) {
+                    val activeColors = intArrayOf(Color.parseColor("#FF2A40"), Color.parseColor("#E31B23"))
+                    val bg = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, activeColors
+                    ).apply {
+                        cornerRadius = 24f * d
+                        setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                    background = bg
+                    elevation = 8f * d
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        outlineSpotShadowColor = Color.parseColor("#E31B23")
+                        outlineAmbientShadowColor = Color.parseColor("#E31B23")
+                    }
+                    setTextColor(Color.WHITE)
+                } else {
+                    val fill = if (palette.isDark) Color.parseColor("#1A1D24") else Color.parseColor("#EEF1F6")
+                    val stroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#E2E6EE")
+                    ThemeEngine.applyPillSurface(this, fill, stroke, 24f, palette.primary)
+                    setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
+                }
+                ThemeEngine.attachSpringTouch(this, palette.isFluid)
                 setOnClickListener {
                     activeFilter = filter
                     if (filter == QuickFilter.EXPLORER) {
@@ -2240,7 +2338,10 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.setOnClickListener { videoAdapter.clearSelection() }
             showBottomMultiSelectBar(count)
         } else {
-            b.tvAppTitle.text = "Ultra Player"
+            b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.ScaleXSpan(1.06f), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
             b.tvAppTitle.setOnClickListener(null)
             multiSelectBar?.visibility = View.GONE
         }

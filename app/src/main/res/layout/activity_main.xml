@@ -10,6 +10,8 @@
         android:id="@+id/headerContainer"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingBottom="10dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -20,91 +22,94 @@
             android:id="@+id/dualToneHeaderCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
             android:paddingTop="18dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="18dp">
+            android:paddingBottom="14dp">
 
             <TextView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:singleLine="true"
-                android:text="Ultra Player"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:text="ULTRA Player"
+                android:textSize="18sp" />
 
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Rounded Search + Menu Pill -->
+            <!-- Rounded Search Glass Pill -->
             <LinearLayout
                 android:id="@+id/topSearchPill"
                 android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="10dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"
-                android:paddingEnd="8dp">
+                android:paddingEnd="14dp">
 
                 <ImageButton
                     android:id="@+id/btnSearchToggle"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="Search"
-                    android:padding="4dp"
+                    android:padding="2dp"
                     android:src="@drawable/ic_search" />
 
                 <TextView
                     android:id="@+id/tvQuickSearchLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="6dp"
                     android:text="Search"
-                    android:textSize="13sp" />
-
-                <FrameLayout
-                    android:layout_width="30dp"
-                    android:layout_height="30dp">
-
-                    <ImageButton
-                        android:id="@+id/btnHeaderMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Menu and Settings"
-                        android:padding="5dp"
-                        android:src="@drawable/ic_more" />
-
-                    <View
-                        android:id="@+id/otaBadgeDot"
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:visibility="gone" />
-                </FrameLayout>
+                    android:textSize="14sp" />
             </LinearLayout>
+
+            <!-- Separate Circular Overflow Menu Pill -->
+            <FrameLayout
+                android:id="@+id/headerMenuPill"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp">
+
+                <ImageButton
+                    android:id="@+id/btnHeaderMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="Menu and Settings"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_more" />
+
+                <View
+                    android:id="@+id/otaBadgeDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <!-- Circular Profile Avatar at Top-Right Corner -->
             <ImageView
                 android:id="@+id/ivProfileAvatar"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="0dp"
@@ -112,21 +117,26 @@
                 android:src="@drawable/ic_person" />
         </LinearLayout>
 
-        <!-- KMPlayer-Style Quick Filter Chips -->
+        <!-- Quick Filter Chips -->
         <HorizontalScrollView
             android:id="@+id/kmQuickFilterScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
+            android:clipChildren="false"
             android:clipToPadding="false"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp"
             android:scrollbars="none">
 
             <LinearLayout
                 android:id="@+id/kmFilterChipsRow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.20.35
+- **About Tab Button Bug Fixed**: Removed lines that overwrote `btnPickAvatarPhoto`/`btnCheckOtaFromAbout` backgrounds and `btnEditProfileName`/`btnOpenSettingsFromAbout` text colors, restoring 3D rounded pills with crisp white `14sp` bold text on all four buttons.
+- **360° Iridescent Bloom ULTRA Player Pill**: Added a custom hardware-safe `Drawable` with 3-step iridescent outer bloom, `1.5dp` cyan/violet/magenta/peach rim, frosted fill, specular sheen, and heavy wide `ULTRA` + regular `Player` typography.
+- **Separated Search & Circular Overflow Button**: Extracted `headerMenuPill` (`⋮`) into its own `40dp` circular glass button beside `topSearchPill`.
+- **Upgraded Filter Chips**: Updated `All`, `Watched`, `My List`, `4K / HD`, and `File Explorer` to `14sp`, `24dp` radius, scarlet 3D gradient + outer red glow when active, and frosted `#1A1D24`/`#EEF1F6` glass pills when inactive.
+
 ## v1.20.34
 - **About Tab Button Labels Fixed**: Explicitly set `Edit Name`, `Theme & Settings`, `Gallery Photo`, and `Check OTA` labels with `14sp` bold white (`#FFFFFF`) centered typography on all four About tab pill buttons.
 
