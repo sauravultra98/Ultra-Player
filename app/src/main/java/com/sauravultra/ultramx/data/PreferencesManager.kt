@@ -343,6 +343,12 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt(KEY_BOTTOM_BAR_CORNER_DP, 30).coerceIn(0, 80)
         set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_CORNER_DP, value.coerceIn(0, 80)).apply()
 
+    var logoPillStyle: LogoPillStyle
+        get() = runCatching {
+            LogoPillStyle.valueOf(prefs.getString(KEY_LOGO_PILL_STYLE, LogoPillStyle.MULTICOLOR.name)!!)
+        }.getOrDefault(LogoPillStyle.MULTICOLOR)
+        set(value) = prefs.edit().putString(KEY_LOGO_PILL_STYLE, value.name).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
@@ -426,6 +432,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_BOTTOM_BAR_BLUR_INTENSITY = "bottom_bar_blur_intensity"
         private const val KEY_BOTTOM_BAR_LIQUID_INTENSITY = "bottom_bar_liquid_intensity"
         private const val KEY_BOTTOM_BAR_CORNER_DP = "bottom_bar_corner_dp"
+        private const val KEY_LOGO_PILL_STYLE = "logo_pill_style"
         private const val KEY_BOTTOM_BAR_SURFACE = "bottom_bar_surface_style"
         private const val KEY_HIDDEN_FOLDERS = "hidden_folder_ids"
         private const val KEY_SHOW_HIDDEN_FOLDERS = "show_hidden_folders"

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.36
+- **ULTRA Player Logo Pill Style Selector**: Added **Multicolor Glow**, **Folder Border**, and **No Border** toggle in the **Themes** tab to customize the header brand pill rim.
+
 ## v1.20.35
 - **About Tab Button Bug Fixed**: Removed lines that overwrote `btnPickAvatarPhoto`/`btnCheckOtaFromAbout` backgrounds and `btnEditProfileName`/`btnOpenSettingsFromAbout` text colors, restoring 3D rounded pills with crisp white `14sp` bold text on all four buttons.
 - **360° Iridescent Bloom ULTRA Player Pill**: Added a custom hardware-safe `Drawable` with 3-step iridescent outer bloom, `1.5dp` cyan/violet/magenta/peach rim, frosted fill, specular sheen, and heavy wide `ULTRA` + regular `Player` typography.

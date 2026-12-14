@@ -745,108 +745,119 @@ class MainActivity : AppCompatActivity() {
         b.tvAppTitle.text = titleSpan
         val dGlow = resources.displayMetrics.density
         b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
+        val logoStyle = prefs.logoPillStyle
         b.tvAppTitle.setShadowLayer(
-            if (palette.isDark) 8f * dGlow else 0f,
+            if (palette.isDark && logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.MULTICOLOR) 8f * dGlow else 0f,
             0f,
             0f,
-            if (palette.isDark) Color.parseColor("#8800E5FF") else Color.TRANSPARENT
+            if (palette.isDark && logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.MULTICOLOR) Color.parseColor("#8800E5FF") else Color.TRANSPARENT
         )
-        b.tvAppTitle.background = object : android.graphics.drawable.Drawable() {
-            private val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            private val rimPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 1.5f * dGlow
-            }
-            private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-            }
-            private val specularPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 1.0f * dGlow
-            }
-
-            override fun draw(canvas: android.graphics.Canvas) {
-                val w = bounds.width().toFloat()
-                val h = bounds.height().toFloat()
-                if (w <= 0f || h <= 0f) return
-                val rad = 32f * dGlow
-                val rect = android.graphics.RectF(bounds)
-
-                val rimColors = if (palette.isDark) {
-                    intArrayOf(
-                        Color.parseColor("#FF007F"),
-                        Color.parseColor("#8A2BE2"),
-                        Color.parseColor("#00E5FF"),
-                        Color.parseColor("#FB923C")
-                    )
-                } else {
-                    intArrayOf(
-                        Color.parseColor("#FF69B4"),
-                        Color.parseColor("#40E0D0"),
-                        Color.parseColor("#FFA07A")
-                    )
+        if (logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.MULTICOLOR) {
+            b.tvAppTitle.background = object : android.graphics.drawable.Drawable() {
+                private val fillPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                private val rimPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 1.5f * dGlow
                 }
-                val rimShader = android.graphics.LinearGradient(
-                    0f, 0f, w, h * 0.4f, rimColors, null, android.graphics.Shader.TileMode.CLAMP
-                )
-
-                // Soft 360-degree iridescent outer bloom
-                glowPaint.shader = rimShader
-                val glowSteps = listOf(
-                    Triple(2.0f * dGlow, 3.0f * dGlow, if (palette.isDark) 88 else 70),
-                    Triple(4.5f * dGlow, 5.0f * dGlow, if (palette.isDark) 44 else 36),
-                    Triple(7.5f * dGlow, 6.0f * dGlow, if (palette.isDark) 18 else 16)
-                )
-                glowSteps.forEach { (expand, sw, a) ->
-                    glowPaint.alpha = a
-                    glowPaint.strokeWidth = sw
-                    val gr = android.graphics.RectF(
-                        rect.left - expand, rect.top - expand,
-                        rect.right + expand, rect.bottom + expand
-                    )
-                    canvas.drawRoundRect(gr, rad + expand, rad + expand, glowPaint)
+                private val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                }
+                private val specularPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 1.0f * dGlow
                 }
 
-                // Frosted glass capsule fill
-                val fillColors = if (palette.isDark) {
-                    intArrayOf(Color.parseColor("#C41A202B"), Color.parseColor("#B312141A"))
-                } else {
-                    intArrayOf(Color.parseColor("#EAFFFFFF"), Color.parseColor("#C8F1F5F9"))
+                override fun draw(canvas: android.graphics.Canvas) {
+                    val w = bounds.width().toFloat()
+                    val h = bounds.height().toFloat()
+                    if (w <= 0f || h <= 0f) return
+                    val rad = 32f * dGlow
+                    val rect = android.graphics.RectF(bounds)
+
+                    val rimColors = if (palette.isDark) {
+                        intArrayOf(
+                            Color.parseColor("#FF007F"),
+                            Color.parseColor("#8A2BE2"),
+                            Color.parseColor("#00E5FF"),
+                            Color.parseColor("#FB923C")
+                        )
+                    } else {
+                        intArrayOf(
+                            Color.parseColor("#FF69B4"),
+                            Color.parseColor("#40E0D0"),
+                            Color.parseColor("#FFA07A")
+                        )
+                    }
+                    val rimShader = android.graphics.LinearGradient(
+                        0f, 0f, w, h * 0.4f, rimColors, null, android.graphics.Shader.TileMode.CLAMP
+                    )
+
+                    // Soft 360-degree iridescent outer bloom
+                    glowPaint.shader = rimShader
+                    val glowSteps = listOf(
+                        Triple(2.0f * dGlow, 3.0f * dGlow, if (palette.isDark) 88 else 70),
+                        Triple(4.5f * dGlow, 5.0f * dGlow, if (palette.isDark) 44 else 36),
+                        Triple(7.5f * dGlow, 6.0f * dGlow, if (palette.isDark) 18 else 16)
+                    )
+                    glowSteps.forEach { (expand, sw, a) ->
+                        glowPaint.alpha = a
+                        glowPaint.strokeWidth = sw
+                        val gr = android.graphics.RectF(
+                            rect.left - expand, rect.top - expand,
+                            rect.right + expand, rect.bottom + expand
+                        )
+                        canvas.drawRoundRect(gr, rad + expand, rad + expand, glowPaint)
+                    }
+
+                    // Frosted glass capsule fill
+                    val fillColors = if (palette.isDark) {
+                        intArrayOf(Color.parseColor("#C41A202B"), Color.parseColor("#B312141A"))
+                    } else {
+                        intArrayOf(Color.parseColor("#EAFFFFFF"), Color.parseColor("#C8F1F5F9"))
+                    }
+                    fillPaint.shader = android.graphics.LinearGradient(
+                        0f, 0f, 0f, h, fillColors, null, android.graphics.Shader.TileMode.CLAMP
+                    )
+                    canvas.drawRoundRect(rect, rad, rad, fillPaint)
+
+                    // Inner top-edge specular sheen
+                    specularPaint.shader = android.graphics.LinearGradient(
+                        0f, 0f, 0f, h * 0.55f,
+                        Color.parseColor(if (palette.isDark) "#48FFFFFF" else "#CCFFFFFF"),
+                        Color.TRANSPARENT,
+                        android.graphics.Shader.TileMode.CLAMP
+                    )
+                    val innerRect = android.graphics.RectF(
+                        rect.left + 1.5f * dGlow, rect.top + 1.5f * dGlow,
+                        rect.right - 1.5f * dGlow, rect.bottom - 1.5f * dGlow
+                    )
+                    canvas.drawRoundRect(innerRect, rad - 1.5f * dGlow, rad - 1.5f * dGlow, specularPaint)
+
+                    // Crisp 1.5dp iridescent gradient border rim
+                    rimPaint.shader = rimShader
+                    val rimRect = android.graphics.RectF(
+                        rect.left + 0.75f * dGlow, rect.top + 0.75f * dGlow,
+                        rect.right - 0.75f * dGlow, rect.bottom - 0.75f * dGlow
+                    )
+                    canvas.drawRoundRect(rimRect, rad, rad, rimPaint)
                 }
-                fillPaint.shader = android.graphics.LinearGradient(
-                    0f, 0f, 0f, h, fillColors, null, android.graphics.Shader.TileMode.CLAMP
-                )
-                canvas.drawRoundRect(rect, rad, rad, fillPaint)
 
-                // Inner top-edge specular sheen
-                specularPaint.shader = android.graphics.LinearGradient(
-                    0f, 0f, 0f, h * 0.55f,
-                    Color.parseColor(if (palette.isDark) "#48FFFFFF" else "#CCFFFFFF"),
-                    Color.TRANSPARENT,
-                    android.graphics.Shader.TileMode.CLAMP
-                )
-                val innerRect = android.graphics.RectF(
-                    rect.left + 1.5f * dGlow, rect.top + 1.5f * dGlow,
-                    rect.right - 1.5f * dGlow, rect.bottom - 1.5f * dGlow
-                )
-                canvas.drawRoundRect(innerRect, rad - 1.5f * dGlow, rad - 1.5f * dGlow, specularPaint)
-
-                // Crisp 1.5dp iridescent gradient border rim
-                rimPaint.shader = rimShader
-                val rimRect = android.graphics.RectF(
-                    rect.left + 0.75f * dGlow, rect.top + 0.75f * dGlow,
-                    rect.right - 0.75f * dGlow, rect.bottom - 0.75f * dGlow
-                )
-                canvas.drawRoundRect(rimRect, rad, rad, rimPaint)
+                override fun setAlpha(alpha: Int) {}
+                override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+                @Deprecated("Deprecated in Java")
+                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
             }
-
-            override fun setAlpha(alpha: Int) {}
-            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-            @Deprecated("Deprecated in Java")
-            override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            b.tvAppTitle.elevation = 0f
+            b.tvAppTitle.clipToOutline = false
+        } else {
+            val fill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#E6EEF1F6")
+            val stroke = if (logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.FOLDER_BORDER) {
+                palette.strokeColor
+            } else {
+                Color.TRANSPARENT
+            }
+            ThemeEngine.applyPillSurface(b.tvAppTitle, fill, stroke, 32f, palette.primary)
         }
-        b.tvAppTitle.elevation = 0f
-        b.tvAppTitle.clipToOutline = false
         applyProfileAvatar()
 
         val pillFill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#E6EEF1F6")
@@ -1823,6 +1834,15 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardBars, "Dual-Tone Status Bar Header", prefs.dualToneHeaderEnabled) {
             prefs.dualToneHeaderEnabled = it; refreshAll()
         }
+        addSubTitle(cardBars, "ULTRA Player Logo Pill Style")
+        addChipRow(
+            cardBars,
+            com.sauravultra.ultramx.data.LogoPillStyle.entries.map { s ->
+                Triple(s.label, prefs.logoPillStyle == s) {
+                    prefs.logoPillStyle = s; refreshAll()
+                }
+            }
+        )
         addSeekSlider(cardBars, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
             prefs.dualToneBlurIntensity = it; refreshAll()
         }

@@ -26,6 +26,12 @@ enum class BottomBarStyle(val label: String) {
     DOCKED_EDGE("Bottom Edge")
 }
 
+enum class LogoPillStyle(val label: String) {
+    MULTICOLOR("Multicolor Glow"),
+    FOLDER_BORDER("Folder Border"),
+    NO_BORDER("No Border")
+}
+
 enum class AppFontStyle(val label: String) {
     DEFAULT("System"),
     SANS_MEDIUM("Modern Sans"),
