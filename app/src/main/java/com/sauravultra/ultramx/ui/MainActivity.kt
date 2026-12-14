@@ -1417,6 +1417,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val expandedThemeCards = mutableSetOf<String>()
+
     private fun renderHomeThemesTab() {
         val d = resources.displayMetrics.density
         b.homeThemePreviewCard.visibility = View.GONE
@@ -1433,31 +1435,74 @@ class MainActivity : AppCompatActivity() {
         }
 
         fun createCard(title: String, subtitle: String? = null): LinearLayout {
+            val isExpanded = expandedThemeCards.contains(title)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+                setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (12 * d).toInt() }
+                ).apply { bottomMargin = (10 * d).toInt() }
             }
             ThemeEngine.applyCardSurface(card, palette, clickableRipple = false)
-            card.addView(TextView(this).apply {
+
+            val contentContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = if (isExpanded) View.VISIBLE else View.GONE
+                setPadding(0, (8 * d).toInt(), 0, 0)
+            }
+
+            val chevronTv = TextView(this).apply {
+                text = if (isExpanded) "▾" else "▸"
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.primary)
+                setPadding((8 * d).toInt(), 0, (2 * d).toInt(), 0)
+            }
+
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textCol.addView(TextView(this).apply {
                 text = title
-                textSize = 15f
+                textSize = 14.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textPrimary)
             })
             if (!subtitle.isNullOrBlank()) {
-                card.addView(TextView(this).apply {
+                textCol.addView(TextView(this).apply {
                     text = subtitle
-                    textSize = 11.5f
+                    textSize = 11f
                     setTextColor(palette.textSecondary)
-                    setPadding(0, (2 * d).toInt(), 0, (8 * d).toInt())
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 })
             }
+
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(textCol)
+                addView(chevronTv)
+                setOnClickListener {
+                    if (expandedThemeCards.contains(title)) {
+                        expandedThemeCards.remove(title)
+                        contentContainer.visibility = View.GONE
+                        chevronTv.text = "▸"
+                    } else {
+                        expandedThemeCards.add(title)
+                        contentContainer.visibility = View.VISIBLE
+                        chevronTv.text = "▾"
+                    }
+                }
+            }
+            ThemeEngine.attachSpringTouch(headerRow, palette.isFluid)
+
+            card.addView(headerRow)
+            card.addView(contentContainer)
             b.homeThemeControlsCard.addView(card)
-            return card
+            return contentContainer
         }
 
         fun addSubTitle(parent: LinearLayout, label: String) {

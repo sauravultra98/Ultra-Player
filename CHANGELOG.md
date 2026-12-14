@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.37
+- **Collapsible Themes Tab Rows**: Collapsed all Themes tab option groups into single-row headers that expand/collapse on tap (`expandedThemeCards` preserves open state during live edits).
+
 ## v1.20.36
 - **ULTRA Player Logo Pill Style Selector**: Added **Multicolor Glow**, **Folder Border**, and **No Border** toggle in the **Themes** tab to customize the header brand pill rim.
 
