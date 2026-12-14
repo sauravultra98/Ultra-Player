@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.21
+- **Vertical Side Brightness & Volume OSD**: Redesigned `osdVerticalCard` into a vertical side pill (left side for brightness, right side for volume) with a vertical progress bar styled identically to the saturation/color progress bars.
+
 ## v1.20.20
 - **Bottom Bar Roundness up to 80dp**: Extended **Bottom Bar Roundness** slider range to `0–80 dp`.
 - **MP4/fMP4 Edit-List Seek Fix**: Added `FLAG_WORKAROUND_IGNORE_EDIT_LISTS` for `Mp4Extractor` and `FragmentedMp4Extractor` in `PlayerHolder` to fix videos that snap back to `0` when seeking.

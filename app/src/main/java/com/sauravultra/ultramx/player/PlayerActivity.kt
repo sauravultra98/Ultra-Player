@@ -1919,6 +1919,15 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showVerticalOsd(iconRes: Int, label: String, progress: Int) {
         b.osdCenterCard.visibility = View.GONE
+        val lp = b.osdVerticalCard.layoutParams as? android.widget.FrameLayout.LayoutParams
+        if (lp != null) {
+            lp.gravity = android.view.Gravity.CENTER_VERTICAL or if (iconRes == R.drawable.ic_brightness) {
+                android.view.Gravity.START
+            } else {
+                android.view.Gravity.END
+            }
+            b.osdVerticalCard.layoutParams = lp
+        }
         b.osdVerticalCard.visibility = View.VISIBLE
         b.osdVerticalIcon.setImageResource(iconRes)
         b.osdVerticalLabel.text = label
