@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.28
+- **3D Glassmorphic Pill Buttons**: Added `TL_BR` specular highlight-to-shadow gradient, `5dp` elevation, and `clipToOutline` to `ThemeEngine.applyPillSurface`.
+- **Accent-Colored Ultra Player Title**: Updated `tvAppTitle` to use `palette.primary`.
+- **Inward Sound & Brightness OSD**: Increased `osdVerticalCard` horizontal margins from `48dp` to `68dp`.
+
 ## v1.20.27
 - **Complete Storage Ring**: Removed arc gaps in `updateAboutStorageCard()` so the multicolor storage pool ring forms a complete closed circle.
 - **Side Brightness & Volume OSD**: Positioned brightness OSD on the left (next to Previous) and volume OSD on the right (next to Next) with `48dp` notch-safe margins.

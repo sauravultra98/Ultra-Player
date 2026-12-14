@@ -332,11 +332,15 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val bgDrawable = GradientDrawable().apply {
+        val topColor = ColorUtils.blendARGB(fillColor, Color.WHITE, 0.14f)
+        val botColor = ColorUtils.blendARGB(fillColor, Color.BLACK, 0.16f)
+        val bgDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(topColor, fillColor, botColor)
+        ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
-            setColor(fillColor)
-            setStroke((1f * density).toInt().coerceAtLeast(1), strokeColor)
+            setStroke((1.1f * density).toInt().coerceAtLeast(1), strokeColor)
         }
         val mask = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -348,6 +352,8 @@ object ThemeEngine {
             bgDrawable,
             mask
         )
+        view.elevation = 5f * density
+        view.clipToOutline = true
     }
 
     @SuppressLint("ClickableViewAccessibility")

@@ -738,7 +738,7 @@ class MainActivity : AppCompatActivity() {
             liquidIntensity = prefs.dualToneLiquidIntensity
         )
 
-        b.tvAppTitle.setTextColor(palette.textPrimary)
+        b.tvAppTitle.setTextColor(palette.primary)
         ThemeEngine.applyPillSurface(
             b.tvAppTitle,
             ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235),
