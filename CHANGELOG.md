@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.24
+- **Fixed Bottom Multi-Select Bar Position**: Constrained `multiSelectBar` with `ConstraintLayout.LayoutParams` (`bottomToTop = b.bottomNavContainer.id`) so it sits cleanly at the bottom right above the floating navigation bar.
+
 ## v1.20.23
 - **Ultra Player Branding**: Updated remaining `UltraMx` references in `activity_main.xml` (header, profile, About card) and `README.md` to **Ultra Player**.
 - **Centered Vertical Sound/Brightness OSD**: Centered `osdVerticalCard` on screen when adjusting volume or brightness.

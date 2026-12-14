@@ -2215,12 +2215,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER
             setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
-            val lp = android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
+                0,
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                gravity = android.view.Gravity.BOTTOM
-                setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (92 * d).toInt())
+                startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToTop = b.bottomNavContainer.id
+                setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (10 * d).toInt())
             }
             layoutParams = lp
             elevation = 12f * d
