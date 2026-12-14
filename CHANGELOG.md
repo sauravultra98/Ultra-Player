@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.33
+- **Liquid Glass ULTRA Player Pill**: Removed all accent colors from `tvAppTitle` and applied a pure translucent liquid glass gradient with a subtle white specular rim.
+- **About Tab White Button Text**: Forced `Color.WHITE` text on all four About tab buttons.
+
 ## v1.20.32
 - **Iridescent 1.5dp Rim on ULTRA Player Pill**: Implemented `LayerDrawable` with `1.5dp` cyan-violet-magenta (dark) / pastel (light) gradient rim and frosted inner glass fill.
 - **About Tab MaterialButton 3D Pill Fix**: Applied native `MaterialButton` `backgroundTintList`, `cornerRadius = 999dp`, `strokeColor`, `elevation`, and `ColorStateList.valueOf(Color.WHITE)` so all About buttons are rounded 3D pills with crisp white text.
