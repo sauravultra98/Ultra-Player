@@ -745,16 +745,32 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.text = titleSpan
         }
         if (palette.isFluid) {
-            b.tvAppTitle.setTextColor(palette.textPrimary)
-            val fill = if (palette.isDark) Color.parseColor("#CC1E2633") else Color.parseColor("#EEFFFFFF")
-            val stroke = if (palette.isDark) Color.parseColor("#AA38BDF8") else Color.parseColor("#AAA855F7")
-            ThemeEngine.applyPillSurface(b.tvAppTitle, fill, stroke, 999f, palette.primary)
             val dGlow = resources.displayMetrics.density
+            b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
+            val rimColors = if (palette.isDark) {
+                intArrayOf(Color.parseColor("#00E5FF"), Color.parseColor("#8A2BE2"), Color.parseColor("#FF007F"))
+            } else {
+                intArrayOf(Color.parseColor("#40E0D0"), Color.parseColor("#FF69B4"), Color.parseColor("#FFA07A"))
+            }
+            val rimDrawable = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, rimColors
+            ).apply {
+                cornerRadius = 32f * dGlow
+            }
+            val innerFill = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 30.5f * dGlow
+                setColor(if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#A6FFFFFF"))
+            }
+            val layer = android.graphics.drawable.LayerDrawable(arrayOf(rimDrawable, innerFill))
+            val inset = (1.5f * dGlow).toInt().coerceAtLeast(2)
+            layer.setLayerInset(1, inset, inset, inset, inset)
+            b.tvAppTitle.background = layer
             b.tvAppTitle.elevation = 12f * dGlow
-            b.tvAppTitle.setShadowLayer(10f * dGlow, 0f, 0f, Color.parseColor("#AA38BDF8"))
+            b.tvAppTitle.clipToOutline = true
+            b.tvAppTitle.setShadowLayer(10f * dGlow, 0f, 0f, Color.parseColor("#AA00E5FF"))
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                b.tvAppTitle.outlineSpotShadowColor = Color.parseColor("#CC38BDF8")
-                b.tvAppTitle.outlineAmbientShadowColor = Color.parseColor("#CCF472B6")
+                b.tvAppTitle.outlineSpotShadowColor = Color.parseColor("#CC00E5FF")
+                b.tvAppTitle.outlineAmbientShadowColor = Color.parseColor("#CCFF007F")
             }
         } else {
             b.tvAppTitle.setTextColor(Color.WHITE)
@@ -816,10 +832,12 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
         val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
-            btn.backgroundTintList = null
+            btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             btn.cornerRadius = (999 * d).toInt()
-            ThemeEngine.applyPillSurface(btn, palette.primary, accentStroke, 999f, palette.primary)
-            btn.setTextColor(Color.WHITE)
+            btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
+            btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
+            btn.elevation = 6f * d
+            btn.setTextColor(android.content.res.ColorStateList.valueOf(Color.WHITE))
         }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName

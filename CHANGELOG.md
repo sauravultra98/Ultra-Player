@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.32
+- **Iridescent 1.5dp Rim on ULTRA Player Pill**: Implemented `LayerDrawable` with `1.5dp` cyan-violet-magenta (dark) / pastel (light) gradient rim and frosted inner glass fill.
+- **About Tab MaterialButton 3D Pill Fix**: Applied native `MaterialButton` `backgroundTintList`, `cornerRadius = 999dp`, `strokeColor`, `elevation`, and `ColorStateList.valueOf(Color.WHITE)` so all About buttons are rounded 3D pills with crisp white text.
+
 ## v1.20.31
 - **About Tab 3D Pill Buttons Fixed**: Set `cornerRadius = 999dp` and `setTextColor(Color.WHITE)` after `applyPillSurface` on About tab `MaterialButton`s.
 - **Translucent Glassmorphic Cards**: Lowered default card alpha in `frostedGradientDrawable` (`195/170` elevated, `165/140` standard) for a true glassmorphic look.
