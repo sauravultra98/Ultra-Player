@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.25
+- **Restored OTA Release & Updated Repo URL**: Updated `OTA_URL` and `GITHUB_REPO` to `sauravultra98/Ultra-Player` and republished the `latest` GitHub release.
+
 ## v1.20.24
 - **Fixed Bottom Multi-Select Bar Position**: Constrained `multiSelectBar` with `ConstraintLayout.LayoutParams` (`bottomToTop = b.bottomNavContainer.id`) so it sits cleanly at the bottom right above the floating navigation bar.
 
