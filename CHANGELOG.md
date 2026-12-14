@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.18
+- **Seek Reset Fix**: Enabled `setConstantBitrateSeekingAlwaysEnabled(true)` on `DefaultExtractorsFactory` and `SeekParameters.CLOSEST_SYNC` on `ExoPlayer` so seeking or switching decoders on unindexed/large videos does not reset playback position to `0`.
+
 ## v1.20.17
 - **Popup Frost Preview & Alpha/Blur Sliders**: Added a live **Popup Frost Preview** card in the **Themes** tab alongside **Popup Frost Alpha / Opacity**, **Popup Menu Blur**, and **Player UI Opacity** sliders.
 - **Dark Mode Popup Tint Fix**: Replaced slate-blue dark mode popup colors (`#1E293B` / `#141B29`) with neutral dark (`#18181B` / `#101012`) in `ThemeEngine.frostedGradientDrawable`.
