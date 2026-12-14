@@ -2344,13 +2344,12 @@ class MainActivity : AppCompatActivity() {
                 val rect = android.graphics.RectF(pad, pad, width - pad, height - pad)
                 canvas.drawOval(rect, trackPaint)
                 var startAngle = -90f
-                val gap = if (segments.size > 1) 14f else 0f
                 segments.forEach { (_, frac, color) ->
-                    val sweep = (frac * 360f - gap).coerceAtLeast(10f)
+                    val sweep = (frac * 360f).coerceAtLeast(6f)
                     arcPaint.color = color
                     arcPaint.setShadowLayer(8f * d, 0f, 0f, androidx.core.graphics.ColorUtils.setAlphaComponent(color, 130))
                     canvas.drawArc(rect, startAngle, sweep, false, arcPaint)
-                    startAngle += sweep + gap
+                    startAngle += sweep
                 }
             }
         }.apply {

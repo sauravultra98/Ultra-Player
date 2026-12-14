@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.27
+- **Complete Storage Ring**: Removed arc gaps in `updateAboutStorageCard()` so the multicolor storage pool ring forms a complete closed circle.
+- **Side Brightness & Volume OSD**: Positioned brightness OSD on the left (next to Previous) and volume OSD on the right (next to Next) with `48dp` notch-safe margins.
+
 ## v1.20.26
 - **About Tab Video Storage Pool Card**: Added a multicolor glowing glass ring, total video size, device storage progress bar, and folder legend pills in the **About** tab.
 
