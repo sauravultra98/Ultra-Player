@@ -809,13 +809,20 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
         val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
+        b.btnEditProfileName.text = "Edit Name"
+        b.btnOpenSettingsFromAbout.text = "Theme & Settings"
+        b.btnPickAvatarPhoto.text = "Gallery Photo"
+        b.btnCheckOtaFromAbout.text = "Check OTA"
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
             btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             btn.cornerRadius = (999 * d).toInt()
             btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
             btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
             btn.elevation = 6f * d
-            btn.setTextColor(Color.WHITE)
+            btn.textSize = 14f
+            btn.setTypeface(null, android.graphics.Typeface.BOLD)
+            btn.gravity = android.view.Gravity.CENTER
+            btn.setTextColor(android.content.res.ColorStateList.valueOf(Color.WHITE))
             btn.invalidate()
         }
         updateAboutStorageCard()

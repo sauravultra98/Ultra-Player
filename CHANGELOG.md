@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.34
+- **About Tab Button Labels Fixed**: Explicitly set `Edit Name`, `Theme & Settings`, `Gallery Photo`, and `Check OTA` labels with `14sp` bold white (`#FFFFFF`) centered typography on all four About tab pill buttons.
+
 ## v1.20.33
 - **Liquid Glass ULTRA Player Pill**: Removed all accent colors from `tvAppTitle` and applied a pure translucent liquid glass gradient with a subtle white specular rim.
 - **About Tab White Button Text**: Forced `Color.WHITE` text on all four About tab buttons.
