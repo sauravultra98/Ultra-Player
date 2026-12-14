@@ -340,8 +340,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_BOTTOM_BAR_SURFACE, value.name).apply()
 
     var bottomBarCornerDp: Int
-        get() = prefs.getInt(KEY_BOTTOM_BAR_CORNER_DP, 30).coerceIn(0, 36)
-        set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_CORNER_DP, value.coerceIn(0, 36)).apply()
+        get() = prefs.getInt(KEY_BOTTOM_BAR_CORNER_DP, 30).coerceIn(0, 80)
+        set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_CORNER_DP, value.coerceIn(0, 80)).apply()
 
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)

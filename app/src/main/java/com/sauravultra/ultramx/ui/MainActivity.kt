@@ -1716,7 +1716,7 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardBars, "Frosted Blur on Bottom Bar", prefs.bottomBarBlurEnabled) {
             prefs.bottomBarBlurEnabled = it; refreshAll()
         }
-        addSeekSlider(cardBars, "Bottom Bar Roundness", 0, 36, prefs.bottomBarCornerDp, "dp") {
+        addSeekSlider(cardBars, "Bottom Bar Roundness", 0, 80, prefs.bottomBarCornerDp, "dp") {
             prefs.bottomBarCornerDp = it; refreshAll()
         }
         addSeekSlider(cardBars, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {

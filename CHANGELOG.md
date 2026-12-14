@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.20
+- **Bottom Bar Roundness up to 80dp**: Extended **Bottom Bar Roundness** slider range to `0–80 dp`.
+- **MP4/fMP4 Edit-List Seek Fix**: Added `FLAG_WORKAROUND_IGNORE_EDIT_LISTS` for `Mp4Extractor` and `FragmentedMp4Extractor` in `PlayerHolder` to fix videos that snap back to `0` when seeking.
+
 ## v1.20.19
 - **Bottom Bar Roundness Slider**: Added **Bottom Bar Roundness** (`0–36 dp`) slider under the **Themes** tab to customize the homepage bottom navigation bar corner radius.
 - **ColorOS 17 Theme Refinement**: Enhanced `COLOROS_17_FLUID` ambient tint, glass surface alpha, and luminous border contrast across cards, bars, and dialogs.
