@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.20.23
+- **Ultra Player Branding**: Updated remaining `UltraMx` references in `activity_main.xml` (header, profile, About card) and `README.md` to **Ultra Player**.
+- **Centered Vertical Sound/Brightness OSD**: Centered `osdVerticalCard` on screen when adjusting volume or brightness.
+- **Swipe Seek Progress Bar Styling**: Applied `ThemeEngine.createProgressDrawable` to `osdCenterProgress` so horizontal swipe-seek progress matches all other progress bars.
+- **Bottom-Only Multi-Select Bar**: Removed the top `Actions` popup when selecting videos so multi-select actions appear exclusively in the bottom bar.
+
 ## v1.20.22
 - **Rebranded to Ultra Player + New Icon**: Renamed app to **Ultra Player** across UI/strings/docs and redesigned the launcher icon (`ic_launcher_background.xml` & `ic_launcher_foreground.xml`).
 - **Notch-Safe Vertical OSD**: Moved brightness/volume vertical OSD pills `48dp` inward from screen edges to clear display notches/cutouts.

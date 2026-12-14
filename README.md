@@ -1,11 +1,11 @@
-# UltraMx Player
+# Ultra Player
 
 A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX Media3** and a custom **OpenGL ES 2.0 Shader Engine**, combining the complete **MX Player** power-user experience with **real-time video color & saturation grading**, a live **Multi-Theming Engine (Material 3 vs. ColorOS 17 Fluid Design)**, and an **in-built GitHub OTA Updater**.
 
 ---
 
 ## Download & Install
-- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.20.22.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Menu → Settings & OTA**.
+- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.20.23.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Menu → Settings & OTA**.
 
 ---
 

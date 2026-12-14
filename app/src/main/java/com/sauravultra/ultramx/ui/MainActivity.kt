@@ -2201,34 +2201,10 @@ class MainActivity : AppCompatActivity() {
         if (count > 0) {
             b.tvAppTitle.text = "$count selected"
             b.tvAppTitle.setOnClickListener { videoAdapter.clearSelection() }
-            b.tvQuickSearchLabel.text = "Actions ($count)"
-            b.tvQuickSearchLabel.setTextColor(palette.primary)
-            b.tvQuickSearchLabel.setOnClickListener { anchor ->
-                val popup = PopupMenu(this, anchor)
-                popup.menu.add(0, 1, 0, "Move Selected")
-                popup.menu.add(0, 2, 1, "Copy Selected")
-                popup.menu.add(0, 3, 2, "Delete Selected")
-                popup.menu.add(0, 4, 3, "Select All")
-                popup.menu.add(0, 5, 4, "Clear Selection")
-                popup.setOnMenuItemClickListener { item ->
-                    when (item.itemId) {
-                        1 -> transferSelectedVideos(isMove = true)
-                        2 -> transferSelectedVideos(isMove = false)
-                        3 -> deleteSelectedVideos()
-                        4 -> videoAdapter.selectAll()
-                        5 -> videoAdapter.clearSelection()
-                    }
-                    true
-                }
-                popup.show()
-            }
             showBottomMultiSelectBar(count)
         } else {
             b.tvAppTitle.text = "Ultra Player"
             b.tvAppTitle.setOnClickListener(null)
-            b.tvQuickSearchLabel.text = "Search"
-            b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
-            b.tvQuickSearchLabel.setOnClickListener(null)
             multiSelectBar?.visibility = View.GONE
         }
     }
