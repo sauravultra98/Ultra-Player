@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.30
+- **ColorOS 17 ULTRA Player Pill**: Styled `tvAppTitle` with `ULTRA Player` typography and iridescent glass pill surface in ColorOS 17 Fluid mode.
+- **About Tab 3D Accented Buttons**: Cleared `MaterialButton.backgroundTintList` so all About tab buttons render the 3D accented `applyPillSurface` style.
+- **Inward Sound/Brightness OSD**: Moved `osdVerticalCard` margins to `145dp` (30% closer to Previous/Next buttons).
+
 ## v1.20.29
 - **Accented 3D Ultra Player Pill**: Updated `tvAppTitle` to white text on a 3D `palette.primary` glassmorphic pill.
 - **Compact About Tab & 3D Glass Buttons**: Reduced About card padding to `12dp` and applied 3D glassmorphic pill surfaces to About tab action buttons.

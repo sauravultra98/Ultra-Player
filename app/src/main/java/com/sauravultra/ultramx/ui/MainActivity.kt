@@ -738,14 +738,27 @@ class MainActivity : AppCompatActivity() {
             liquidIntensity = prefs.dualToneLiquidIntensity
         )
 
-        b.tvAppTitle.setTextColor(Color.WHITE)
-        ThemeEngine.applyPillSurface(
-            b.tvAppTitle,
-            palette.primary,
-            ColorUtils.setAlphaComponent(Color.WHITE, 90),
-            999f,
-            palette.primary
-        )
+        val titleSpan = android.text.SpannableString("ULTRA Player").apply {
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (b.tvAppTitle.text.toString() == "Ultra Player" || b.tvAppTitle.text.toString() == "ULTRA Player") {
+            b.tvAppTitle.text = titleSpan
+        }
+        if (palette.isFluid) {
+            b.tvAppTitle.setTextColor(palette.textPrimary)
+            val fill = if (palette.isDark) Color.parseColor("#CC1E2633") else Color.parseColor("#EEFFFFFF")
+            val stroke = if (palette.isDark) Color.parseColor("#8838BDF8") else Color.parseColor("#88A855F7")
+            ThemeEngine.applyPillSurface(b.tvAppTitle, fill, stroke, 999f, palette.primary)
+        } else {
+            b.tvAppTitle.setTextColor(Color.WHITE)
+            ThemeEngine.applyPillSurface(
+                b.tvAppTitle,
+                palette.primary,
+                ColorUtils.setAlphaComponent(Color.WHITE, 90),
+                999f,
+                palette.primary
+            )
+        }
         applyProfileAvatar()
 
         ThemeEngine.applyPillSurface(
@@ -794,11 +807,12 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyCardSurface(b.profileCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
-        val glassBtnFill = ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235)
-        ThemeEngine.applyPillSurface(b.btnEditProfileName, glassBtnFill, palette.strokeColor, 999f)
-        ThemeEngine.applyPillSurface(b.btnOpenSettingsFromAbout, glassBtnFill, palette.strokeColor, 999f)
-        ThemeEngine.applyPillSurface(b.btnPickAvatarPhoto, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
-        ThemeEngine.applyPillSurface(b.btnCheckOtaFromAbout, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
+        val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
+        listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
+            btn.backgroundTintList = null
+            btn.setTextColor(Color.WHITE)
+            ThemeEngine.applyPillSurface(btn, palette.primary, accentStroke, 999f, palette.primary)
+        }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
