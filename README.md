@@ -1,6 +1,6 @@
 # Ultra Player
 
-A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX Media3** and a custom **OpenGL ES 2.0 Shader Engine**, combining the complete **MX Player** power-user experience with **real-time video color & saturation grading**, a live **Multi-Theming Engine (Material 3 vs. ColorOS 17 Fluid Design)**, and an **in-built GitHub OTA Updater**.
+A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX Media3** and a custom **OpenGL ES 2.0 Shader Engine**, combining a complete **Ultra Player** power-user experience with **real-time video color & saturation grading**, a live **Multi-Theming Engine (Material 3 vs. ColorOS 17 Fluid Design)**, and an **in-built GitHub OTA Updater**.
 
 ---
 
@@ -11,7 +11,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 
 ## UI Previews
 
-| Dual-Tone Pill Header & Folders | 3-Column Colorful AMOLED | Video List (MX Pro Badges) | Card-Based Themes Studio |
+| Dual-Tone Pill Header & Folders | 3-Column Colorful AMOLED | Video List (Ultra Player Badges) | Card-Based Themes Studio |
 | :---: | :---: | :---: | :---: |
 | ![Dual-Tone Pill Header & Folders](docs/screenshots/home-dualtone-folders.svg) | ![3-Column Colorful AMOLED](docs/screenshots/home-grid-columns.svg) | ![Video List MX Pro](docs/screenshots/video-list-mxpro.svg) | ![Card-Based Themes Studio](docs/screenshots/themes-studio-cards.svg) |
 
@@ -23,7 +23,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 
 ## Key Features
 
-### MX Player Power-User Playback
+### Ultra Player Power-User Playback
 - **Decoder Modes (`HW+` / `HW` / `SW`):** Switch hardware-accelerated (`HW+` with GPU shader post-processing, `HW` standard) and software-preferred (`SW`) decoding on the fly without losing playback position.
 - **Precision Touch Gestures:**
   - Left vertical swipe: **Screen Brightness** (`0–100%`)
@@ -35,7 +35,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 - **Control Lock & Kids Lock:** Lock on-screen controls with quick corner unlock or gesture lock.
 - **Audio Engine:** Multi-track audio switcher, **5-band Equalizer** (*Flat, Bass Boost, Cinema, Voice, Night*), **200% Loudness Booster**, and **Audio Sync Offset** (`-2.0s` to `+2.0s`).
 - **Subtitle Engine:** Auto-loads matching external `.srt` / `.vtt` / `.ass` / `.ssa` files, supports embedded tracks, file picker loading, **Subtitle Delay** (`-10s` to `+10s`), font size, vertical position, and background opacity.
-- **PiP, Background Play, A-B Repeat, Sleep Timer & Frame Capture:** Full Picture-in-Picture with remote actions, background audio foreground notification, A-B loop markers, sleep timer, and filtered GPU screenshot capture to `Pictures/UltraMx Player`.
+- **PiP, Background Play, A-B Repeat, Sleep Timer & Frame Capture:** Full Picture-in-Picture with remote actions, background audio foreground notification, A-B loop markers, sleep timer, and filtered GPU screenshot capture to `Pictures/Ultra Player`.
 - **Media Library & Network Streams:** Folder browser, All Videos list/grid toggle, search, sorting, playback resume badges, Favorites, and direct URL streaming (`HTTP/HTTPS/HLS/DASH/RTSP`).
 
 ### Real-Time Video Saturation & Filter Studio
