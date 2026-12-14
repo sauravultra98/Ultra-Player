@@ -362,7 +362,7 @@ object ThemeEngine {
         val glowBoost = 8f * view.resources.displayMetrics.density
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val glowColor = ColorUtils.setAlphaComponent(
-                resolvePalette(view.context).primary, 180
+                resolvePalette(view.context, com.sauravultra.ultramx.data.PreferencesManager(view.context)).primary, 180
             )
             view.outlineAmbientShadowColor = glowColor
             view.outlineSpotShadowColor = glowColor
