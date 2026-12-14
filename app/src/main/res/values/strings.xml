@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">UltraMx Player</string>
-    <string name="settings_title">UltraMx Studio &amp; Settings</string>
+    <string name="app_name">Ultra Player</string>
+    <string name="settings_title">Ultra Studio &amp; Settings</string>
     <string name="tab_folders">Folders</string>
     <string name="tab_videos">Videos</string>
     <string name="tab_streams">Streams</string>
     <string name="search_hint">Search videos, folders, streams…</string>
-    <string name="permission_rationale">UltraMx Player needs media access to scan and play your local videos.</string>
+    <string name="permission_rationale">Ultra Player needs media access to scan and play your local videos.</string>
     <string name="grant_permission">Grant Media Access</string>
     <string name="open_file">Open Video File</string>
     <string name="open_url">Play Network URL</string>

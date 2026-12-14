@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.20.22
+- **Rebranded to Ultra Player + New Icon**: Renamed app to **Ultra Player** across UI/strings/docs and redesigned the launcher icon (`ic_launcher_background.xml` & `ic_launcher_foreground.xml`).
+- **Notch-Safe Vertical OSD**: Moved brightness/volume vertical OSD pills `48dp` inward from screen edges to clear display notches/cutouts.
+- **Bottom Multi-Select Action Bar**: Added a frosted bottom action bar (`Move`, `Copy`, `Delete`, `All`, `Clear`) when videos are selected.
+- **Contour Glow on Click**: Added primary-colored shadow contour glow & elevation pulse on press in `ThemeEngine.attachSpringTouch`.
+
 ## v1.20.21
 - **Vertical Side Brightness & Volume OSD**: Redesigned `osdVerticalCard` into a vertical side pill (left side for brightness, right side for volume) with a vertical progress bar styled identically to the saturation/color progress bars.
 

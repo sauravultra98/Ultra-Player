@@ -1056,7 +1056,7 @@ class MainActivity : AppCompatActivity() {
             bodyView = et,
             positiveText = "Save",
             onPositive = {
-                val name = et.text?.toString()?.trim().orEmpty().ifBlank { "UltraMx User" }
+                val name = et.text?.toString()?.trim().orEmpty().ifBlank { "Ultra User" }
                 prefs.userProfileName = name
                 b.tvProfileName.text = name
             },
@@ -1829,7 +1829,7 @@ class MainActivity : AppCompatActivity() {
         // CARD 5: Typography & Display DPI
         val cardFont = createCard("Typography & Display DPI", "Global font family & interface scale")
         val fontPreviewTv = TextView(this).apply {
-            text = "Aa Bb Cc — UltraMx 1234 (${prefs.appFontStyle.label}, ${String.format(Locale.US, "%.2fx", prefs.appDpiScale)})"
+            text = "Aa Bb Cc — Ultra Player 1234 (${prefs.appFontStyle.label}, ${String.format(Locale.US, "%.2fx", prefs.appDpiScale)})"
             textSize = 13f
             setTextColor(palette.textPrimary)
             setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
@@ -2195,6 +2195,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var multiSelectBar: LinearLayout? = null
+
     private fun updateSelectionUi(count: Int) {
         if (count > 0) {
             b.tvAppTitle.text = "$count selected"
@@ -2220,13 +2222,60 @@ class MainActivity : AppCompatActivity() {
                 }
                 popup.show()
             }
+            showBottomMultiSelectBar(count)
         } else {
-            b.tvAppTitle.text = "UltraMx"
+            b.tvAppTitle.text = "Ultra Player"
             b.tvAppTitle.setOnClickListener(null)
             b.tvQuickSearchLabel.text = "Search"
             b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
             b.tvQuickSearchLabel.setOnClickListener(null)
+            multiSelectBar?.visibility = View.GONE
         }
+    }
+
+    private fun showBottomMultiSelectBar(count: Int) {
+        val d = resources.displayMetrics.density
+        val bar = multiSelectBar ?: LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            val lp = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = android.view.Gravity.BOTTOM
+                setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (92 * d).toInt())
+            }
+            layoutParams = lp
+            elevation = 12f * d
+            (b.rootContainer as? android.view.ViewGroup)?.addView(this)
+            multiSelectBar = this
+        }
+        bar.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+        bar.clipToOutline = true
+        bar.removeAllViews()
+        val actions = listOf(
+            "Move" to { transferSelectedVideos(isMove = true) },
+            "Copy" to { transferSelectedVideos(isMove = false) },
+            "Delete" to { deleteSelectedVideos() },
+            "All" to { videoAdapter.selectAll() },
+            "Clear" to { videoAdapter.clearSelection() }
+        )
+        actions.forEach { (label, onClick) ->
+            val btn = TextView(this).apply {
+                text = if (label == "Delete") "Delete ($count)" else label
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(if (label == "Delete") Color.parseColor("#F87171") else palette.textPrimary)
+                gravity = android.view.Gravity.CENTER
+                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener { onClick() }
+            }
+            ThemeEngine.attachSpringTouch(btn, palette.isFluid)
+            bar.addView(btn)
+        }
+        bar.visibility = View.VISIBLE
     }
 
     private fun transferSelectedVideos(isMove: Boolean) {

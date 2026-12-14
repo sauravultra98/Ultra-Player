@@ -358,12 +358,25 @@ object ThemeEngine {
             view.scaleY = 1f
             return
         }
+        val baseElevation = view.elevation
+        val glowBoost = 8f * view.resources.displayMetrics.density
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val glowColor = ColorUtils.setAlphaComponent(
+                resolvePalette(view.context).primary, 180
+            )
+            view.outlineAmbientShadowColor = glowColor
+            view.outlineSpotShadowColor = glowColor
+        }
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    v.elevation = baseElevation + glowBoost
+                    v.alpha = 0.92f
                     animateScale(v, 0.96f, SpringForce.STIFFNESS_MEDIUM, SpringForce.DAMPING_RATIO_NO_BOUNCY)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.elevation = baseElevation
+                    v.alpha = 1.0f
                     animateScale(v, 1.0f, SpringForce.STIFFNESS_LOW, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
                 }
             }
