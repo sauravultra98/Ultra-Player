@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.26
+- **About Tab Video Storage Pool Card**: Added a multicolor glowing glass ring, total video size, device storage progress bar, and folder legend pills in the **About** tab.
+
 ## v1.20.25
 - **Restored OTA Release & Updated Repo URL**: Updated `OTA_URL` and `GITHUB_REPO` to `sauravultra98/Ultra-Player` and republished the `latest` GitHub release.
 
