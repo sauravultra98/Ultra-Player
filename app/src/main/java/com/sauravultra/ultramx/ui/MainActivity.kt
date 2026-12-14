@@ -795,9 +795,9 @@ class MainActivity : AppCompatActivity() {
         ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
         val glassBtnFill = ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235)
         ThemeEngine.applyPillSurface(b.btnEditProfileName, glassBtnFill, palette.strokeColor, 999f)
-        ThemeEngine.applyPillSurface(b.btnAboutThemeSettings, glassBtnFill, palette.strokeColor, 999f)
+        ThemeEngine.applyPillSurface(b.btnOpenSettingsFromAbout, glassBtnFill, palette.strokeColor, 999f)
         ThemeEngine.applyPillSurface(b.btnPickProfilePhoto, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
-        ThemeEngine.applyPillSurface(b.btnAboutCheckOta, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
+        ThemeEngine.applyPillSurface(b.btnCheckOtaFromAbout, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
