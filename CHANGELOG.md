@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.29
+- **Accented 3D Ultra Player Pill**: Updated `tvAppTitle` to white text on a 3D `palette.primary` glassmorphic pill.
+- **Compact About Tab & 3D Glass Buttons**: Reduced About card padding to `12dp` and applied 3D glassmorphic pill surfaces to About tab action buttons.
+- **Inward Sound/Brightness OSD**: Moved `osdVerticalCard` margins to `110dp` so they sit right next to Previous/Next buttons.
+
 ## v1.20.28
 - **3D Glassmorphic Pill Buttons**: Added `TL_BR` specular highlight-to-shadow gradient, `5dp` elevation, and `clipToOutline` to `ThemeEngine.applyPillSurface`.
 - **Accent-Colored Ultra Player Title**: Updated `tvAppTitle` to use `palette.primary`.

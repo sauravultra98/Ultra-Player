@@ -738,11 +738,11 @@ class MainActivity : AppCompatActivity() {
             liquidIntensity = prefs.dualToneLiquidIntensity
         )
 
-        b.tvAppTitle.setTextColor(palette.primary)
+        b.tvAppTitle.setTextColor(Color.WHITE)
         ThemeEngine.applyPillSurface(
             b.tvAppTitle,
-            ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235),
-            palette.strokeColor,
+            palette.primary,
+            ColorUtils.setAlphaComponent(Color.WHITE, 90),
             999f,
             palette.primary
         )
@@ -786,9 +786,18 @@ class MainActivity : AppCompatActivity() {
             et.setHintTextColor(palette.textSecondary)
         }
 
+        val pad12 = (12 * d).toInt()
+        b.profileCard.setPadding(pad12, pad12, pad12, pad12)
+        b.aboutAppCard.setPadding(pad12, pad12, pad12, pad12)
+        b.aboutChangelogCard.setPadding(pad12, pad12, pad12, pad12)
         ThemeEngine.applyCardSurface(b.profileCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
         ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
+        val glassBtnFill = ColorUtils.setAlphaComponent(palette.surfaceElevated, if (palette.isDark) 210 else 235)
+        ThemeEngine.applyPillSurface(b.btnEditProfileName, glassBtnFill, palette.strokeColor, 999f)
+        ThemeEngine.applyPillSurface(b.btnAboutThemeSettings, glassBtnFill, palette.strokeColor, 999f)
+        ThemeEngine.applyPillSurface(b.btnPickProfilePhoto, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
+        ThemeEngine.applyPillSurface(b.btnAboutCheckOta, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 90), 999f)
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
@@ -2264,11 +2273,11 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val card = aboutStorageCard ?: LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt())
+            setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (14 * d).toInt() }
+            ).apply { topMargin = (8 * d).toInt() }
             val idx = parent.indexOfChild(b.aboutAppCard).coerceAtLeast(0)
             parent.addView(this, idx)
             aboutStorageCard = this
