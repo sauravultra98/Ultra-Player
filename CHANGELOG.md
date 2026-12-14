@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.17
+- **Popup Frost Preview & Alpha/Blur Sliders**: Added a live **Popup Frost Preview** card in the **Themes** tab alongside **Popup Frost Alpha / Opacity**, **Popup Menu Blur**, and **Player UI Opacity** sliders.
+- **Dark Mode Popup Tint Fix**: Replaced slate-blue dark mode popup colors (`#1E293B` / `#141B29`) with neutral dark (`#18181B` / `#101012`) in `ThemeEngine.frostedGradientDrawable`.
+
 ## v1.20.16
 - **60 FPS Temporal Frame-Blending**: Added real-time OpenGL temporal frame-blending (`uFrameAlpha` + `GL_BLEND`) to `VideoGlSurfaceView` when **60 FPS** is enabled, smoothing 24fps/30fps offline videos at 60Hz.
 

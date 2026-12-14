@@ -265,12 +265,12 @@ object ThemeEngine {
             if (elevated) 236 else 228
         }
         val topColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#F2F7FF"), topAlpha)
         }
         val bottomColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#141B29"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#101012"), botAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#E0ECFF"), botAlpha)
         }

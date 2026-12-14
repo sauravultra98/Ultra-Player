@@ -1787,10 +1787,35 @@ class MainActivity : AppCompatActivity() {
         addSeekSlider(cardVideo, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
             prefs.playerBottomBarHeightDp = it; refreshAll()
         }
+        val popupPreviewBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (10 * d).toInt() }
+            background = ThemeEngine.frostedGradientDrawable(
+                this@MainActivity, palette, 16f, elevated = true, opacityPct = prefs.popupMenuOpacity
+            )
+            clipToOutline = true
+        }
+        popupPreviewBox.addView(TextView(this).apply {
+            text = "Popup Frost Preview (${prefs.popupMenuOpacity}% Alpha · ${prefs.popupMenuBlur}% Blur)"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+        })
+        popupPreviewBox.addView(TextView(this).apply {
+            text = "Player UI Opacity: ${prefs.playerUiOpacity}% · Neutral Dark & Glass"
+            textSize = 11f
+            setTextColor(palette.textSecondary)
+        })
+        cardVideo.addView(popupPreviewBox)
+
         addSeekSlider(cardVideo, "Player UI Opacity", 10, 100, prefs.playerUiOpacity, "%") {
             prefs.playerUiOpacity = it; refreshAll()
         }
-        addSeekSlider(cardVideo, "Popup Menu Opacity", 20, 100, prefs.popupMenuOpacity, "%") {
+        addSeekSlider(cardVideo, "Popup Frost Alpha / Opacity", 20, 100, prefs.popupMenuOpacity, "%") {
             prefs.popupMenuOpacity = it; refreshAll()
         }
         addSeekSlider(cardVideo, "Popup Menu Blur", 0, 100, prefs.popupMenuBlur, "%") {
