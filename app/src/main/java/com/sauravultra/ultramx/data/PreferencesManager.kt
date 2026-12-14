@@ -339,6 +339,10 @@ class PreferencesManager(context: Context) {
         }.getOrDefault(FolderSurfaceStyle.GLASS)
         set(value) = prefs.edit().putString(KEY_BOTTOM_BAR_SURFACE, value.name).apply()
 
+    var bottomBarCornerDp: Int
+        get() = prefs.getInt(KEY_BOTTOM_BAR_CORNER_DP, 30).coerceIn(0, 36)
+        set(value) = prefs.edit().putInt(KEY_BOTTOM_BAR_CORNER_DP, value.coerceIn(0, 36)).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
@@ -421,6 +425,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_DUAL_TONE_LIQUID = "dual_tone_liquid_intensity"
         private const val KEY_BOTTOM_BAR_BLUR_INTENSITY = "bottom_bar_blur_intensity"
         private const val KEY_BOTTOM_BAR_LIQUID_INTENSITY = "bottom_bar_liquid_intensity"
+        private const val KEY_BOTTOM_BAR_CORNER_DP = "bottom_bar_corner_dp"
         private const val KEY_BOTTOM_BAR_SURFACE = "bottom_bar_surface_style"
         private const val KEY_HIDDEN_FOLDERS = "hidden_folder_ids"
         private const val KEY_SHOW_HIDDEN_FOLDERS = "show_hidden_folders"

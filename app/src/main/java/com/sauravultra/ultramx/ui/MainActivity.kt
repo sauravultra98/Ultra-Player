@@ -833,7 +833,8 @@ class MainActivity : AppCompatActivity() {
             navBarInsetPx,
             surfaceStyle = prefs.bottomBarSurfaceStyle,
             blurIntensity = prefs.bottomBarBlurIntensity,
-            liquidIntensity = prefs.bottomBarLiquidIntensity
+            liquidIntensity = prefs.bottomBarLiquidIntensity,
+            cornerDp = prefs.bottomBarCornerDp
         )
 
         listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
@@ -1714,6 +1715,9 @@ class MainActivity : AppCompatActivity() {
         )
         addToggle(cardBars, "Frosted Blur on Bottom Bar", prefs.bottomBarBlurEnabled) {
             prefs.bottomBarBlurEnabled = it; refreshAll()
+        }
+        addSeekSlider(cardBars, "Bottom Bar Roundness", 0, 36, prefs.bottomBarCornerDp, "dp") {
+            prefs.bottomBarCornerDp = it; refreshAll()
         }
         addSeekSlider(cardBars, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
             prefs.bottomBarBlurIntensity = it; refreshAll()

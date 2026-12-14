@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.19
+- **Bottom Bar Roundness Slider**: Added **Bottom Bar Roundness** (`0–36 dp`) slider under the **Themes** tab to customize the homepage bottom navigation bar corner radius.
+- **ColorOS 17 Theme Refinement**: Enhanced `COLOROS_17_FLUID` ambient tint, glass surface alpha, and luminous border contrast across cards, bars, and dialogs.
+
 ## v1.20.18
 - **Seek Reset Fix**: Enabled `setConstantBitrateSeekingAlwaysEnabled(true)` on `DefaultExtractorsFactory` and `SeekParameters.CLOSEST_SYNC` on `ExoPlayer` so seeking or switching decoders on unindexed/large videos does not reset playback position to `0`.
 

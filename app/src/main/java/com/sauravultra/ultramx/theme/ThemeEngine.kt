@@ -96,7 +96,7 @@ object ThemeEngine {
         }
 
         val bgTop = if (style == DesignStyle.COLOROS_17_FLUID) {
-            ColorUtils.blendARGB(bg, primary, if (isDark) 0.14f else 0.08f)
+            ColorUtils.blendARGB(bg, primary, if (isDark) 0.16f else 0.10f)
         } else {
             bg
         }
@@ -117,13 +117,13 @@ object ThemeEngine {
         }
 
         val surfaceGlass = if (isDark) {
-            ColorUtils.setAlphaComponent(surfaceElevated, 206)
+            ColorUtils.setAlphaComponent(surfaceElevated, if (style == DesignStyle.COLOROS_17_FLUID) 214 else 206)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, 218)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (style == DesignStyle.COLOROS_17_FLUID) 226 else 218)
         }
 
         val strokeColor = if (style == DesignStyle.COLOROS_17_FLUID) {
-            if (isDark) Color.parseColor("#38FFFFFF") else Color.parseColor("#2E0F172A")
+            if (isDark) Color.parseColor("#45FFFFFF") else Color.parseColor("#380F172A")
         } else {
             if (isDark) Color.parseColor("#30FFFFFF") else Color.parseColor("#280F172A")
         }
@@ -595,7 +595,8 @@ object ThemeEngine {
         bottomInsetPx: Int = 0,
         surfaceStyle: FolderSurfaceStyle = FolderSurfaceStyle.GLASS,
         blurIntensity: Int = 70,
-        liquidIntensity: Int = 50
+        liquidIntensity: Int = 50,
+        cornerDp: Int = 30
     ) {
         val d = bar.resources.displayMetrics.density
         val lp = bar.layoutParams as? ViewGroup.MarginLayoutParams
@@ -605,7 +606,7 @@ object ThemeEngine {
         } else {
             255
         }
-        val radiusPx = if (style == BottomBarStyle.FLOATING_PILL) 30f * d else 0f
+        val radiusPx = if (style == BottomBarStyle.FLOATING_PILL) cornerDp * d else (cornerDp * 0.5f) * d
 
         if (style == BottomBarStyle.FLOATING_PILL) {
             lp?.setMargins((14 * d).toInt(), 0, (14 * d).toInt(), (10 * d).toInt() + bottomInsetPx)
