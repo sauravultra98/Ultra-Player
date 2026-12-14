@@ -786,6 +786,7 @@ class MainActivity : AppCompatActivity() {
             et.setHintTextColor(palette.textSecondary)
         }
 
+        val d = resources.displayMetrics.density
         val pad12 = (12 * d).toInt()
         b.profileCard.setPadding(pad12, pad12, pad12, pad12)
         b.aboutAppCard.setPadding(pad12, pad12, pad12, pad12)
