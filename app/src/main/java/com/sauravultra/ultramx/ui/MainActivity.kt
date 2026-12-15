@@ -860,8 +860,8 @@ class MainActivity : AppCompatActivity() {
         }
         applyProfileAvatar()
 
-        val pillFill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#E6EEF1F6")
-        val pillStroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#E2E6EE")
+        val pillFill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#F2FFFFFF")
+        val pillStroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
         ThemeEngine.applyPillSurface(b.topSearchPill, pillFill, pillStroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.headerMenuPill, pillFill, pillStroke, 999f, palette.primary)
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
@@ -1352,8 +1352,8 @@ class MainActivity : AppCompatActivity() {
                     }
                     setTextColor(Color.WHITE)
                 } else {
-                    val fill = if (palette.isDark) Color.parseColor("#1A1D24") else Color.parseColor("#EEF1F6")
-                    val stroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#E2E6EE")
+                    val fill = if (palette.isDark) Color.parseColor("#1A1D24") else Color.parseColor("#F2FFFFFF")
+                    val stroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
                     ThemeEngine.applyPillSurface(this, fill, stroke, 24f, palette.primary)
                     setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
                 }
@@ -1438,7 +1438,7 @@ class MainActivity : AppCompatActivity() {
             val isExpanded = expandedThemeCards.contains(title)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT

@@ -256,30 +256,39 @@ object ThemeEngine {
         val radiusPx = cornerDp * density
         val topAlpha = if (opacityPct != null) {
             (255f * opacityPct.coerceIn(10, 100) / 100f).toInt()
-        } else {
+        } else if (palette.isDark) {
             if (elevated) 195 else 165
+        } else {
+            if (elevated) 242 else 228
         }
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 8).coerceAtLeast(20)
-        } else {
+        } else if (palette.isDark) {
             if (elevated) 170 else 140
+        } else {
+            if (elevated) 226 else 210
         }
         val topColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#F2F7FF"), topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), topAlpha)
         }
         val bottomColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#101012"), botAlpha)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#E0ECFF"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#F1F5F9"), botAlpha)
+        }
+        val borderStrokeColor = if (palette.isDark) {
+            palette.strokeColor
+        } else {
+            Color.parseColor("#D8E2EE")
         }
         return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             if (showBorder) {
-                val strokePx = (1.05f * density).toInt().coerceAtLeast(1)
-                setStroke(strokePx, palette.strokeColor)
+                val strokePx = (1.1f * density).toInt().coerceAtLeast(1)
+                setStroke(strokePx, borderStrokeColor)
             }
         }
     }
@@ -320,7 +329,11 @@ object ThemeEngine {
             view.background = bgDrawable
         }
 
-        view.elevation = if (elevated) 8f * density else 3f * density
+        view.elevation = if (palette.isDark) {
+            if (elevated) 8f * density else 3f * density
+        } else {
+            if (elevated) 2f * density else 1f * density
+        }
     }
 
     fun applyPillSurface(
@@ -332,8 +345,17 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val topColor = ColorUtils.blendARGB(fillColor, Color.WHITE, 0.14f)
-        val botColor = ColorUtils.blendARGB(fillColor, Color.BLACK, 0.16f)
+        val isLightFill = ColorUtils.calculateLuminance(fillColor) > 0.45
+        val topColor = if (isLightFill) {
+            ColorUtils.blendARGB(fillColor, Color.WHITE, 0.72f)
+        } else {
+            ColorUtils.blendARGB(fillColor, Color.WHITE, 0.14f)
+        }
+        val botColor = if (isLightFill) {
+            ColorUtils.blendARGB(fillColor, Color.parseColor("#E8EEF6"), 0.25f)
+        } else {
+            ColorUtils.blendARGB(fillColor, Color.BLACK, 0.16f)
+        }
         val bgDrawable = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(topColor, fillColor, botColor)
@@ -352,7 +374,7 @@ object ThemeEngine {
             bgDrawable,
             mask
         )
-        view.elevation = 5f * density
+        view.elevation = if (isLightFill) 1.5f * density else 5f * density
         view.clipToOutline = true
     }
 
@@ -790,12 +812,12 @@ object ThemeEngine {
         }
     }
 
-    fun styleThemedSeekBar(sb: android.widget.SeekBar, palette: ThemePalette, thicknessDp: Int = 6) {
+    fun styleThemedSeekBar(sb: android.widget.SeekBar, palette: ThemePalette, thicknessDp: Int = 9) {
         val d = sb.resources.displayMetrics.density
-        val trackHeightPx = (thicknessDp.coerceIn(4, 10) * d).toInt().coerceAtLeast(4)
+        val trackHeightPx = (thicknessDp.coerceIn(4, 14) * d).toInt().coerceAtLeast(4)
         val layer = createProgressDrawable(
             d,
-            thicknessDp.coerceIn(4, 10),
+            thicknessDp.coerceIn(4, 14),
             palette.primary,
             ColorUtils.setAlphaComponent(palette.textSecondary, 48)
         )
