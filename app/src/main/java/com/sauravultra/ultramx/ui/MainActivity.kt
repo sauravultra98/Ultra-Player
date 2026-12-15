@@ -849,6 +849,10 @@ class MainActivity : AppCompatActivity() {
             }
             b.tvAppTitle.elevation = 0f
             b.tvAppTitle.clipToOutline = false
+        } else if (logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.ACCENT_3D) {
+            b.tvAppTitle.setTextColor(Color.WHITE)
+            val minimalBorder = ColorUtils.setAlphaComponent(Color.WHITE, 45)
+            ThemeEngine.applyPillSurface(b.tvAppTitle, palette.primary, minimalBorder, 32f, palette.primary)
         } else {
             val fill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#E6EEF1F6")
             val stroke = if (logoStyle == com.sauravultra.ultramx.data.LogoPillStyle.FOLDER_BORDER) {

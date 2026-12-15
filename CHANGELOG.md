@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.39
+- **Accent 3D Logo Pill Option**: Added **Accent 3D** to **ULTRA Player Logo Pill Style** under **Themes**, featuring a 3D `palette.primary` background, crisp white text, and a minimal subtle border.
+
 ## v1.20.38
 - **50% Taller Themes Tab Bars**: Increased vertical padding (`18dp`) on collapsible Themes option rows and increased default `styleThemedSeekBar` track thickness from `6dp` to `9dp`.
 - **Clean Light Theme Frosted Glass**: Removed black shadow-bleed and darkened gradients on Light theme pills/cards (`ThemeEngine.applyPillSurface`, `frostedGradientDrawable`, `applyCardSurface`) so controls look like bright frosted glass instead of grey shadows.

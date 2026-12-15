@@ -28,6 +28,7 @@ enum class BottomBarStyle(val label: String) {
 
 enum class LogoPillStyle(val label: String) {
     MULTICOLOR("Multicolor Glow"),
+    ACCENT_3D("Accent 3D"),
     FOLDER_BORDER("Folder Border"),
     NO_BORDER("No Border")
 }
