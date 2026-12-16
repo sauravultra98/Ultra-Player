@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.55
+- **Video Card Border & 5% Shorter Height**: Added a minimal `1dp` border (`#26FFFFFF` dark / `#1F000000` light) on `CinematicVH` cards and reduced card height by ~5% (`2.37f` aspect ratio).
+- **Cinematic 2-Column Grid**: Enabled `prefs.videoGridColumns` in Cinematic mode so 2-column grid works properly.
+- **Single Dock Blur Alpha Slider**: Connected `bottomBarBlurIntensity` directly to the frosted dock's alpha (`35%..95%`) in `applyTheme()`, and removed the redundant Roundness and Liquid Intensity sliders from Themes.
+
 ## v1.20.54
 - **Continue Watching & Resume on All Played Videos**: Removed the `pos == 0` restriction in `CinematicVH.bind` so every played video with saved progress displays the `▶ CONTINUE WATCHING` badge and `▶ Resume` CTA pill.
 

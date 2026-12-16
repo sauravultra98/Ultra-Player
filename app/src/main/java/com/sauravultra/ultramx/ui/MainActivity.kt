@@ -1000,7 +1000,10 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
-        val dockFill = if (palette.isDark) Color.parseColor("#CC121216") else Color.parseColor("#E0FFFFFF")
+        val alphaPct = (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 60 / 100)).coerceIn(35, 95)
+        val alphaByte = (alphaPct * 255 / 100).coerceIn(80, 245)
+        val baseDockColor = if (palette.isDark) Color.parseColor("#121216") else Color.WHITE
+        val dockFill = ColorUtils.setAlphaComponent(baseDockColor, alphaByte)
         val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 66) else ColorUtils.setAlphaComponent(Color.BLACK, 20)
         b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -1438,7 +1441,7 @@ class MainActivity : AppCompatActivity() {
                 b.emptyStateCard.visibility = View.GONE
                 val useCinematic = prefs.cinematicUiEnabled
                 videoAdapter.cinematicMode = useCinematic
-                val videoCols = if (useCinematic) 1 else prefs.videoGridColumns.coerceIn(1, 3)
+                val videoCols = prefs.videoGridColumns.coerceIn(1, 3)
                 b.recyclerView.layoutManager = if (videoCols > 1) {
                     GridLayoutManager(this, videoCols)
                 } else {
@@ -2184,14 +2187,8 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardBars, "Frosted Blur on Bottom Bar", prefs.bottomBarBlurEnabled) {
             prefs.bottomBarBlurEnabled = it; refreshAll()
         }
-        addSeekSlider(cardBars, "Bottom Bar Roundness", 0, 80, prefs.bottomBarCornerDp, "dp") {
-            prefs.bottomBarCornerDp = it; refreshAll()
-        }
-        addSeekSlider(cardBars, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
+        addSeekSlider(cardBars, "Bottom Bar Blur Alpha (Min → Max)", 0, 100, prefs.bottomBarBlurIntensity, "%") {
             prefs.bottomBarBlurIntensity = it; refreshAll()
-        }
-        addSeekSlider(cardBars, "Bottom Bar Liquid Intensity", 0, 100, prefs.bottomBarLiquidIntensity, "%") {
-            prefs.bottomBarLiquidIntensity = it; refreshAll()
         }
 
         // CARD 4: Video Card, Progress Bar & Player Bars

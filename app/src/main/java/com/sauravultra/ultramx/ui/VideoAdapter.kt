@@ -237,8 +237,15 @@ class VideoAdapter(
 
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
-            val targetW = b.root.resources.displayMetrics.widthPixels - (20 * d).toInt()
-            val targetH = (targetW / 2.25f).toInt().coerceAtLeast((140 * d).toInt())
+            val cols = prefs.videoGridColumns.coerceIn(1, 3)
+            val targetW = (b.root.resources.displayMetrics.widthPixels - (20 * d).toInt()) / cols
+            val targetH = (targetW / 2.37f).toInt().coerceAtLeast((110 * d).toInt())
+            b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 14f * d
+                setColor(Color.TRANSPARENT)
+                setStroke((1f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#26FFFFFF") else Color.parseColor("#1F000000"))
+            }
             b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
                 height = targetH
