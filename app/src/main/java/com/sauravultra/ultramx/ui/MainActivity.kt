@@ -295,6 +295,39 @@ class MainActivity : AppCompatActivity() {
             renderCurrentView()
         }
 
+        var lastLogoTapMs = 0L
+        val logoRestoreHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val logoRestoreRunnable = Runnable {
+            if (filterChipsHiddenByLogo) {
+                filterChipsHiddenByLogo = false
+                b.tvAppTitle.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                renderCurrentView()
+            }
+        }
+        b.tvAppTitle.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    logoRestoreHandler.postDelayed(logoRestoreRunnable, 4000L)
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    logoRestoreHandler.removeCallbacks(logoRestoreRunnable)
+                    val now = System.currentTimeMillis()
+                    if (now - lastLogoTapMs <= 400L && (currentTab == Tab.FOLDERS || currentTab == Tab.VIDEOS)) {
+                        filterChipsHiddenByLogo = true
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                        renderCurrentView()
+                        lastLogoTapMs = 0L
+                    } else {
+                        lastLogoTapMs = now
+                    }
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    logoRestoreHandler.removeCallbacks(logoRestoreRunnable)
+                }
+            }
+            true
+        }
+
         b.etSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -1392,6 +1425,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var filterChipsHiddenByLogo = false
+
     private fun updateTopScrollLayout() {
         val d = resources.displayMetrics.density
         val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
@@ -1484,7 +1519,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val folder = activeFolder
             b.folderHeaderBar.visibility = View.GONE
-            b.kmFilterChipsRow.visibility = View.VISIBLE
+            b.kmFilterChipsRow.visibility = if (filterChipsHiddenByLogo) View.GONE else View.VISIBLE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {

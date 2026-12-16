@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.66
+- **Logo Gesture for Filter Chips**: Double-tapping `ULTRA Player` logo on Folders/Videos tabs hides `kmFilterChipsRow`; holding/long-pressing the logo for 4 seconds restores it.
+
 ## v1.20.65
 - **Permanent Filter Chips on Folders & Videos**: Kept `kmFilterChipsRow` permanently visible on both Folders and Videos tabs, with `headerContainer.bottom` (fallback `156dp`) clearance so the first card starts cleanly below the chips when top-scroll is enabled.
 
