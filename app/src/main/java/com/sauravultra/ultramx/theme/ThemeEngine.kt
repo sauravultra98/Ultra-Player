@@ -283,11 +283,22 @@ object ThemeEngine {
         } else {
             Color.parseColor("#D8E2EE")
         }
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(topColor, bottomColor)).apply {
+        val is3d = palette.isFluid && com.sauravultra.ultramx.data.PreferencesManager(context).glass3dEnabled
+        val colors = if (is3d) {
+            val midColor = if (palette.isDark) {
+                ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
+            } else {
+                ColorUtils.setAlphaComponent(Color.parseColor("#F4F7FB"), topAlpha)
+            }
+            intArrayOf(topColor, midColor, bottomColor)
+        } else {
+            intArrayOf(topColor, bottomColor)
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             if (showBorder) {
-                val strokePx = (1.1f * density).toInt().coerceAtLeast(1)
+                val strokePx = ((if (is3d) 1.2f else 1.1f) * density).toInt().coerceAtLeast(1)
                 setStroke(strokePx, borderStrokeColor)
             }
         }

@@ -349,6 +349,10 @@ class PreferencesManager(context: Context) {
         }.getOrDefault(LogoPillStyle.MULTICOLOR)
         set(value) = prefs.edit().putString(KEY_LOGO_PILL_STYLE, value.name).apply()
 
+    var glass3dEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GLASS_3D_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_GLASS_3D_ENABLED, value).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
@@ -433,6 +437,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_BOTTOM_BAR_LIQUID_INTENSITY = "bottom_bar_liquid_intensity"
         private const val KEY_BOTTOM_BAR_CORNER_DP = "bottom_bar_corner_dp"
         private const val KEY_LOGO_PILL_STYLE = "logo_pill_style"
+        private const val KEY_GLASS_3D_ENABLED = "glass_3d_enabled"
         private const val KEY_BOTTOM_BAR_SURFACE = "bottom_bar_surface_style"
         private const val KEY_HIDDEN_FOLDERS = "hidden_folder_ids"
         private const val KEY_SHOW_HIDDEN_FOLDERS = "show_hidden_folders"

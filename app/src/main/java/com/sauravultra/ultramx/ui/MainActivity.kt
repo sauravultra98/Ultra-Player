@@ -1611,6 +1611,9 @@ class MainActivity : AppCompatActivity() {
 
         // CARD 1: Design Style, Brightness (incl. System Dark Pitch Black) & Accent Color
         val cardDesign = createCard("Theme, Brightness & Colors", "Preview updates live across the app")
+        addToggle(cardDesign, "3D Glassmorphic UI (ColorOS 17)", prefs.glass3dEnabled) {
+            prefs.glass3dEnabled = it; refreshAll()
+        }
         val themePreviewBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

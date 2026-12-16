@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.40
+- **3D Glassmorphic UI Across App (ColorOS 17)**: Extended 3-stop `TL_BR` 3D specular glassmorphic gradients to all cards, folder cards, video cards, and sheets via `frostedGradientDrawable`, with a **3D Glassmorphic UI (ColorOS 17)** toggle in the **Themes** tab.
+
 ## v1.20.39
 - **Accent 3D Logo Pill Option**: Added **Accent 3D** to **ULTRA Player Logo Pill Style** under **Themes**, featuring a 3D `palette.primary` background, crisp white text, and a minimal subtle border.
 
