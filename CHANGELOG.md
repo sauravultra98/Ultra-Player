@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.56
+- **Scroll-Behind Top Navigation Bar**: Constrained `swipeRefresh` to `parent` top with `96dp` top padding on `recyclerView` so videos scroll up smoothly behind the top header bar just like the bottom dock.
+
 ## v1.20.55
 - **Video Card Border & 5% Shorter Height**: Added a minimal `1dp` border (`#26FFFFFF` dark / `#1F000000` light) on `CinematicVH` cards and reduced card height by ~5% (`2.37f` aspect ratio).
 - **Cinematic 2-Column Grid**: Enabled `prefs.videoGridColumns` in Cinematic mode so 2-column grid works properly.
