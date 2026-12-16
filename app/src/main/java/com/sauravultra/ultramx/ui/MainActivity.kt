@@ -928,6 +928,7 @@ class MainActivity : AppCompatActivity() {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             if (prefs.logoPillStyle.ordinal == 0) {
+                val density = resources.displayMetrics.density
                 val logoColors = if (palette.isDark) {
                     intArrayOf(Color.parseColor("#5900E5FF"), Color.parseColor("#598A2BE2"), Color.parseColor("#59FF007F"))
                 } else {
@@ -939,10 +940,10 @@ class MainActivity : AppCompatActivity() {
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                     logoColors
                 ).apply {
-                    cornerRadius = 999f * d
-                    setStroke((1.5f * d).toInt().coerceAtLeast(1), logoStroke)
+                    cornerRadius = 999f * density
+                    setStroke((1.5f * density).toInt().coerceAtLeast(1), logoStroke)
                 }
-                b.tvAppTitle.elevation = 10f * d
+                b.tvAppTitle.elevation = 10f * density
             }
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
