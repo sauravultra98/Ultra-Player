@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.65
+- **Permanent Filter Chips on Folders & Videos**: Kept `kmFilterChipsRow` permanently visible on both Folders and Videos tabs, with `headerContainer.bottom` (fallback `156dp`) clearance so the first card starts cleanly below the chips when top-scroll is enabled.
+
 ## v1.20.64
 - **Filter Chips on Folders Homepage**: Restored `kmFilterChipsRow` (`All`, `Watched`, `My List`, `4K / HD`, `File Explorer`) on the first tab homepage (`currentTab == Tab.FOLDERS && activeFolder == null`).
 
