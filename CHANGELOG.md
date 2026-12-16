@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.52
+- **Frosted Dock Scrim**: Increased `bottomNavContainer` frosted glass opacity (`#D9111115` dark / `#E6FFFFFF` light with crisp specular rim) so scrolling text underneath is cleanly diffused without clashing with dock icons and labels.
+
 ## v1.20.51
 - **Full-Screen Scroll-Behind Across All Tabs**: Updated `activity_main.xml` constraints so `swipeRefresh` (Folders/Videos), `homeThemesScroll` (Themes), and `aboutScroll` (About) extend to `parent` bottom behind the floating frosted-glass `bottomNavContainer` dock, while keeping `fabResumePlay` cleanly above the dock.
 

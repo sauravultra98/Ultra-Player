@@ -1000,8 +1000,8 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
-        val dockFill = if (palette.isDark) Color.parseColor("#B3121215") else Color.parseColor("#B8FFFFFF")
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
+        val dockFill = if (palette.isDark) Color.parseColor("#D9111115") else Color.parseColor("#E6FFFFFF")
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 72) else Color.WHITE
         b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = 999f * d
