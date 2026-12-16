@@ -233,6 +233,7 @@ class VideoAdapter(
 
     inner class CinematicVH(private val b: ItemVideoCinematicBinding) : RecyclerView.ViewHolder(b.root) {
         private var thumbJob: Job? = null
+        private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
@@ -266,8 +267,14 @@ class VideoAdapter(
 
             b.tvVideoTitle.text = video.title
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
-            val fpsPart = if (video.fps > 0) " • ${video.fps}fps" else ""
-            b.tvVideoMeta.text = "${video.resolutionBadge}$fpsPart • $sizeText • ${video.folderName}"
+            b.tvVideoMeta.text = "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+            fpsJob?.cancel()
+            fpsJob = scope.launch(Dispatchers.Main) {
+                val fps = MediaScanner.loadVideoFps(b.root.context, video)
+                if (fps > 0 && b.ivThumb.tag == video.id) {
+                    b.tvVideoMeta.text = "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
+                }
+            }
 
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isHeroResume = pos == 0 && savedMs > 1500L && video.durationMs > 0L
