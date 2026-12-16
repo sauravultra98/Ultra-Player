@@ -277,7 +277,7 @@ class VideoAdapter(
             }
 
             val savedMs = prefs.getSavedPosition(video.uriString)
-            val isHeroResume = pos == 0 && savedMs > 1500L && video.durationMs > 0L
+            val isHeroResume = savedMs > 1500L && video.durationMs > 0L
             if (isHeroResume) {
                 b.tvTopBadge.text = "▶ CONTINUE WATCHING"
                 b.tvTopBadge.textSize = 11f

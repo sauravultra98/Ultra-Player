@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.54
+- **Continue Watching & Resume on All Played Videos**: Removed the `pos == 0` restriction in `CinematicVH.bind` so every played video with saved progress displays the `▶ CONTINUE WATCHING` badge and `▶ Resume` CTA pill.
+
 ## v1.20.53
 - **Hidden Filter Chip Bar on Folders & Videos**: Hid `kmFilterChipsRow` on Folders and Videos tabs so cards start directly below the top header.
 - **Balanced Frosted Dock Tints**: Tuned `bottomNavContainer` to `#CC121216` (80% dark) with white specular rim and `#E0FFFFFF` (88% light) with subtle dark outer border (`#14000000`) for crisp edges against `#FAFAFA`.
