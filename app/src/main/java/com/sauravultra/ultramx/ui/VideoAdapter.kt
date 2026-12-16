@@ -232,6 +232,8 @@ class VideoAdapter(
     }
 
     inner class CinematicVH(private val b: ItemVideoCinematicBinding) : RecyclerView.ViewHolder(b.root) {
+        private var thumbJob: Job? = null
+
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
             val targetW = b.root.resources.displayMetrics.widthPixels - (32 * d).toInt()
@@ -315,7 +317,14 @@ class VideoAdapter(
             }
             b.btnMore.setColorFilter(Color.WHITE)
 
-            loadThumbnail(b.ivThumb, video)
+            b.ivThumb.setImageDrawable(null)
+            thumbJob?.cancel()
+            thumbJob = scope.launch(Dispatchers.Main) {
+                val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    MediaScanner.loadThumbnail(b.root.context, video)
+                }
+                if (bmp != null) b.ivThumb.setImageBitmap(bmp)
+            }
             b.cardRoot.setOnClickListener {
                 if (isSelectionMode) toggleSelection(video.uriString) else onVideoClick(video, pos)
             }
