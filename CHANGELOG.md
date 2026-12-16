@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.50
+- **Frosted-Glass Dock Across All Tabs**: Applied the semicircular frosted-glass floating dock (`#B3121215` dark / `#B8FFFFFF` light) across all tabs and modes.
+- **Themes Tab First Row Expanded**: Pre-expanded `"Theme, Brightness & Colors"` by default in `renderHomeThemesTab()`.
+- **Frosted-Glass ULTRA Player Logo**: Applied frosted-glass pill styling with specular rim to `tvAppTitle` in cinematic mode.
+
 ## v1.20.49
 - **Inside-Folder Full-Screen Feed**: Automatically hides the filter chip row and folder header bar when inside a folder (`activeFolder != null`) so 4–5 widescreen video cards fit cleanly on screen.
 - **Semicircular Stadium Dock**: Updated `bottomNavContainer` to `999f` corner radius with `clipToOutline = true` for 100% semicircular stadium-rounded ends.

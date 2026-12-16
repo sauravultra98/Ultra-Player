@@ -880,8 +880,10 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            b.tvAppTitle.setTextColor(Color.WHITE)
-            ThemeEngine.applyPillSurface(b.tvAppTitle, cherry, ColorUtils.setAlphaComponent(Color.WHITE, 60), 999f, cherry)
+            val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#B8FFFFFF")
+            val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.WHITE
+            b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
+            ThemeEngine.applyPillSurface(b.tvAppTitle, logoFill, logoStroke, 999f, cherry)
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
@@ -998,21 +1000,22 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
+        val dockFill = if (palette.isDark) Color.parseColor("#B3121215") else Color.parseColor("#B8FFFFFF")
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
+        b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = 999f * d
+            setColor(dockFill)
+            setStroke((1f * d).toInt().coerceAtLeast(1), dockStroke)
+        }
+        b.bottomNavContainer.clipToOutline = true
+        b.bottomNavContainer.elevation = if (palette.isDark) 6f * d else 10f * d
         if (prefs.cinematicUiEnabled) {
-            val dockFill = if (palette.isDark) Color.parseColor("#B3121215") else Color.parseColor("#B8FFFFFF")
-            val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
-            b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 999f * d
-                setColor(dockFill)
-                setStroke((1f * d).toInt().coerceAtLeast(1), dockStroke)
-            }
-            b.bottomNavContainer.clipToOutline = true
-            b.bottomNavContainer.elevation = if (palette.isDark) 0f else 8f * d
             b.recyclerView.clipToPadding = false
             b.recyclerView.setPadding(0, (4 * d).toInt(), 0, (110 * d).toInt())
         } else {
-            b.recyclerView.setPadding(0, 0, 0, (12 * d).toInt())
+            b.recyclerView.setPadding(0, 0, 0, (100 * d).toInt())
+            b.recyclerView.clipToPadding = false
         }
 
         listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
@@ -1586,7 +1589,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val expandedThemeCards = mutableSetOf<String>()
+    private val expandedThemeCards = mutableSetOf("Theme, Brightness & Colors")
 
     private fun renderHomeThemesTab() {
         val d = resources.displayMetrics.density
