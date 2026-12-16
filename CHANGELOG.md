@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.51
+- **Full-Screen Scroll-Behind Across All Tabs**: Updated `activity_main.xml` constraints so `swipeRefresh` (Folders/Videos), `homeThemesScroll` (Themes), and `aboutScroll` (About) extend to `parent` bottom behind the floating frosted-glass `bottomNavContainer` dock, while keeping `fabResumePlay` cleanly above the dock.
+
 ## v1.20.50
 - **Frosted-Glass Dock Across All Tabs**: Applied the semicircular frosted-glass floating dock (`#B3121215` dark / `#B8FFFFFF` light) across all tabs and modes.
 - **Themes Tab First Row Expanded**: Pre-expanded `"Theme, Brightness & Colors"` by default in `renderHomeThemesTab()`.
