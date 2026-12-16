@@ -890,7 +890,11 @@ class MainActivity : AppCompatActivity() {
             ThemeEngine.applyPillSurface(b.fabResumePlay, cherry, Color.WHITE, 999f)
             b.headerContainer.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(ColorUtils.setAlphaComponent(cherry, 72), Color.TRANSPARENT)
+                if (palette.isDark) {
+                    intArrayOf(Color.parseColor("#E6000000"), ColorUtils.setAlphaComponent(cherry, 64), Color.TRANSPARENT)
+                } else {
+                    intArrayOf(Color.parseColor("#F0FAFAFA"), ColorUtils.setAlphaComponent(cherry, 36), Color.TRANSPARENT)
+                }
             )
         } else {
             b.tvQuickSearchLabel.visibility = View.VISIBLE
@@ -1000,19 +1004,32 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
-        val alphaPct = (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 60 / 100)).coerceIn(35, 95)
-        val alphaByte = (alphaPct * 255 / 100).coerceIn(80, 245)
-        val baseDockColor = if (palette.isDark) Color.parseColor("#121216") else Color.WHITE
-        val dockFill = ColorUtils.setAlphaComponent(baseDockColor, alphaByte)
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 66) else ColorUtils.setAlphaComponent(Color.BLACK, 20)
-        b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
+        val alphaPct = (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 65 / 100)).coerceIn(35, 100)
+        val alphaByte = (alphaPct * 255 / 100).coerceIn(80, 255)
+        val dockColors = if (palette.isDark) {
+            intArrayOf(
+                ColorUtils.setAlphaComponent(Color.parseColor("#24242C"), alphaByte),
+                ColorUtils.setAlphaComponent(Color.parseColor("#121216"), alphaByte),
+                ColorUtils.setAlphaComponent(Color.parseColor("#0A0A0D"), alphaByte)
+            )
+        } else {
+            intArrayOf(
+                ColorUtils.setAlphaComponent(Color.WHITE, alphaByte),
+                ColorUtils.setAlphaComponent(Color.parseColor("#F2F4F8"), alphaByte),
+                ColorUtils.setAlphaComponent(Color.parseColor("#E6EAF0"), alphaByte)
+            )
+        }
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else Color.WHITE
+        b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            dockColors
+        ).apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = 999f * d
-            setColor(dockFill)
-            setStroke((1f * d).toInt().coerceAtLeast(1), dockStroke)
+            setStroke((1.5f * d).toInt().coerceAtLeast(1), dockStroke)
         }
         b.bottomNavContainer.clipToOutline = true
-        b.bottomNavContainer.elevation = if (palette.isDark) 6f * d else 10f * d
+        b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
         if (prefs.cinematicUiEnabled) {
             b.recyclerView.clipToPadding = false
             b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())

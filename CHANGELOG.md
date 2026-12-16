@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.57
+- **ColorOS 17 Liquid-Glass Frosted Dock**: Upgraded `bottomNavContainer` to a multi-stop liquid-glass frosted gradient with `1.5dp` specular rim and `35%..100%` blur alpha range.
+- **Frosted Top Header Backdrop**: Added a frosted-tinted gradient to `headerContainer` so scrolled videos do not clash with top action menus.
+
 ## v1.20.56
 - **Scroll-Behind Top Navigation Bar**: Constrained `swipeRefresh` to `parent` top with `96dp` top padding on `recyclerView` so videos scroll up smoothly behind the top header bar just like the bottom dock.
 
