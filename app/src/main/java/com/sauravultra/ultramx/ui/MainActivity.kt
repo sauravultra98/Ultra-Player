@@ -876,17 +876,16 @@ class MainActivity : AppCompatActivity() {
         }
         if (prefs.cinematicUiEnabled) {
             b.rootContainer.setBackgroundColor(if (palette.isDark) Color.BLACK else Color.parseColor("#FAFAFA"))
-            val playMark = android.text.SpannableString("▶ ULTRA").apply {
-                setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#E11D48")), 0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 2, 7, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val cherry = Color.parseColor("#E11D48")
+            b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            b.tvAppTitle.text = playMark
-            b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
-            b.tvAppTitle.background = null
-            b.tvAppTitle.elevation = 0f
-            b.tvQuickSearchLabel.visibility = View.GONE
+            b.tvAppTitle.setTextColor(Color.WHITE)
+            ThemeEngine.applyPillSurface(b.tvAppTitle, cherry, ColorUtils.setAlphaComponent(Color.WHITE, 60), 999f, cherry)
+            b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
+            ThemeEngine.applyPillSurface(b.fabResumePlay, cherry, Color.WHITE, 999f)
         } else {
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
@@ -1438,13 +1437,28 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         if (prefs.cinematicUiEnabled) {
             val cherry = Color.parseColor("#E11D48")
-            val inactiveColor = if (palette.isDark) Color.parseColor("#9CA3AF") else Color.parseColor("#52525B")
+            val inactiveFill = if (palette.isDark) Color.parseColor("#141416") else Color.parseColor("#F4F4F5")
+            val inactiveStroke = if (palette.isDark) Color.parseColor("#27272A") else Color.parseColor("#E4E4E7")
             QuickFilter.entries.forEach { filter ->
                 val selected = activeFilter == filter
-                val tabCol = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
+                val chip = TextView(this).apply {
+                    text = filter.label
+                    textSize = 13f
+                    setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                     gravity = Gravity.CENTER
-                    setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), 0)
+                    setPadding((16 * d).toInt(), (7 * d).toInt(), (16 * d).toInt(), (7 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        (34 * d).toInt()
+                    ).apply { marginEnd = (8 * d).toInt() }
+                    ThemeEngine.applyPillSurface(
+                        this,
+                        if (selected) cherry else inactiveFill,
+                        if (selected) ColorUtils.setAlphaComponent(Color.WHITE, 60) else inactiveStroke,
+                        999f,
+                        cherry
+                    )
+                    setTextColor(if (selected) Color.WHITE else if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
                     setOnClickListener {
                         activeFilter = filter
                         if (filter == QuickFilter.EXPLORER) {
@@ -1459,21 +1473,7 @@ class MainActivity : AppCompatActivity() {
                         renderCurrentView()
                     }
                 }
-                tabCol.addView(TextView(this).apply {
-                    text = if (filter == QuickFilter.EXPLORER) "Files" else filter.label
-                    textSize = 13.5f
-                    setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                    setTextColor(if (selected) (if (palette.isDark) Color.WHITE else Color.parseColor("#09090B")) else inactiveColor)
-                    setPadding(0, 0, 0, (7 * d).toInt())
-                })
-                tabCol.addView(View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        (2.5f * d).toInt().coerceAtLeast(2)
-                    )
-                    setBackgroundColor(if (selected) cherry else Color.TRANSPARENT)
-                })
-                b.kmFilterChipsRow.addView(tabCol)
+                b.kmFilterChipsRow.addView(chip)
             }
             return
         }

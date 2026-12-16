@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.45
+- **Updated Cinematic UI**: Styled `ULTRA Player` as a `#E11D48` stadium pill, restored the `Search` pill, and updated filter tabs to `34dp` stadium pills (`#E11D48` active, `#141416`/`#F4F4F5` inactive).
+
 ## v1.20.44
 - **Removed Duplicate Top Nav**: Hid `topCinematicNavRow` in `updateNavSelection()` so only the bottom navigation bar is shown.
 - **Full-Width Cinematic Card & Progress Bar**: Removed card padding, added dark scrim behind title/meta, and made the `3dp` Cherry Red progress bar span full-width.
