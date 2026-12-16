@@ -339,14 +339,20 @@ class VideoAdapter(
             ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
             val d = b.root.resources.displayMetrics.density
             if (cinematicMode) {
+                b.cardRoot.setPadding(0, 0, 0, 0)
+                b.cardRoot.clipToOutline = true
                 val targetW = b.root.resources.displayMetrics.widthPixels - (32 * d).toInt()
                 b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
+                    width = ViewGroup.LayoutParams.MATCH_PARENT
                     height = (targetW * 9f / 16f).toInt().coerceAtLeast((180 * d).toInt())
                 }
                 b.cardRoot.elevation = if (palette.isDark) 0f else 4f * d
+                val textParent = b.tvVideoTitle.parent as? ViewGroup
+                textParent?.setBackgroundColor(Color.parseColor("#99000000"))
+                textParent?.setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
             }
             b.tvVideoTitle.text = video.title
-            b.tvVideoTitle.setTextColor(palette.textPrimary)
+            b.tvVideoTitle.setTextColor(if (cinematicMode) Color.WHITE else palette.textPrimary)
 
             val showPro = prefs.showVideoProMeta
             b.tvResolution.visibility = if (showPro) View.VISIBLE else View.GONE
@@ -354,15 +360,17 @@ class VideoAdapter(
             b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
             b.tvVideoMeta.text = if (showPro) "${video.resolutionBadge} • $sizeText" else video.folderName
-            b.tvVideoMeta.setTextColor(palette.textSecondary)
+            b.tvVideoMeta.setTextColor(if (cinematicMode) Color.parseColor("#D4D4D8") else palette.textSecondary)
 
             val savedMs = prefs.getSavedPosition(video.uriString)
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
                 val thicknessDp = if (cinematicMode) 3 else prefs.progressThicknessDp
                 val barColor = if (cinematicMode) Color.parseColor("#E11D48") else palette.primary
-                b.progressWatched.layoutParams = b.progressWatched.layoutParams.apply {
+                b.progressWatched.layoutParams = (b.progressWatched.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    width = ViewGroup.LayoutParams.MATCH_PARENT
                     height = (thicknessDp * d).toInt().coerceAtLeast(2)
+                    if (cinematicMode) setMargins(0, 0, 0, 0)
                 }
                 b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
                     d,

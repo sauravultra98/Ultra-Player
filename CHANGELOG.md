@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.44
+- **Removed Duplicate Top Nav**: Hid `topCinematicNavRow` in `updateNavSelection()` so only the bottom navigation bar is shown.
+- **Full-Width Cinematic Card & Progress Bar**: Removed card padding, added dark scrim behind title/meta, and made the `3dp` Cherry Red progress bar span full-width.
+
 ## v1.20.43
 - **16:9 Full-Width Cinematic Video Cards**: Enlarged video cards to true 16:9 full-width (`18dp` corners, `4dp` light-mode elevation) with `3dp` Cherry Red (`#E11D48`) progress bars when **Cinematic UI Mode** is enabled.
 - **Bottom Navigation Restored**: Kept the navigation bar at the bottom in **Cinematic UI Mode**.

@@ -1299,9 +1299,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavSelection() {
-        if (prefs.cinematicUiEnabled) {
-            updateCinematicTopNav()
-        }
+        topCinematicNavRow?.visibility = View.GONE
         val tabs = listOf(
             Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
             Triple(Tab.VIDEOS, b.navVideos, Pair(b.ivNavVideos, b.tvNavVideos)),
