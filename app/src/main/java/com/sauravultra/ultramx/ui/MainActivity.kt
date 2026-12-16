@@ -307,6 +307,7 @@ class MainActivity : AppCompatActivity() {
         b.tvAppTitle.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
                     logoRestoreHandler.postDelayed(logoRestoreRunnable, 4000L)
                 }
                 android.view.MotionEvent.ACTION_UP -> {
@@ -927,10 +928,21 @@ class MainActivity : AppCompatActivity() {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             if (prefs.logoPillStyle.ordinal == 0) {
-                val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#EBFFFFFF")
-                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                val logoColors = if (palette.isDark) {
+                    intArrayOf(Color.parseColor("#5900E5FF"), Color.parseColor("#598A2BE2"), Color.parseColor("#59FF007F"))
+                } else {
+                    intArrayOf(Color.parseColor("#4000C6FF"), Color.parseColor("#408A2BE2"), Color.parseColor("#40FF2A85"))
+                }
+                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 140) else ColorUtils.setAlphaComponent(Color.BLACK, 38)
                 b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
-                ThemeEngine.applyPillSurface(b.tvAppTitle, logoFill, logoStroke, 999f, cherry)
+                b.tvAppTitle.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    logoColors
+                ).apply {
+                    cornerRadius = 999f * d
+                    setStroke((1.5f * d).toInt().coerceAtLeast(1), logoStroke)
+                }
+                b.tvAppTitle.elevation = 10f * d
             }
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE

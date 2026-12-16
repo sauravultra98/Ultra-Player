@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.67
+- **4s Long-Press Restore Fix**: Disallowed parent touch interception on `tvAppTitle` so holding for 4 seconds reliably restores `kmFilterChipsRow`.
+- **Colorful 3D Glassmorphic Logo**: Upgraded `ULTRA Player` logo pill to a multi-stop iridescent glassmorphic gradient (`#00E5FF` → `#8A2BE2` → `#FF007F`) with `1.5dp` rim and `10dp` 3D elevation.
+
 ## v1.20.66
 - **Logo Gesture for Filter Chips**: Double-tapping `ULTRA Player` logo on Folders/Videos tabs hides `kmFilterChipsRow`; holding/long-pressing the logo for 4 seconds restores it.
 
