@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.63
+- **Exact Top-Scroll Clearance**: Used `headerContainer.bottom` (fallback `116dp`) for `recyclerView` top padding when `cinematicScrollTopBar` is enabled so the first card always starts cleanly below the top action buttons.
+
 ## v1.20.62
 - **Search Bar Close Fix**: Clicking `btnClearSearch` (`X`) now hides `searchBarCard` and dismisses the keyboard.
 - **Light Mode Borders & Accent Frost**: Added `#1C000000` minimal borders on Themes tab cards in Light Mode and a subtle white + chosen accent gradient backdrop across all tabs.

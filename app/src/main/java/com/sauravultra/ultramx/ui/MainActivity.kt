@@ -1399,8 +1399,9 @@ class MainActivity : AppCompatActivity() {
         if (allowTopScroll) {
             swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (116 * d).toInt()
             b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())
+            b.recyclerView.setPadding(0, topPad, 0, (110 * d).toInt())
         } else {
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToBottom = R.id.headerContainer
