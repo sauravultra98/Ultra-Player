@@ -864,8 +864,34 @@ class MainActivity : AppCompatActivity() {
         }
         applyProfileAvatar()
 
-        val pillFill = if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#F2FFFFFF")
-        val pillStroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
+        val pillFill = if (prefs.cinematicUiEnabled) {
+            if (palette.isDark) Color.parseColor("#141416") else Color.parseColor("#F4F4F5")
+        } else {
+            if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#F2FFFFFF")
+        }
+        val pillStroke = if (prefs.cinematicUiEnabled) {
+            if (palette.isDark) Color.parseColor("#1F1F23") else Color.parseColor("#E4E4E7")
+        } else {
+            if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
+        }
+        if (prefs.cinematicUiEnabled) {
+            b.rootContainer.setBackgroundColor(if (palette.isDark) Color.BLACK else Color.parseColor("#FAFAFA"))
+            val playMark = android.text.SpannableString("▶ ULTRA").apply {
+                setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#E11D48")), 0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 2, 7, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            b.tvAppTitle.text = playMark
+            b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
+            b.tvAppTitle.background = null
+            b.tvAppTitle.elevation = 0f
+            b.tvQuickSearchLabel.visibility = View.GONE
+            b.bottomNavContainer.visibility = View.GONE
+            updateCinematicTopNav()
+        } else {
+            b.tvQuickSearchLabel.visibility = View.VISIBLE
+            b.bottomNavContainer.visibility = View.VISIBLE
+            topCinematicNavRow?.visibility = View.GONE
+        }
         ThemeEngine.applyPillSurface(b.topSearchPill, pillFill, pillStroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.headerMenuPill, pillFill, pillStroke, 999f, palette.primary)
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
@@ -1196,7 +1222,86 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private var topCinematicNavRow: LinearLayout? = null
+
+    private fun updateCinematicTopNav() {
+        val d = resources.displayMetrics.density
+        val row = topCinematicNavRow ?: LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding((12 * d).toInt(), (4 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            val idx = b.headerContainer.indexOfChild(b.dualToneHeaderCard) + 1
+            b.headerContainer.addView(this, idx)
+            topCinematicNavRow = this
+        }
+        row.visibility = View.VISIBLE
+        row.removeAllViews()
+        val cherry = Color.parseColor("#E11D48")
+        val inactiveColor = if (palette.isDark) Color.parseColor("#9CA3AF") else Color.parseColor("#52525B")
+        val items = listOf(
+            Triple(Tab.FOLDERS, "Folders", R.drawable.ic_folder),
+            Triple(Tab.VIDEOS, "Videos", R.drawable.ic_video),
+            Triple(Tab.THEMES, "Themes", R.drawable.ic_palette),
+            Triple(Tab.ABOUT, "About", R.drawable.ic_person)
+        )
+        items.forEach { (tab, label, iconRes) ->
+            val selected = currentTab == tab
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding((4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+                setOnClickListener {
+                    currentTab = tab
+                    if (tab == Tab.FOLDERS) activeFolder = null
+                    updateNavSelection()
+                    renderCurrentView()
+                }
+            }
+            val topLine = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            val iv = ImageView(this).apply {
+                setImageResource(iconRes)
+                setColorFilter(if (selected) cherry else inactiveColor)
+                layoutParams = LinearLayout.LayoutParams((16 * d).toInt(), (16 * d).toInt()).apply {
+                    marginEnd = (5 * d).toInt()
+                }
+            }
+            val tv = TextView(this).apply {
+                text = label
+                textSize = 13f
+                setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                setTextColor(if (selected) cherry else inactiveColor)
+            }
+            topLine.addView(iv)
+            topLine.addView(tv)
+            col.addView(topLine)
+
+            val dot = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams((5 * d).toInt(), (5 * d).toInt()).apply {
+                    topMargin = (4 * d).toInt()
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(cherry)
+                }
+                visibility = if (selected) View.VISIBLE else View.INVISIBLE
+            }
+            col.addView(dot)
+            row.addView(col)
+        }
+    }
+
     private fun updateNavSelection() {
+        if (prefs.cinematicUiEnabled) {
+            updateCinematicTopNav()
+        }
         val tabs = listOf(
             Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
             Triple(Tab.VIDEOS, b.navVideos, Pair(b.ivNavVideos, b.tvNavVideos)),
@@ -1331,6 +1436,47 @@ class MainActivity : AppCompatActivity() {
     private fun buildKmFilterChips() {
         b.kmFilterChipsRow.removeAllViews()
         val d = resources.displayMetrics.density
+        if (prefs.cinematicUiEnabled) {
+            val cherry = Color.parseColor("#E11D48")
+            val inactiveColor = if (palette.isDark) Color.parseColor("#9CA3AF") else Color.parseColor("#52525B")
+            QuickFilter.entries.forEach { filter ->
+                val selected = activeFilter == filter
+                val tabCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), 0)
+                    setOnClickListener {
+                        activeFilter = filter
+                        if (filter == QuickFilter.EXPLORER) {
+                            currentTab = Tab.FOLDERS
+                            activeFolder = null
+                            updateNavSelection()
+                        } else if (filter != QuickFilter.ALL && currentTab == Tab.FOLDERS && activeFolder == null) {
+                            currentTab = Tab.VIDEOS
+                            updateNavSelection()
+                        }
+                        buildKmFilterChips()
+                        renderCurrentView()
+                    }
+                }
+                tabCol.addView(TextView(this).apply {
+                    text = if (filter == QuickFilter.EXPLORER) "Files" else filter.label
+                    textSize = 13.5f
+                    setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    setTextColor(if (selected) (if (palette.isDark) Color.WHITE else Color.parseColor("#09090B")) else inactiveColor)
+                    setPadding(0, 0, 0, (7 * d).toInt())
+                })
+                tabCol.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        (2.5f * d).toInt().coerceAtLeast(2)
+                    )
+                    setBackgroundColor(if (selected) cherry else Color.TRANSPARENT)
+                })
+                b.kmFilterChipsRow.addView(tabCol)
+            }
+            return
+        }
         QuickFilter.entries.forEach { filter ->
             val selected = activeFilter == filter
             val chip = TextView(this).apply {
@@ -1616,6 +1762,9 @@ class MainActivity : AppCompatActivity() {
         val cardDesign = createCard("Theme, Brightness & Colors", "Preview updates live across the app")
         addToggle(cardDesign, "3D Glassmorphic UI (ColorOS 17)", prefs.glass3dEnabled) {
             prefs.glass3dEnabled = it; refreshAll()
+        }
+        addToggle(cardDesign, "Cinematic UI Mode (Top Nav & 16:9 Cards)", prefs.cinematicUiEnabled) {
+            prefs.cinematicUiEnabled = it; refreshAll()
         }
         val themePreviewBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
