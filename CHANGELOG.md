@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.46
+- **Unified 16:9 Overlaid Cinematic Video Cards**: Added `item_video_cinematic.xml` & `CinematicVH` with full-bleed `16:9` thumbnail, gradient scrim, overlaid `▶ CONTINUE WATCHING` / `1080p` badge, `▶ Resume` / `NEW` pills, duration badge, and flush `3dp` `#E11D48` progress bar.
+
 ## v1.20.45
 - **Updated Cinematic UI**: Styled `ULTRA Player` as a `#E11D48` stadium pill, restored the `Search` pill, and updated filter tabs to `34dp` stadium pills (`#E11D48` active, `#141416`/`#F4F4F5` inactive).
 

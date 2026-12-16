@@ -21,6 +21,7 @@ import com.sauravultra.ultramx.databinding.ItemFolderBinding
 import com.sauravultra.ultramx.databinding.ItemFolderGridBinding
 import com.sauravultra.ultramx.databinding.ItemStreamBinding
 import com.sauravultra.ultramx.databinding.ItemVideoBinding
+import com.sauravultra.ultramx.databinding.ItemVideoCinematicBinding
 import com.sauravultra.ultramx.databinding.ItemVideoGridBinding
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
@@ -210,21 +211,120 @@ class VideoAdapter(
         }
     }
 
-    override fun getItemViewType(position: Int): Int = if (isGrid) 1 else 0
+    override fun getItemViewType(position: Int): Int = if (cinematicMode) 2 else if (isGrid) 1 else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == 1) {
-            GridVH(ItemVideoGridBinding.inflate(inflater, parent, false))
-        } else {
-            ListVH(ItemVideoBinding.inflate(inflater, parent, false))
+        return when (viewType) {
+            2 -> CinematicVH(ItemVideoCinematicBinding.inflate(inflater, parent, false))
+            1 -> GridVH(ItemVideoGridBinding.inflate(inflater, parent, false))
+            else -> ListVH(ItemVideoBinding.inflate(inflater, parent, false))
         }
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = getItem(position)
-        if (holder is ListVH) holder.bind(item, position)
-        else if (holder is GridVH) holder.bind(item, position)
+        when (holder) {
+            is CinematicVH -> holder.bind(item, position)
+            is ListVH -> holder.bind(item, position)
+            is GridVH -> holder.bind(item, position)
+        }
+    }
+
+    inner class CinematicVH(private val b: ItemVideoCinematicBinding) : RecyclerView.ViewHolder(b.root) {
+        fun bind(video: VideoItem, pos: Int) {
+            val d = b.root.resources.displayMetrics.density
+            val targetW = b.root.resources.displayMetrics.widthPixels - (32 * d).toInt()
+            val targetH = (targetW * 9f / 16f).toInt().coerceAtLeast((180 * d).toInt())
+            b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                height = targetH
+            }
+            b.cardRoot.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 18f * d
+                setColor(Color.parseColor("#141416"))
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 30))
+            }
+            b.cardRoot.clipToOutline = true
+            b.cardRoot.elevation = if (palette.isDark) 6f * d else 4f * d
+            b.scrimOverlay.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#26000000"), Color.TRANSPARENT, Color.parseColor("#E0000000"))
+            )
+
+            b.tvVideoTitle.text = video.title
+            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            b.tvVideoMeta.text = "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+
+            val savedMs = prefs.getSavedPosition(video.uriString)
+            val isHeroResume = pos == 0 && savedMs > 1500L && video.durationMs > 0L
+            if (isHeroResume) {
+                b.tvTopBadge.text = "▶ CONTINUE WATCHING"
+                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 8f * d
+                    setColor(Color.parseColor("#99000000"))
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                }
+                b.tvActionPill.visibility = View.VISIBLE
+                b.tvActionPill.text = "▶ Resume • ${MediaScanner.formatDuration(savedMs)}"
+                b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(Color.parseColor("#E11D48"))
+                }
+                b.tvDuration.visibility = View.GONE
+            } else {
+                b.tvTopBadge.text = video.resolutionBadge
+                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 6f * d
+                    setColor(Color.parseColor("#88000000"))
+                }
+                b.tvDuration.visibility = View.VISIBLE
+                b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+                b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 6f * d
+                    setColor(Color.parseColor("#99000000"))
+                }
+                if (savedMs <= 1500L) {
+                    b.tvActionPill.visibility = View.VISIBLE
+                    b.tvActionPill.text = "NEW"
+                    b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(Color.parseColor("#E11D48"))
+                    }
+                } else {
+                    b.tvActionPill.visibility = View.GONE
+                }
+            }
+
+            if (savedMs > 1500L && video.durationMs > 0L) {
+                b.progressWatched.visibility = View.VISIBLE
+                b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
+                    d,
+                    3,
+                    Color.parseColor("#E11D48"),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                )
+                b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
+            } else {
+                b.progressWatched.visibility = View.GONE
+            }
+
+            b.btnMore.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.parseColor("#66000000"))
+            }
+            b.btnMore.setColorFilter(Color.WHITE)
+
+            loadThumbnail(b.ivThumb, video)
+            b.cardRoot.setOnClickListener {
+                if (isSelectionMode) toggleSelection(video.uriString) else onVideoClick(video, pos)
+            }
+            b.cardRoot.setOnLongClickListener {
+                toggleSelection(video.uriString)
+                true
+            }
+            b.btnMore.setOnClickListener { onMoreClick(video, it) }
+        }
     }
 
     inner class ListVH(private val b: ItemVideoBinding) : RecyclerView.ViewHolder(b.root) {
