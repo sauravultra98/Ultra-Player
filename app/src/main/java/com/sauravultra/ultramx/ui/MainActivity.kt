@@ -1003,10 +1003,11 @@ class MainActivity : AppCompatActivity() {
             val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
             b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 28f * d
+                cornerRadius = 999f * d
                 setColor(dockFill)
                 setStroke((1f * d).toInt().coerceAtLeast(1), dockStroke)
             }
+            b.bottomNavContainer.clipToOutline = true
             b.bottomNavContainer.elevation = if (palette.isDark) 0f else 8f * d
             b.recyclerView.clipToPadding = false
             b.recyclerView.setPadding(0, (4 * d).toInt(), 0, (110 * d).toInt())
@@ -1424,13 +1425,8 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             val folder = activeFolder
-            if (folder != null) {
-                b.folderHeaderBar.visibility = View.VISIBLE
-                b.tvFolderBreadcrumb.text = folder.name
-                b.tvFolderCount.text = "${folder.videos.size} items"
-            } else {
-                b.folderHeaderBar.visibility = View.GONE
-            }
+            b.folderHeaderBar.visibility = View.GONE
+            b.kmFilterChipsScroll.visibility = if (folder != null) View.GONE else View.VISIBLE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {

@@ -300,8 +300,8 @@ object MediaScanner {
                     mmr.getScaledFrameAtTime(
                         targetUs,
                         android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                        320,
-                        200
+                        1280,
+                        720
                     )
                 } else {
                     mmr.getFrameAtTime(targetUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
@@ -317,7 +317,7 @@ object MediaScanner {
             if (bmp == null) {
                 bmp = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        context.contentResolver.loadThumbnail(uri, Size(280, 170), null)
+                        context.contentResolver.loadThumbnail(uri, Size(1280, 720), null)
                     } else {
                         @Suppress("DEPRECATION")
                         ThumbnailUtils.createVideoThumbnail(video.path, MediaStore.Images.Thumbnails.MINI_KIND)

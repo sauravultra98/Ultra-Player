@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.49
+- **Inside-Folder Full-Screen Feed**: Automatically hides the filter chip row and folder header bar when inside a folder (`activeFolder != null`) so 4–5 widescreen video cards fit cleanly on screen.
+- **Semicircular Stadium Dock**: Updated `bottomNavContainer` to `999f` corner radius with `clipToOutline = true` for 100% semicircular stadium-rounded ends.
+- **Sharp 1280×720 Video Thumbnails**: Upgraded `MediaScanner.loadThumbnail` from `320×200` / `280×170` to `1280×720` for crisp, non-blurry video thumbnails.
+
 ## v1.20.48
 - **Cinema-Wide 2.25f Cards & Scroll-Behind Dock**: Updated `CinematicVH` to `2.25f` aspect ratio with `10dp` spacing, restored FPS in video metadata, added `110dp` bottom `recyclerView` padding so cards scroll behind the frosted-glass bottom navigation dock.
 - **Themes Tab Liquid-Glass Redesign**: Redesigned Themes cards with `22dp` frosted liquid-glass surfaces, `48dp` colored gradient icon medallions, live preview badges, `30dp` circular `›` chevrons, and a glowing crimson `"Open Playback & OTA Settings"` CTA button.
