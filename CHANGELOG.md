@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.47
+- **Cinematic UI Refinements**: Updated to sleek `1.85f` widescreen aspect ratio, `14dp` corners, `10dp` side / `14dp` bottom margins, crisp `1dp` rim border, crimson header ambient glow, and larger `▶ CONTINUE WATCHING` (`11sp`) and `▶ Resume` (`36dp` height, `13sp`) pills.
+
 ## v1.20.46
 - **Unified 16:9 Overlaid Cinematic Video Cards**: Added `item_video_cinematic.xml` & `CinematicVH` with full-bleed `16:9` thumbnail, gradient scrim, overlaid `▶ CONTINUE WATCHING` / `1080p` badge, `▶ Resume` / `NEW` pills, duration badge, and flush `3dp` `#E11D48` progress bar.
 

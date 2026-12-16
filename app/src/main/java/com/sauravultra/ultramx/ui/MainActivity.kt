@@ -886,6 +886,10 @@ class MainActivity : AppCompatActivity() {
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
             ThemeEngine.applyPillSurface(b.fabResumePlay, cherry, Color.WHITE, 999f)
+            b.headerContainer.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(ColorUtils.setAlphaComponent(cherry, 72), Color.TRANSPARENT)
+            )
         } else {
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE

@@ -236,19 +236,29 @@ class VideoAdapter(
 
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
-            val targetW = b.root.resources.displayMetrics.widthPixels - (32 * d).toInt()
-            val targetH = (targetW * 9f / 16f).toInt().coerceAtLeast((180 * d).toInt())
+            val targetW = b.root.resources.displayMetrics.widthPixels - (20 * d).toInt()
+            val targetH = (targetW / 1.85f).toInt().coerceAtLeast((160 * d).toInt())
             b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
                 height = targetH
             }
+            val rimColor = if (palette.isDark) {
+                ColorUtils.setAlphaComponent(Color.WHITE, 51)
+            } else {
+                ColorUtils.setAlphaComponent(Color.BLACK, 36)
+            }
             b.cardRoot.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 18f * d
+                cornerRadius = 14f * d
                 setColor(Color.parseColor("#141416"))
-                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 30))
+                setStroke((1f * d).toInt().coerceAtLeast(1), rimColor)
             }
             b.cardRoot.clipToOutline = true
-            b.cardRoot.elevation = if (palette.isDark) 6f * d else 4f * d
+            b.cardRoot.elevation = if (palette.isDark) 12f * d else 6f * d
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                val glow = Color.parseColor("#E11D48")
+                b.cardRoot.outlineSpotShadowColor = glow
+                b.cardRoot.outlineAmbientShadowColor = glow
+            }
             b.scrimOverlay.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.parseColor("#26000000"), Color.TRANSPARENT, Color.parseColor("#E0000000"))
@@ -262,13 +272,18 @@ class VideoAdapter(
             val isHeroResume = pos == 0 && savedMs > 1500L && video.durationMs > 0L
             if (isHeroResume) {
                 b.tvTopBadge.text = "▶ CONTINUE WATCHING"
+                b.tvTopBadge.textSize = 11f
+                b.tvTopBadge.setPadding((11 * d).toInt(), (5 * d).toInt(), (11 * d).toInt(), (5 * d).toInt())
                 b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 8f * d
-                    setColor(Color.parseColor("#99000000"))
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                    setColor(Color.parseColor("#AA000000"))
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 77))
                 }
                 b.tvActionPill.visibility = View.VISIBLE
                 b.tvActionPill.text = "▶ Resume • ${MediaScanner.formatDuration(savedMs)}"
+                b.tvActionPill.textSize = 13f
+                b.tvActionPill.minHeight = (36 * d).toInt()
+                b.tvActionPill.setPadding((16 * d).toInt(), (6 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
                 b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
                     setColor(Color.parseColor("#E11D48"))
@@ -276,6 +291,8 @@ class VideoAdapter(
                 b.tvDuration.visibility = View.GONE
             } else {
                 b.tvTopBadge.text = video.resolutionBadge
+                b.tvTopBadge.textSize = 10f
+                b.tvTopBadge.setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
                 b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 6f * d
                     setColor(Color.parseColor("#88000000"))
@@ -289,8 +306,11 @@ class VideoAdapter(
                 if (savedMs <= 1500L) {
                     b.tvActionPill.visibility = View.VISIBLE
                     b.tvActionPill.text = "NEW"
+                    b.tvActionPill.textSize = 11f
+                    b.tvActionPill.minHeight = 0
+                    b.tvActionPill.setPadding((10 * d).toInt(), (3 * d).toInt(), (10 * d).toInt(), (3 * d).toInt())
                     b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = 999f * d
+                        cornerRadius = 6f * d
                         setColor(Color.parseColor("#E11D48"))
                     }
                 } else {
