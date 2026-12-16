@@ -998,6 +998,22 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
+        if (prefs.cinematicUiEnabled) {
+            val dockFill = if (palette.isDark) Color.parseColor("#B3121215") else Color.parseColor("#B8FFFFFF")
+            val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
+            b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 28f * d
+                setColor(dockFill)
+                setStroke((1f * d).toInt().coerceAtLeast(1), dockStroke)
+            }
+            b.bottomNavContainer.elevation = if (palette.isDark) 0f else 8f * d
+            b.recyclerView.clipToPadding = false
+            b.recyclerView.setPadding(0, (4 * d).toInt(), 0, (110 * d).toInt())
+        } else {
+            b.recyclerView.setPadding(0, 0, 0, (12 * d).toInt())
+        }
+
         listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
             ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
         }
@@ -1582,7 +1598,15 @@ class MainActivity : AppCompatActivity() {
         b.homeThemeControlsCard.background = null
         b.homeThemeControlsCard.elevation = 0f
         b.homeThemeControlsCard.setPadding(0, 0, 0, 0)
-        b.btnOpenPlaybackSettings.setBackgroundColor(palette.primary)
+        b.btnOpenPlaybackSettings.backgroundTintList = null
+        b.btnOpenPlaybackSettings.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48"), Color.parseColor("#BE123C"))
+        ).apply {
+            cornerRadius = 999f * d
+        }
+        b.btnOpenPlaybackSettings.elevation = 10f * d
+        b.btnOpenPlaybackSettings.setTextColor(Color.WHITE)
 
         b.homeThemeControlsCard.removeAllViews()
 
@@ -1595,44 +1619,124 @@ class MainActivity : AppCompatActivity() {
             val isExpanded = expandedThemeCards.contains(title)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt())
+                setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (10 * d).toInt() }
+                ).apply { bottomMargin = (12 * d).toInt() }
             }
-            ThemeEngine.applyCardSurface(card, palette, clickableRipple = false)
+            val glassColors = if (palette.isDark) {
+                intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
+            } else {
+                intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
+            }
+            val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
+            card.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                glassColors
+            ).apply {
+                cornerRadius = 22f * d
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), glassStroke)
+            }
+            card.elevation = if (palette.isDark) 0f else 8f * d
 
             val contentContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (isExpanded) View.VISIBLE else View.GONE
-                setPadding(0, (8 * d).toInt(), 0, 0)
+                setPadding(0, (10 * d).toInt(), 0, 0)
             }
 
+            // 48dp colored gradient icon medallion
+            val (medallionColors, medallionSymbol) = when {
+                title.contains("Theme", ignoreCase = true) ->
+                    intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48")) to "◐"
+                title.contains("Folder", ignoreCase = true) ->
+                    intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#2563EB")) to "⊞"
+                title.contains("Dual-Tone", ignoreCase = true) || title.contains("Header", ignoreCase = true) ->
+                    intArrayOf(Color.parseColor("#A855F7"), Color.parseColor("#7C3AED")) to "≡"
+                title.contains("Video", ignoreCase = true) ->
+                    intArrayOf(Color.parseColor("#EC4899"), Color.parseColor("#DB2777")) to "▶"
+                else ->
+                    intArrayOf(Color.parseColor("#F59E0B"), Color.parseColor("#D97706")) to "Aa"
+            }
+            val medallion = TextView(this).apply {
+                text = medallionSymbol
+                textSize = 18f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()).apply {
+                    marginEnd = (14 * d).toInt()
+                }
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    medallionColors
+                ).apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                }
+                elevation = 4f * d
+            }
+
+            // Live preview badge
+            val badgeText = when {
+                title.contains("Theme", ignoreCase = true) -> if (palette.isDark) "Dark" else "Light"
+                title.contains("Folder", ignoreCase = true) -> "Grid & Glass"
+                title.contains("Dual-Tone", ignoreCase = true) || title.contains("Header", ignoreCase = true) -> "Live Blur"
+                title.contains("Video", ignoreCase = true) -> "16:9 Cinema"
+                else -> "Default DPI"
+            }
+            val badgeColor = medallionColors[0]
+            val badgePill = TextView(this).apply {
+                text = badgeText
+                textSize = 10f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(badgeColor)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(ColorUtils.setAlphaComponent(badgeColor, 26))
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(badgeColor, 76))
+                }
+            }
+
+            // 30dp circular chevron button
             val chevronTv = TextView(this).apply {
-                text = if (isExpanded) "▾" else "▸"
+                text = if (isExpanded) "⌄" else "›"
                 textSize = 16f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.primary)
-                setPadding((8 * d).toInt(), 0, (2 * d).toInt(), 0)
+                setTextColor(Color.parseColor("#E11D48"))
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), 20))
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), 51))
+                }
             }
 
             val textCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (8 * d).toInt()
+                }
             }
             textCol.addView(TextView(this).apply {
                 text = title
-                textSize = 14.5f
+                textSize = 15.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textPrimary)
+                setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
             })
             if (!subtitle.isNullOrBlank()) {
                 textCol.addView(TextView(this).apply {
                     text = subtitle
-                    textSize = 11f
-                    setTextColor(palette.textSecondary)
-                    maxLines = 1
+                    textSize = 11.5f
+                    setTextColor(if (palette.isDark) Color.parseColor("#A1A1AA") else Color.parseColor("#52525B"))
+                    maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
             }
@@ -1640,17 +1744,19 @@ class MainActivity : AppCompatActivity() {
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                addView(medallion)
                 addView(textCol)
+                addView(badgePill)
                 addView(chevronTv)
                 setOnClickListener {
                     if (expandedThemeCards.contains(title)) {
                         expandedThemeCards.remove(title)
                         contentContainer.visibility = View.GONE
-                        chevronTv.text = "▸"
+                        chevronTv.text = "›"
                     } else {
                         expandedThemeCards.add(title)
                         contentContainer.visibility = View.VISIBLE
-                        chevronTv.text = "▾"
+                        chevronTv.text = "⌄"
                     }
                 }
             }

@@ -237,7 +237,7 @@ class VideoAdapter(
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
             val targetW = b.root.resources.displayMetrics.widthPixels - (20 * d).toInt()
-            val targetH = (targetW / 1.85f).toInt().coerceAtLeast((160 * d).toInt())
+            val targetH = (targetW / 2.25f).toInt().coerceAtLeast((140 * d).toInt())
             b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
                 height = targetH
@@ -266,7 +266,8 @@ class VideoAdapter(
 
             b.tvVideoTitle.text = video.title
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
-            b.tvVideoMeta.text = "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+            val fpsPart = if (video.fps > 0) " • ${video.fps}fps" else ""
+            b.tvVideoMeta.text = "${video.resolutionBadge}$fpsPart • $sizeText • ${video.folderName}"
 
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isHeroResume = pos == 0 && savedMs > 1500L && video.durationMs > 0L

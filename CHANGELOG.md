@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.48
+- **Cinema-Wide 2.25f Cards & Scroll-Behind Dock**: Updated `CinematicVH` to `2.25f` aspect ratio with `10dp` spacing, restored FPS in video metadata, added `110dp` bottom `recyclerView` padding so cards scroll behind the frosted-glass bottom navigation dock.
+- **Themes Tab Liquid-Glass Redesign**: Redesigned Themes cards with `22dp` frosted liquid-glass surfaces, `48dp` colored gradient icon medallions, live preview badges, `30dp` circular `›` chevrons, and a glowing crimson `"Open Playback & OTA Settings"` CTA button.
+
 ## v1.20.47
 - **Cinematic UI Refinements**: Updated to sleek `1.85f` widescreen aspect ratio, `14dp` corners, `10dp` side / `14dp` bottom margins, crisp `1dp` rim border, crimson header ambient glow, and larger `▶ CONTINUE WATCHING` (`11sp`) and `▶ Resume` (`36dp` height, `13sp`) pills.
 
