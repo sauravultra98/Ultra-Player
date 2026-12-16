@@ -880,7 +880,7 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            if (prefs.logoPillStyle == 0) {
+            if (prefs.logoPillStyle.ordinal == 0) {
                 val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#EBFFFFFF")
                 val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
                 b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
