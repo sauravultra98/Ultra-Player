@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.58
+- **Keep Videos Below Top Action Menu**: Constrained `swipeRefresh` below `headerContainer` (`layout_constraintTop_toBottomOf="@id/headerContainer"`) so folders and videos never overlap the top action menu.
+
 ## v1.20.57
 - **ColorOS 17 Liquid-Glass Frosted Dock**: Upgraded `bottomNavContainer` to a multi-stop liquid-glass frosted gradient with `1.5dp` specular rim and `35%..100%` blur alpha range.
 - **Frosted Top Header Backdrop**: Added a frosted-tinted gradient to `headerContainer` so scrolled videos do not clash with top action menus.

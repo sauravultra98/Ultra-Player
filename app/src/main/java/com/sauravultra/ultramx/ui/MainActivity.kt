@@ -1032,9 +1032,9 @@ class MainActivity : AppCompatActivity() {
         b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
         if (prefs.cinematicUiEnabled) {
             b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())
+            b.recyclerView.setPadding(0, (4 * d).toInt(), 0, (110 * d).toInt())
         } else {
-            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (100 * d).toInt())
+            b.recyclerView.setPadding(0, 0, 0, (100 * d).toInt())
             b.recyclerView.clipToPadding = false
         }
 
