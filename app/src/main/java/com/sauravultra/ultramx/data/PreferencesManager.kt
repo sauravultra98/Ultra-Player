@@ -357,6 +357,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_CINEMATIC_UI_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_CINEMATIC_UI_ENABLED, value).apply()
 
+    var cinematicScrollTopBar: Boolean
+        get() = prefs.getBoolean("cinematic_scroll_top_bar", false)
+        set(value) = prefs.edit().putBoolean("cinematic_scroll_top_bar", value).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()

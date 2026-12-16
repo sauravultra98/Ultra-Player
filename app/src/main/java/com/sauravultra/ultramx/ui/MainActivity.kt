@@ -880,10 +880,12 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#EBFFFFFF")
-            val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.WHITE
-            b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
-            ThemeEngine.applyPillSurface(b.tvAppTitle, logoFill, logoStroke, 999f, cherry)
+            if (prefs.logoPillStyle == 0) {
+                val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#EBFFFFFF")
+                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
+                ThemeEngine.applyPillSurface(b.tvAppTitle, logoFill, logoStroke, 999f, cherry)
+            }
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
@@ -1023,7 +1025,7 @@ class MainActivity : AppCompatActivity() {
                 ColorUtils.setAlphaComponent(Color.parseColor("#E6EAF0"), alphaByte)
             )
         }
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else Color.WHITE
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
         b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             dockColors
@@ -1034,13 +1036,19 @@ class MainActivity : AppCompatActivity() {
         }
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
-        if (prefs.cinematicUiEnabled) {
+        val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar) {
+            swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
             b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, (4 * d).toInt(), 0, (110 * d).toInt())
+            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())
         } else {
-            b.recyclerView.setPadding(0, 0, 0, (100 * d).toInt())
+            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            swipeLp?.topToBottom = R.id.headerContainer
             b.recyclerView.clipToPadding = false
+            b.recyclerView.setPadding(0, if (prefs.cinematicUiEnabled) (4 * d).toInt() else 0, 0, (110 * d).toInt())
         }
+        b.swipeRefresh.layoutParams = swipeLp
 
         listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
             ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
@@ -2210,6 +2218,9 @@ class MainActivity : AppCompatActivity() {
         }
         addSeekSlider(cardBars, "Bottom Bar Blur Alpha (Min → Max)", 0, 100, prefs.bottomBarBlurIntensity, "%") {
             prefs.bottomBarBlurIntensity = it; refreshAll()
+        }
+        addToggle(cardBars, "Scroll Videos Behind Top Bar (Cinematic)", prefs.cinematicScrollTopBar) {
+            prefs.cinematicScrollTopBar = it; refreshAll()
         }
 
         // CARD 4: Video Card, Progress Bar & Player Bars

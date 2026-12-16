@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.60
+- **Light Mode Minimal Border Outlines**: Added subtle `#1C000000` border outlines on Light Mode `bottomNavContainer` and `tvAppTitle` so frosted pills stay crisp.
+- **Scroll Videos Behind Top Bar Toggle**: Added `cinematicScrollTopBar` toggle in Themes so users can scroll videos behind `headerContainer` while keeping default start position below top options.
+- **Player Logo Selection in Cinematic Mode**: Allowed `prefs.logoPillStyle` selection to apply in Cinematic mode.
+
 ## v1.20.59
 - **More Aggressive Light Mode Frost**: Increased Light Mode frosted dock alpha range to `75%..100%` across all 4 tabs and boosted `ULTRA Player` logo pill frost to `#EBFFFFFF`.
 
