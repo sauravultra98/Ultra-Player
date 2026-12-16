@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.62
+- **Search Bar Close Fix**: Clicking `btnClearSearch` (`X`) now hides `searchBarCard` and dismisses the keyboard.
+- **Light Mode Borders & Accent Frost**: Added `#1C000000` minimal borders on Themes tab cards in Light Mode and a subtle white + chosen accent gradient backdrop across all tabs.
+- **Consistent Top-Scroll Toggle**: Extracted `updateTopScrollLayout()` and called it on every tab switch (`renderCurrentView`) as well as `applyTheme`.
+
 ## v1.20.61
 - **Static Clickable Top Header**: Brought `headerContainer` to front with `16dp` elevation so top action buttons remain clickable when `cinematicScrollTopBar` is enabled, and scoped top-scroll to the Videos tab and inside-folder view.
 

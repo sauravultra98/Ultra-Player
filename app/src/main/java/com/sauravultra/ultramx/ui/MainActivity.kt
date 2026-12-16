@@ -289,6 +289,9 @@ class MainActivity : AppCompatActivity() {
         b.btnClearSearch.setOnClickListener {
             b.etSearch.setText("")
             searchQuery = ""
+            b.searchBarCard.visibility = View.GONE
+            val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.hideSoftInputFromWindow(b.etSearch.windowToken, 0)
             renderCurrentView()
         }
 
@@ -875,7 +878,17 @@ class MainActivity : AppCompatActivity() {
             if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
         }
         if (prefs.cinematicUiEnabled) {
-            b.rootContainer.setBackgroundColor(if (palette.isDark) Color.BLACK else Color.parseColor("#FAFAFA"))
+            if (palette.isDark) {
+                b.rootContainer.setBackgroundColor(Color.BLACK)
+            } else {
+                b.rootContainer.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.blendARGB(Color.parseColor("#FAFAFA"), palette.primary, 0.06f),
+                        Color.parseColor("#FAFAFA")
+                    )
+                )
+            }
             val cherry = Color.parseColor("#E11D48")
             b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -1038,20 +1051,7 @@ class MainActivity : AppCompatActivity() {
         b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
         b.headerContainer.elevation = 16f * d
         b.headerContainer.bringToFront()
-        val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        val allowTopScroll = prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar && (currentTab == Tab.VIDEOS || activeFolder != null)
-        if (allowTopScroll) {
-            swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
-            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())
-        } else {
-            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
-            swipeLp?.topToBottom = R.id.headerContainer
-            b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, if (prefs.cinematicUiEnabled) (4 * d).toInt() else 0, 0, (110 * d).toInt())
-        }
-        b.swipeRefresh.layoutParams = swipeLp
+        updateTopScrollLayout()
 
         listOf(b.ivNavFolders, b.ivNavVideos, b.ivNavStreams, b.ivNavAbout).forEach {
             ThemeEngine.applyIconPackToBarIcon(it, prefs.iconPackStyle)
@@ -1392,7 +1392,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateTopScrollLayout() {
+        val d = resources.displayMetrics.density
+        val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        val allowTopScroll = prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar && (currentTab == Tab.VIDEOS || activeFolder != null)
+        if (allowTopScroll) {
+            swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            b.recyclerView.clipToPadding = false
+            b.recyclerView.setPadding(0, (96 * d).toInt(), 0, (110 * d).toInt())
+        } else {
+            swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            swipeLp?.topToBottom = R.id.headerContainer
+            b.recyclerView.clipToPadding = false
+            b.recyclerView.setPadding(0, if (prefs.cinematicUiEnabled) (4 * d).toInt() else 0, 0, (110 * d).toInt())
+        }
+        b.swipeRefresh.layoutParams = swipeLp
+    }
+
     private fun renderCurrentView() {
+        updateTopScrollLayout()
         if (currentTab == Tab.THEMES) {
             b.swipeRefresh.visibility = View.GONE
             b.emptyStateCard.visibility = View.GONE
@@ -1664,7 +1683,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
             }
-            val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.WHITE
+            val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
             card.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 glassColors
