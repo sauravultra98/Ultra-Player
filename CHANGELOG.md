@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.61
+- **Static Clickable Top Header**: Brought `headerContainer` to front with `16dp` elevation so top action buttons remain clickable when `cinematicScrollTopBar` is enabled, and scoped top-scroll to the Videos tab and inside-folder view.
+
 ## v1.20.60
 - **Light Mode Minimal Border Outlines**: Added subtle `#1C000000` border outlines on Light Mode `bottomNavContainer` and `tvAppTitle` so frosted pills stay crisp.
 - **Scroll Videos Behind Top Bar Toggle**: Added `cinematicScrollTopBar` toggle in Themes so users can scroll videos behind `headerContainer` while keeping default start position below top options.

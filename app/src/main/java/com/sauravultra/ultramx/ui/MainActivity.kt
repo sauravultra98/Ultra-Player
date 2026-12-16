@@ -1036,8 +1036,11 @@ class MainActivity : AppCompatActivity() {
         }
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
+        b.headerContainer.elevation = 16f * d
+        b.headerContainer.bringToFront()
         val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        if (prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar) {
+        val allowTopScroll = prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar && (currentTab == Tab.VIDEOS || activeFolder != null)
+        if (allowTopScroll) {
             swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
             b.recyclerView.clipToPadding = false
