@@ -285,12 +285,19 @@ object ThemeEngine {
         }
         val is3d = palette.isFluid && com.sauravultra.ultramx.data.PreferencesManager(context).glass3dEnabled
         val colors = if (is3d) {
-            val midColor = if (palette.isDark) {
-                ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
+            if (palette.isDark) {
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.parseColor("#2A2E38"), topAlpha),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#181A20"), topAlpha),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#0F1115"), botAlpha)
+                )
             } else {
-                ColorUtils.setAlphaComponent(Color.parseColor("#F4F7FB"), topAlpha)
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), topAlpha),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#F4F7FB"), topAlpha),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#E3EAF3"), botAlpha)
+                )
             }
-            intArrayOf(topColor, midColor, bottomColor)
         } else {
             intArrayOf(topColor, bottomColor)
         }

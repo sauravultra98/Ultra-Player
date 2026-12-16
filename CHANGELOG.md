@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.41
+- **Floating Bottom Nav 3D Pill**: Styled the active bottom navigation tab with a bright white (light) / frosted dark-glass (dark) 3D pill and accent-colored icon/label.
+- **Enhanced 3D Glass Contrast**: Boosted 3-stop `TL_BR` specular contrast in `frostedGradientDrawable` when **3D Glassmorphic UI** is enabled.
+
 ## v1.20.40
 - **3D Glassmorphic UI Across App (ColorOS 17)**: Extended 3-stop `TL_BR` 3D specular glassmorphic gradients to all cards, folder cards, video cards, and sheets via `frostedGradientDrawable`, with a **3D Glassmorphic UI (ColorOS 17)** toggle in the **Themes** tab.
 

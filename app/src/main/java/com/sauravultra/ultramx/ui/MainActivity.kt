@@ -1214,15 +1214,18 @@ class MainActivity : AppCompatActivity() {
             }
             tv.setTextColor(color)
             if (selected) {
+                val selectedFill = if (palette.isDark) Color.parseColor("#2A2F3D") else Color.WHITE
+                val selectedStroke = if (palette.isDark) Color.parseColor("#44FFFFFF") else Color.parseColor("#D8E2EE")
                 ThemeEngine.applyPillSurface(
                     container,
-                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 42 else 28),
-                    Color.TRANSPARENT,
+                    selectedFill,
+                    selectedStroke,
                     cornerDp = 999f,
                     rippleTint = palette.primary
                 )
             } else {
                 container.background = null
+                container.elevation = 0f
             }
             ThemeEngine.attachSpringTouch(container, palette.isFluid)
         }
