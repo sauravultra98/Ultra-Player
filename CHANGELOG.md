@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.59
+- **More Aggressive Light Mode Frost**: Increased Light Mode frosted dock alpha range to `75%..100%` across all 4 tabs and boosted `ULTRA Player` logo pill frost to `#EBFFFFFF`.
+
 ## v1.20.58
 - **Keep Videos Below Top Action Menu**: Constrained `swipeRefresh` below `headerContainer` (`layout_constraintTop_toBottomOf="@id/headerContainer"`) so folders and videos never overlap the top action menu.
 

@@ -880,7 +880,7 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
                 setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#B8FFFFFF")
+            val logoFill = if (palette.isDark) Color.parseColor("#B3121216") else Color.parseColor("#EBFFFFFF")
             val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.WHITE
             b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
             ThemeEngine.applyPillSurface(b.tvAppTitle, logoFill, logoStroke, 999f, cherry)
@@ -1004,7 +1004,11 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
-        val alphaPct = (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 65 / 100)).coerceIn(35, 100)
+        val alphaPct = if (palette.isDark) {
+            (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 65 / 100)).coerceIn(35, 100)
+        } else {
+            (75 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 25 / 100)).coerceIn(75, 100)
+        }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(80, 255)
         val dockColors = if (palette.isDark) {
             intArrayOf(
