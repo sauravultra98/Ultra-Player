@@ -885,8 +885,8 @@ class MainActivity : AppCompatActivity() {
             b.tvAppTitle.background = null
             b.tvAppTitle.elevation = 0f
             b.tvQuickSearchLabel.visibility = View.GONE
-            b.bottomNavContainer.visibility = View.GONE
-            updateCinematicTopNav()
+            b.bottomNavContainer.visibility = View.VISIBLE
+            topCinematicNavRow?.visibility = View.GONE
         } else {
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
@@ -1420,14 +1420,16 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
-                val videoCols = prefs.videoGridColumns.coerceIn(1, 3)
+                val useCinematic = prefs.cinematicUiEnabled
+                videoAdapter.cinematicMode = useCinematic
+                val videoCols = if (useCinematic) 1 else prefs.videoGridColumns.coerceIn(1, 3)
                 b.recyclerView.layoutManager = if (videoCols > 1) {
                     GridLayoutManager(this, videoCols)
                 } else {
                     LinearLayoutManager(this)
                 }
                 b.recyclerView.adapter = videoAdapter
-                videoAdapter.submit(videos, palette, videoCols > 1)
+                videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
             }
         }
         updateResumeFab()

@@ -166,6 +166,7 @@ class VideoAdapter(
 ) : ListAdapter<VideoItem, RecyclerView.ViewHolder>(VIDEO_DIFF) {
 
     private var lastStyleKey: String = ""
+    var cinematicMode: Boolean = false
     val selectedUris = LinkedHashSet<String>()
     var isSelectionMode: Boolean = false
         private set
@@ -334,8 +335,16 @@ class VideoAdapter(
         private var fpsJob: Job? = null
 
         fun bind(video: VideoItem, pos: Int) {
-            ThemeEngine.applyCardSurface(b.cardRoot, palette, showBorder = true)
+            ThemeEngine.applyCardSurface(b.cardRoot, palette, cornerDp = if (cinematicMode) 18f else palette.cornerRadiusDp, showBorder = true)
             ThemeEngine.attachSpringTouch(b.cardRoot, palette.isFluid)
+            val d = b.root.resources.displayMetrics.density
+            if (cinematicMode) {
+                val targetW = b.root.resources.displayMetrics.widthPixels - (32 * d).toInt()
+                b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
+                    height = (targetW * 9f / 16f).toInt().coerceAtLeast((180 * d).toInt())
+                }
+                b.cardRoot.elevation = if (palette.isDark) 0f else 4f * d
+            }
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.setTextColor(palette.textPrimary)
 
@@ -350,15 +359,15 @@ class VideoAdapter(
             val savedMs = prefs.getSavedPosition(video.uriString)
             if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
-                val d = b.root.resources.displayMetrics.density
-                val thicknessDp = prefs.progressThicknessDp
+                val thicknessDp = if (cinematicMode) 3 else prefs.progressThicknessDp
+                val barColor = if (cinematicMode) Color.parseColor("#E11D48") else palette.primary
                 b.progressWatched.layoutParams = b.progressWatched.layoutParams.apply {
                     height = (thicknessDp * d).toInt().coerceAtLeast(2)
                 }
                 b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
                     d,
                     thicknessDp,
-                    palette.primary,
+                    barColor,
                     ColorUtils.setAlphaComponent(palette.textSecondary, 48)
                 )
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)

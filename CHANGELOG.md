@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.43
+- **16:9 Full-Width Cinematic Video Cards**: Enlarged video cards to true 16:9 full-width (`18dp` corners, `4dp` light-mode elevation) with `3dp` Cherry Red (`#E11D48`) progress bars when **Cinematic UI Mode** is enabled.
+- **Bottom Navigation Restored**: Kept the navigation bar at the bottom in **Cinematic UI Mode**.
+
 ## v1.20.42
 - **Cinematic UI Mode Toggle**: Added **Cinematic UI Mode (Top Nav & 16:9 Cards)** toggle under **Themes** with Cherry Red (`#E11D48`) accent, pitch-black AMOLED (`#000000`) / crisp off-white (`#FAFAFA`) surfaces, `▶ ULTRA` header, top navigation row with active indicator dot, and underline filter tabs.
 
