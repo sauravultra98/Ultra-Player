@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.53
+- **Hidden Filter Chip Bar on Folders & Videos**: Hid `kmFilterChipsRow` on Folders and Videos tabs so cards start directly below the top header.
+- **Balanced Frosted Dock Tints**: Tuned `bottomNavContainer` to `#CC121216` (80% dark) with white specular rim and `#E0FFFFFF` (88% light) with subtle dark outer border (`#14000000`) for crisp edges against `#FAFAFA`.
+
 ## v1.20.52
 - **Frosted Dock Scrim**: Increased `bottomNavContainer` frosted glass opacity (`#D9111115` dark / `#E6FFFFFF` light with crisp specular rim) so scrolling text underneath is cleanly diffused without clashing with dock icons and labels.
 

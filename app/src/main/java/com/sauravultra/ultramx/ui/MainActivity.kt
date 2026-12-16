@@ -1000,8 +1000,8 @@ class MainActivity : AppCompatActivity() {
             cornerDp = prefs.bottomBarCornerDp
         )
 
-        val dockFill = if (palette.isDark) Color.parseColor("#D9111115") else Color.parseColor("#E6FFFFFF")
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 72) else Color.WHITE
+        val dockFill = if (palette.isDark) Color.parseColor("#CC121216") else Color.parseColor("#E0FFFFFF")
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 66) else ColorUtils.setAlphaComponent(Color.BLACK, 20)
         b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = 999f * d
@@ -1429,7 +1429,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val folder = activeFolder
             b.folderHeaderBar.visibility = View.GONE
-            b.kmFilterChipsRow.visibility = if (folder != null) View.GONE else View.VISIBLE
+            b.kmFilterChipsRow.visibility = View.GONE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {
