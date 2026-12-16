@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.64
+- **Filter Chips on Folders Homepage**: Restored `kmFilterChipsRow` (`All`, `Watched`, `My List`, `4K / HD`, `File Explorer`) on the first tab homepage (`currentTab == Tab.FOLDERS && activeFolder == null`).
+
 ## v1.20.63
 - **Exact Top-Scroll Clearance**: Used `headerContainer.bottom` (fallback `116dp`) for `recyclerView` top padding when `cinematicScrollTopBar` is enabled so the first card always starts cleanly below the top action buttons.
 

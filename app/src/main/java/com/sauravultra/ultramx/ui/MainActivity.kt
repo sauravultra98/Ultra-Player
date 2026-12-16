@@ -1484,7 +1484,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val folder = activeFolder
             b.folderHeaderBar.visibility = View.GONE
-            b.kmFilterChipsRow.visibility = View.GONE
+            b.kmFilterChipsRow.visibility = if (currentTab == Tab.FOLDERS && activeFolder == null) View.VISIBLE else View.GONE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {
