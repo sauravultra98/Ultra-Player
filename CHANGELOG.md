@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.80
+- **Folder Card Padding & Pill Alignment**: Added `10dp` horizontal padding on `coverflow_deck`, shrunk flanking cards to `88dp×72dp`, aligned all 3 header pills to `22dp` height, centered the `28dp×4dp` crimson notch above the `36dp` folder icon, and applied the pill header consistently even when no previewable thumbnails exist.
+
 ## v1.20.79
 - **4-Card Compact Folder Layout**: Shrunk `FolderVH` coverflow deck to `96dp` (`90dp` hero, `72dp` flanking wings), `34dp` folder icon badge, and `8dp` card spacing so 4 full folder cards fit on screen.
 - **Right-Aligned Metadata Pills**: Replaced plain `tvFolderMeta` subtitle with compact `Videos` and `Size` pills next to `NEW`.

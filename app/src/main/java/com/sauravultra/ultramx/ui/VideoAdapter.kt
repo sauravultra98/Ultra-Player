@@ -110,16 +110,20 @@ class FolderAdapter(
 
                 val vg = cardRoot as? android.widget.LinearLayout
                 val validVideos = folder.videos.filter { !it.title.startsWith(".trashed-") }
-                if (vg != null && validVideos.isNotEmpty()) {
+                if (vg != null) {
                     vg.orientation = android.widget.LinearLayout.VERTICAL
-                    vg.setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                    vg.setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                     (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin = (8 * d).toInt()
                     iconBadge.layoutParams = iconBadge.layoutParams.apply {
-                        width = (34 * d).toInt()
-                        height = (34 * d).toInt()
+                        width = (36 * d).toInt()
+                        height = (36 * d).toInt()
                     }
                     tvFolderName.textSize = 14.5f
                     tvFolderMeta.visibility = View.GONE
+                    tvNewBadge.layoutParams = tvNewBadge.layoutParams.apply {
+                        height = (22 * d).toInt()
+                    }
+                    tvNewBadge.gravity = android.view.Gravity.CENTER
 
                     var headerRow = vg.findViewWithTag<android.widget.LinearLayout>("acrylic_header_row")
                     if (headerRow == null) {
@@ -164,7 +168,7 @@ class FolderAdapter(
                             textSize = 9.5f
                             setTextColor(pillTextColor)
                             gravity = android.view.Gravity.CENTER
-                            setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
+                            setPadding((7 * d).toInt(), 0, (7 * d).toInt(), 0)
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 (22 * d).toInt()
@@ -181,8 +185,8 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (4 * d).toInt()).apply {
-                                marginStart = (20 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((28 * d).toInt(), (4 * d).toInt()).apply {
+                                marginStart = (4 * d).toInt()
                                 bottomMargin = (4 * d).toInt()
                             }
                             background = android.graphics.drawable.GradientDrawable().apply {
@@ -203,69 +207,73 @@ class FolderAdapter(
                             ).apply {
                                 topMargin = (6 * d).toInt()
                             }
+                            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                             clipChildren = false
                             clipToPadding = false
                         }
                         vg.addView(deck)
                     }
-                    deck.visibility = View.VISIBLE
-                    deck.removeAllViews()
+                    if (validVideos.isEmpty()) {
+                        deck.visibility = View.GONE
+                    } else {
+                        deck.visibility = View.VISIBLE
+                        deck.removeAllViews()
 
-                    fun makeThumbCard(wDp: Int, hDp: Int, gravity: Int, rotY: Float, elevDp: Float, alphaVal: Float): ImageView {
-                        return ImageView(vg.context).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            layoutParams = android.widget.FrameLayout.LayoutParams(
-                                if (wDp > 0) (wDp * d).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
-                                (hDp * d).toInt(),
-                                gravity
-                            ).apply {
-                                if (wDp == 0) {
-                                    marginStart = (44 * d).toInt()
-                                    marginEnd = (44 * d).toInt()
+                        fun makeThumbCard(wDp: Int, hDp: Int, gravity: Int, rotY: Float, elevDp: Float, alphaVal: Float): ImageView {
+                            return ImageView(vg.context).apply {
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                layoutParams = android.widget.FrameLayout.LayoutParams(
+                                    if (wDp > 0) (wDp * d).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
+                                    (hDp * d).toInt(),
+                                    gravity
+                                ).apply {
+                                    if (wDp == 0) {
+                                        marginStart = (44 * d).toInt()
+                                        marginEnd = (44 * d).toInt()
+                                    }
                                 }
-                            }
-                            val cRad = if (wDp == 0) 14f * d else 12f * d
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = cRad
-                                setColor(Color.parseColor("#22000000"))
-                                setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
-                            }
-                            clipToOutline = true
-                            outlineProvider = object : android.view.ViewOutlineProvider() {
-                                override fun getOutline(v: View, outline: android.graphics.Outline) {
-                                    outline.setRoundRect(0, 0, v.width, v.height, cRad)
+                                val cRad = if (wDp == 0) 14f * d else 12f * d
+                                background = android.graphics.drawable.GradientDrawable().apply {
+                                    cornerRadius = cRad
+                                    setColor(Color.parseColor("#22000000"))
+                                    setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
                                 }
+                                clipToOutline = true
+                                outlineProvider = object : android.view.ViewOutlineProvider() {
+                                    override fun getOutline(v: View, outline: android.graphics.Outline) {
+                                        outline.setRoundRect(0, 0, v.width, v.height, cRad)
+                                    }
+                                }
+                                rotationY = rotY
+                                alpha = alphaVal
+                                elevation = elevDp * d
                             }
-                            rotationY = rotY
-                            alpha = alphaVal
-                            elevation = elevDp * d
                         }
-                    }
 
-                    val leftVid = validVideos.getOrNull(1)
-                    val rightVid = validVideos.getOrNull(2) ?: leftVid
-                    val heroVid = validVideos[0]
+                        val leftVid = validVideos.getOrNull(1)
+                        val rightVid = validVideos.getOrNull(2) ?: leftVid
+                        val heroVid = validVideos[0]
 
-                    if (leftVid != null) {
-                        val ivLeft = makeThumbCard(96, 72, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 4f, 0.90f)
-                        deck.addView(ivLeft)
+                        if (leftVid != null) {
+                            val ivLeft = makeThumbCard(88, 72, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 4f, 0.90f)
+                            deck.addView(ivLeft)
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                            }
+                        }
+                        if (rightVid != null) {
+                            val ivRight = makeThumbCard(88, 72, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 4f, 0.90f)
+                            deck.addView(ivRight)
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
+                            }
+                        }
+
+                        val ivHero = makeThumbCard(0, 90, android.view.Gravity.CENTER, 0f, 10f, 1f)
+                        deck.addView(ivHero)
                         CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                            MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
                         }
-                    }
-                    if (rightVid != null) {
-                        val ivRight = makeThumbCard(96, 72, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 4f, 0.90f)
-                        deck.addView(ivRight)
-                        CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
-                        }
-                    }
-
-                    val ivHero = makeThumbCard(0, 90, android.view.Gravity.CENTER, 0f, 10f, 1f)
-                    deck.addView(ivHero)
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
-                    }
 
                     val scrimView = View(vg.context).apply {
                         layoutParams = android.widget.FrameLayout.LayoutParams(
