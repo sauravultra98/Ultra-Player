@@ -958,10 +958,12 @@ class MainActivity : AppCompatActivity() {
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
         }
-        val topGlassFill = if (palette.isDark) Color.parseColor("#99121216") else Color.parseColor("#CCFFFFFF")
-        val topGlassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 20)
+        val topGlassFill = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else ColorUtils.setAlphaComponent(Color.WHITE, 185)
+        val topGlassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 105) else Color.WHITE
         ThemeEngine.applyPillSurface(b.topSearchPill, topGlassFill, topGlassStroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.headerMenuPill, topGlassFill, topGlassStroke, 999f, palette.primary)
+        b.topSearchPill.elevation = 3f * resources.displayMetrics.density
+        b.headerMenuPill.elevation = 3f * resources.displayMetrics.density
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
@@ -1042,7 +1044,13 @@ class MainActivity : AppCompatActivity() {
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
-        b.tvChooseAvatarLabel.setTextColor(palette.textSecondary)
+        b.ivProfileAvatar.layoutParams = b.ivProfileAvatar.layoutParams.apply {
+            width = (56 * d).toInt()
+            height = (56 * d).toInt()
+        }
+        (b.tvProfileName.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = (6 * d).toInt()
+        b.tvChooseAvatarLabel.visibility = View.GONE
+        b.avatarPickerRow.visibility = View.GONE
         b.tvAboutTitle.setTextColor(palette.textPrimary)
         b.tvAboutBody.setTextColor(palette.textSecondary)
         b.tvAboutChangelogTitle.setTextColor(palette.textPrimary)
@@ -1061,7 +1069,6 @@ class MainActivity : AppCompatActivity() {
             v1.15.0
             • True OS-level Display Size / Element DPI scaling (50%–130%) alongside Font Size Scale
         """.trimIndent()
-        buildAvatarPickerRow()
 
         ThemeEngine.applyCardSurface(b.emptyStateCard, palette, clickableRipple = false)
         b.ivEmptyIcon.setColorFilter(palette.primary)
@@ -1655,9 +1662,17 @@ class MainActivity : AppCompatActivity() {
                     }
                     setTextColor(Color.WHITE)
                 } else {
-                    val fill = if (palette.isDark) Color.parseColor("#1A1D24") else Color.parseColor("#F2FFFFFF")
-                    val stroke = if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
-                    ThemeEngine.applyPillSurface(this, fill, stroke, 24f, palette.primary)
+                    val fillTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 40) else ColorUtils.setAlphaComponent(Color.WHITE, 185)
+                    val fillBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 14) else ColorUtils.setAlphaComponent(Color.WHITE, 120)
+                    val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 88) else Color.WHITE
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(fillTop, fillBot)
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+                    }
+                    elevation = 2.5f * d
                     setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
                 }
                 ThemeEngine.attachSpringTouch(this, palette.isFluid)

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.21.0
+- **Frosted Glass Pills, Stronger Blur Across UI & Compact About Profile**:
+  - **Homepage Glass Pills (`VideoAdapter.kt`, `MainActivity.kt`)**: Converted `metaPillsRow` (`22 Videos`, `6.12 GB`), `topSearchPill`, `headerMenuPill`, and unselected filter chips from opaque neumorphic fills to translucent frosted glass pills with white specular rims.
+  - **Carousel Glass Borders & Play Button Blur (`VideoAdapter.kt`)**: Increased coverflow thumbnail glass borders to `2.5dp`, and upgraded the hero play circle with a blurred frosted glass disc (`RenderEffect` on API 31+) + `1.5dp` white rim ring behind a crisp white Play icon.
+  - **Player Popup Blur & Overall Blur (`PlayerActivity.kt`, `ThemeEngine.kt`)**: Replaced opaque neumorphic dialog/sheet fills with smoky translucent frosted glass, applied up to `72f` video backdrop blur (`aspectFrame` + `subtitleView`) and HUD dimming when player popups open, enabled `FLAG_BLUR_BEHIND` (`28..64`) + `FLAG_DIM_BEHIND` on styled dialogs, and deepened translucency across dual-tone headers and floating bottom docks.
+  - **Compact About Card (`MainActivity.kt`)**: Removed the preset profile icon picker row (`tvChooseAvatarLabel` + `avatarPickerRow`) above `Edit Name` / `Gallery Photo` and shrunk `ivProfileAvatar` to `56dp` for a compact layout.
+
 ## v1.20.99
 - **Clean Smoked Dark Border, Smooth Cascading Lips & Black-Frame Fix**:
   - Removed the red outer accent ring on Dark mode `FolderCard` (`VideoAdapter.kt`), restoring a clean neutral smoked glass rim (`#CC141418`, `46` white border alpha), smoothed `topLipOuter` / `topLipInner` curved stroke edges without top black bars, and tucked flanking coverflow thumbnails (`108x66dp`, `14°` tilt) seamlessly behind the `48dp`-inset hero card.

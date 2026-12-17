@@ -190,7 +190,7 @@ object ThemeEngine {
         }
 
         val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
-        val blurAlpha = (245 - (blurIntensity.coerceIn(0, 100) * 0.65f)).toInt().coerceIn(165, 250)
+        val blurAlpha = (232 - (blurIntensity.coerceIn(0, 100) * 0.90f)).toInt().coerceIn(135, 236)
 
         val baseToneA: Int
         val baseToneB: Int
@@ -255,57 +255,39 @@ object ThemeEngine {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
         val topAlpha = if (opacityPct != null) {
-            (255f * opacityPct.coerceIn(10, 100) / 100f).toInt()
+            (225f * opacityPct.coerceIn(10, 100) / 100f).toInt().coerceIn(40, 225)
         } else if (palette.isDark) {
-            if (elevated) 195 else 165
+            if (elevated) 190 else 155
         } else {
-            if (elevated) 242 else 228
+            if (elevated) 216 else 192
         }
         val botAlpha = if (opacityPct != null) {
-            (topAlpha - 8).coerceAtLeast(20)
+            (topAlpha - 18).coerceAtLeast(30)
         } else if (palette.isDark) {
-            if (elevated) 170 else 140
+            if (elevated) 165 else 132
         } else {
-            if (elevated) 226 else 210
+            if (elevated) 194 else 170
         }
         val topColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#18181B"), topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#18181C"), topAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), topAlpha)
         }
         val bottomColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#101012"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#101014"), botAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#F1F5F9"), botAlpha)
         }
         val borderStrokeColor = if (palette.isDark) {
-            palette.strokeColor
+            ColorUtils.setAlphaComponent(Color.WHITE, 96)
         } else {
-            Color.parseColor("#D8E2EE")
+            ColorUtils.setAlphaComponent(Color.WHITE, 230)
         }
-        val is3d = palette.isFluid && com.sauravultra.ultramx.data.PreferencesManager(context).glass3dEnabled
-        val colors = if (is3d) {
-            if (palette.isDark) {
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.parseColor("#2A2E38"), topAlpha),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#181A20"), topAlpha),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#0F1115"), botAlpha)
-                )
-            } else {
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), topAlpha),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#F4F7FB"), topAlpha),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#E3EAF3"), botAlpha)
-                )
-            }
-        } else {
-            intArrayOf(topColor, bottomColor)
-        }
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             if (showBorder) {
-                val strokePx = ((if (is3d) 1.2f else 1.1f) * density).toInt().coerceAtLeast(1)
+                val strokePx = (1.15f * density).toInt().coerceAtLeast(1)
                 setStroke(strokePx, borderStrokeColor)
             }
         }
@@ -498,10 +480,14 @@ object ThemeEngine {
 
         dialog.window?.apply {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && palette.isFluid && prefs.popupMenuBlur > 0) {
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            val lp = attributes
+            lp.dimAmount = if (palette.isDark) 0.48f else 0.34f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.popupMenuBlur > 0) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply { blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(1, 64) }
+                lp.blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(28, 64)
             }
+            attributes = lp
         }
 
         fun addActionBtn(label: String, isPrimary: Boolean, onClick: () -> Unit) {
@@ -661,7 +647,7 @@ object ThemeEngine {
         val lp = bar.layoutParams as? ViewGroup.MarginLayoutParams
         val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
         val alpha = if (blurEnabled) {
-            (248 - (blurIntensity.coerceIn(0, 100) * 0.78f)).toInt().coerceIn(155, 248)
+            (234 - (blurIntensity.coerceIn(0, 100) * 0.92f)).toInt().coerceIn(130, 236)
         } else {
             255
         }

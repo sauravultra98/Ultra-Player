@@ -1271,15 +1271,26 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayerTools.setTextColor(Color.WHITE)
         b.btnPlayerTools.elevation = 3f * d
 
-        b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
-        b.filterStudioSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
-        b.playerSelectorSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
-        b.playerToolsSheet.clipToOutline = true
-        b.filterStudioSheet.clipToOutline = true
-        b.playerSelectorSheet.clipToOutline = true
-        b.playerToolsSheet.elevation = 14f * d
-        b.filterStudioSheet.elevation = 14f * d
-        b.playerSelectorSheet.elevation = 14f * d
+        val popupBgColorTop = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#18181C") else Color.parseColor("#FFFFFF"),
+            if (palette.isDark) 190 else 215
+        )
+        val popupBgColorBot = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#101014") else Color.parseColor("#F1F5F9"),
+            if (palette.isDark) 170 else 195
+        )
+        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 110 else 220)
+        listOf(b.playerToolsSheet, b.filterStudioSheet, b.playerSelectorSheet).forEach { sheet ->
+            sheet.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(popupBgColorTop, popupBgColorBot)
+            ).apply {
+                cornerRadius = 24f * d
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), popupRim)
+            }
+            sheet.clipToOutline = true
+            sheet.elevation = 16f * d
+        }
         val uiAlpha = (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
         b.playerTopBar.alpha = uiAlpha
         b.playerBottomBar.alpha = uiAlpha
@@ -1348,9 +1359,13 @@ class PlayerActivity : AppCompatActivity() {
                     b.playerSelectorSheet.visibility == View.VISIBLE
                 if (popupOpen != lastPopupOpen) {
                     lastPopupOpen = popupOpen
+                    val targetAlpha = if (popupOpen) 0.22f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
+                    b.playerTopBar.alpha = targetAlpha
+                    b.playerBottomBar.alpha = targetAlpha
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val eff = if (popupOpen && palette.isFluid) {
-                            android.graphics.RenderEffect.createBlurEffect(36f, 36f, android.graphics.Shader.TileMode.CLAMP)
+                        val eff = if (popupOpen && prefs.popupMenuBlur > 0) {
+                            val r = (prefs.popupMenuBlur.coerceIn(25, 100) * 0.72f).coerceIn(24f, 72f)
+                            android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP)
                         } else {
                             null
                         }
