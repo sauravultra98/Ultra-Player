@@ -997,10 +997,31 @@ class MainActivity : AppCompatActivity() {
         val pad12 = (12 * d).toInt()
         b.profileCard.setPadding(pad12, pad12, pad12, pad12)
         b.aboutAppCard.setPadding(pad12, pad12, pad12, pad12)
-        b.aboutChangelogCard.setPadding(pad12, pad12, pad12, pad12)
-        ThemeEngine.applyCardSurface(b.profileCard, palette, clickableRipple = false)
-        ThemeEngine.applyCardSurface(b.aboutAppCard, palette, clickableRipple = false)
-        ThemeEngine.applyCardSurface(b.aboutChangelogCard, palette, clickableRipple = false)
+        val pad8 = (8 * d).toInt()
+        b.profileCard.setPadding(pad12, pad8, pad12, pad8)
+        b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
+        b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
+        listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
+            val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#E0FFFFFF")
+            val topLeftAccentBg = ColorUtils.blendARGB(baseBg, palette.primary, if (palette.isDark) 0.14f else 0.08f)
+            val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.parseColor("#24000000")
+            card.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(topLeftAccentBg, baseBg, baseBg)
+            ).apply {
+                cornerRadius = 18f * d
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
+            }
+            card.elevation = 6f * d
+        }
+        b.tvAboutBody.visibility = View.GONE
+        b.tvAboutChangelogBody.visibility = View.GONE
+        b.aboutAppCard.setOnClickListener {
+            b.tvAboutBody.visibility = if (b.tvAboutBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        b.aboutChangelogCard.setOnClickListener {
+            b.tvAboutChangelogBody.visibility = if (b.tvAboutChangelogBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
         val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
         b.btnEditProfileName.text = "Edit Name"
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
@@ -1776,32 +1797,14 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()).apply {
                     marginEnd = (14 * d).toInt()
                 }
-                val baseGlass = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(
-                        ColorUtils.setAlphaComponent(medallionColors[0], 215),
-                        ColorUtils.setAlphaComponent(medallionColors[1], 135)
-                    )
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    medallionColors
                 ).apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 185))
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
                 }
-                val topGloss = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(
-                        ColorUtils.setAlphaComponent(Color.WHITE, 135),
-                        Color.TRANSPARENT
-                    )
-                ).apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
-                background = android.graphics.drawable.LayerDrawable(arrayOf(baseGlass, topGloss)).apply {
-                    val pad = (2 * d).toInt().coerceAtLeast(1)
-                    setLayerInset(1, pad, pad, pad, (22 * d).toInt())
-                }
-                elevation = 8f * d
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    outlineSpotShadowColor = ColorUtils.setAlphaComponent(medallionColors[0], 170)
-                    outlineAmbientShadowColor = ColorUtils.setAlphaComponent(medallionColors[0], 120)
-                }
+                elevation = 4f * d
             }
 
             // Live preview badge

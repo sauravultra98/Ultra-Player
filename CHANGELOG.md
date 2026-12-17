@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.96
+- **Reverted Themes Icons & Compact Glass About Cards**: Reverted Themes tab medallion icons to clean gradient ovals, made About tab cards (`profileCard`, `aboutAppCard`, `aboutChangelogCard`) compact with frosted glass + `TL_BR` theme-accent sheen, and collapsed `aboutAppCard` and `aboutChangelogCard` bodies by default (tap to expand).
+
 ## v1.20.95
 - **2-Step Cascading Top-Edge Depth & Glassmorphic Themes Icons**: Upgraded `FolderCard` (`VideoAdapter.kt`) with a two-step cascading top-edge glass stack (`topLipOuter` + `topLipInner`), and upgraded Themes tab medallion icons (`MainActivity.kt`) to 3D glassmorphic ovals with top specular gloss and colored ambient shadows.
 
