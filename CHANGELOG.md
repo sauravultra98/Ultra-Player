@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.98
+- **Exact Replica Homepage FolderCards (4+ Cards Fit)**:
+  - Upgraded `FolderVH.bind` (`VideoAdapter.kt`) with crisp 2-step cascading top-edge glass tabs (`topLipOuter` + `topLipInner` with `1dp` rims), seated top-left jewel notch (`32dp x 5.5dp`), Material vector icons (`ic_video` & `ic_storage_chip`) inside frosted glass metadata pills, `38dp` circular folder medallion, diagonal gloss reflection on `ivHero`, and compact `84dp` coverflow deck (`90x64` flanking cards with `18°` tilt, `56dp` side margin `78dp` hero) so 4 full folder cards + 5th peeking behind the dock fit on screen.
+  - Defaulted `filterChipsHiddenByLogo = true` in `MainActivity.kt` (triple-tap `"ULTRA Player"` restores the filter bar anytime) and filtered out `durationMs == 0` black previews when playable frames exist.
+
 ## v1.20.97
 - **AMOLED Dark FolderCard Frame & 44dp Icon Badge**: Updated `FolderVH.bind` (`VideoAdapter.kt`) with `#141215` dark surface, subtle top crimson wash, `1.5dp` accent-tinted outer border, and `44dp` circular glowing folder icon badge.
 

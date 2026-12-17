@@ -1457,7 +1457,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var filterChipsHiddenByLogo = false
+    private var filterChipsHiddenByLogo = true
 
     private fun updateTopScrollLayout() {
         val d = resources.displayMetrics.density
@@ -1531,6 +1531,7 @@ class MainActivity : AppCompatActivity() {
         val cols = prefs.homeGridColumns.coerceIn(1, 3)
         if (currentTab == Tab.FOLDERS && activeFolder == null && q.isEmpty()) {
             b.folderHeaderBar.visibility = View.GONE
+            b.kmFilterChipsRow.visibility = if (filterChipsHiddenByLogo) View.GONE else View.VISIBLE
             val visibleFolders = allFolders.filter {
                 prefs.showHiddenFolders || !prefs.isFolderHidden(it.bucketId)
             }
