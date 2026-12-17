@@ -1048,7 +1048,7 @@ class MainActivity : AppCompatActivity() {
             width = (56 * d).toInt()
             height = (56 * d).toInt()
         }
-        (b.tvProfileName.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = (6 * d).toInt()
+        (b.tvProfileName.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin = (6 * d).toInt()
         b.tvChooseAvatarLabel.visibility = View.GONE
         b.avatarPickerRow.visibility = View.GONE
         b.tvAboutTitle.setTextColor(palette.textPrimary)
