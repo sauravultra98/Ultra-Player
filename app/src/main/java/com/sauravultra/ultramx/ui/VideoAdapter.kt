@@ -146,6 +146,17 @@ class FolderAdapter(
                         vg.addView(headerRow)
                     }
 
+                    iconBadge.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        if (palette.isDark) intArrayOf(Color.parseColor("#38E11D48"), Color.parseColor("#1AE11D48"))
+                        else intArrayOf(Color.parseColor("#FFFFF0F3"), Color.parseColor("#FFFDE2E7"))
+                    ).apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setStroke((1f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
+                    }
+                    iconBadge.elevation = 3f * d
+                    tvNewBadge.elevation = 3f * d
+
                     // Right-aligned compact metadata pills (Videos + Size) followed by NEW
                     var metaPillsRow = headerRow.findViewWithTag<android.widget.LinearLayout>("acrylic_meta_pills")
                     if (metaPillsRow == null) {
@@ -164,10 +175,14 @@ class FolderAdapter(
                     }
                     metaPillsRow.visibility = View.VISIBLE
                     metaPillsRow.removeAllViews()
-                    val pillBgColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 26) else Color.parseColor("#F1F3F5")
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 16)
-                    val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
-                    listOf("${folder.videos.size} Videos", MediaScanner.formatSize(folder.totalSizeBytes)).forEach { label ->
+                    val pillColors = if (palette.isDark) {
+                        intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 41), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 15))
+                    } else {
+                        intArrayOf(Color.parseColor("#F2FFFFFF"), Color.parseColor("#FFF1F3F5"))
+                    }
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 61) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 20)
+                    val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#1F2937")
+                    listOf("📹 ${folder.videos.size} Videos", "💾 ${MediaScanner.formatSize(folder.totalSizeBytes)}").forEach { label ->
                         metaPillsRow.addView(TextView(vg.context).apply {
                             text = label
                             textSize = 9.5f
@@ -178,11 +193,14 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 (22 * d).toInt()
                             ).apply { marginEnd = (4 * d).toInt() }
-                            background = android.graphics.drawable.GradientDrawable().apply {
+                            background = android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                pillColors
+                            ).apply {
                                 cornerRadius = 999f * d
-                                setColor(pillBgColor)
                                 setStroke((1f * d).toInt().coerceAtLeast(1), pillStrokeColor)
                             }
+                            elevation = 2f * d
                         })
                     }
 
