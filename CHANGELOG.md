@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.13
+- **Restored MKV Cues Seeking Across All Videos**: Removed `MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES` from `PlayerHolder.kt` (which caused `MatroskaExtractor` to return `Unseekable` on normal MKV files), while keeping `FileDataSource` (`Uri.fromFile`) and `SeekParameters.PREVIOUS_SYNC`.
+
 ## v1.21.12
 - **FileDataSource Random-Access Seeking Fix**: Updated `PlayerHolder.buildMediaItem` (`PlayerHolder.kt`) to use `Uri.fromFile(File(videoPath))` whenever the local file is readable instead of `content://` `ContentDataSource`, ensuring exact file length and random-access seeking for progress bar drags and 10s jumps.
 
