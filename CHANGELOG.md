@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.69
+- **Concept 8 HUD White Text & Icons Lock**: Locked all player HUD text (`tvVideoTitle`, `tvCurrentTime`, `tvTotalTime`, `tvSelectorTitle`, `tvToolsTitle`, `tvFilterTitle`) and icons (`btnBack`, `btnFilters`, `btnAudio`, `btnSubtitles`, `btnPip`, transport buttons) to crisp `#FFFFFF` with subtle dark drop shadow in both Dark and Light modes, and matched `btnFilters` to the frosted glass circle style.
+
 ## v1.20.68
 - **Concept 8 Liquid-Glass Player HUD**: Redesigned `playerTopBar` and `playerBottomBar` as floating stadium-rounded liquid-glass ribbons (`20dp` horizontal / `14dp` vertical margins, `999f` corner radius, specular rim), with frosted circular transport buttons, glowing crimson `Play/Pause` and `HW+` pills, and a frosted `Options` pill.
 

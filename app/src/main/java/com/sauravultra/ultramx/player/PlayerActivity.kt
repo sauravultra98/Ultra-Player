@@ -1206,36 +1206,24 @@ class PlayerActivity : AppCompatActivity() {
 
         listOf(
             b.btnBack, b.btnAudio, b.btnPip,
-            b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo
+            b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters
         ).forEach {
-            ThemeEngine.applyPillSurface(it, iconPillFill, stroke, 999f, palette.primary)
-            it.setColorFilter(palette.textPrimary)
+            ThemeEngine.applyPillSurface(it, iconPillFill, iconGlassStroke, 999f, palette.primary)
+            it.setColorFilter(Color.WHITE)
             it.scaleX = 1.0f
             it.scaleY = 1.0f
             it.elevation = 3f * d
         }
-        val filtersActive = !currentFilter.isDefault()
-        ThemeEngine.applyPillSurface(
-            b.btnFilters,
-            if (filtersActive) palette.primary else iconPillFill,
-            if (filtersActive) palette.primary else stroke,
-            999f,
-            palette.primary
-        )
-        b.btnFilters.setColorFilter(if (filtersActive) Color.WHITE else palette.textPrimary)
-        b.btnFilters.scaleX = 1.0f
-        b.btnFilters.scaleY = 1.0f
-        b.btnFilters.elevation = 3f * d
 
         val subsActive = subtitlesEnabledByUser
         ThemeEngine.applyPillSurface(
             b.btnSubtitles,
             if (subsActive) palette.primary else iconPillFill,
-            if (subsActive) palette.primary else stroke,
+            if (subsActive) palette.primary else iconGlassStroke,
             999f,
             palette.primary
         )
-        b.btnSubtitles.setColorFilter(if (subsActive) Color.WHITE else palette.textPrimary)
+        b.btnSubtitles.setColorFilter(Color.WHITE)
         b.btnSubtitles.scaleX = 1.0f
         b.btnSubtitles.scaleY = 1.0f
         b.btnSubtitles.elevation = 3f * d
@@ -1300,12 +1288,13 @@ class PlayerActivity : AppCompatActivity() {
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
         b.btnSaveDefaultFilter.setTextColor(Color.WHITE)
 
-        b.tvVideoTitle.setTextColor(palette.textPrimary)
-        b.tvCurrentTime.setTextColor(palette.textPrimary)
-        b.tvTotalTime.setTextColor(palette.textSecondary)
-        b.tvSelectorTitle.setTextColor(palette.textPrimary)
-        b.tvToolsTitle.setTextColor(palette.textPrimary)
-        b.tvFilterTitle.setTextColor(palette.textPrimary)
+        listOf(
+            b.tvVideoTitle, b.tvCurrentTime, b.tvTotalTime,
+            b.tvSelectorTitle, b.tvToolsTitle, b.tvFilterTitle
+        ).forEach { tv ->
+            tv.setTextColor(Color.WHITE)
+            tv.setShadowLayer(6f, 0f, 1f, Color.argb(140, 0, 0, 0))
+        }
         b.filterPageIndicator.setTextColor(palette.textSecondary)
         b.btnCloseSelector.setColorFilter(palette.textPrimary)
         b.btnCloseTools.setColorFilter(palette.textPrimary)
