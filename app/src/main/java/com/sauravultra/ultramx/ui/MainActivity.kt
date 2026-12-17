@@ -1559,8 +1559,8 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         if (prefs.cinematicUiEnabled) {
             val cherry = Color.parseColor("#E11D48")
-            val inactiveFill = if (palette.isDark) Color.parseColor("#141416") else Color.parseColor("#F4F4F5")
-            val inactiveStroke = if (palette.isDark) Color.parseColor("#27272A") else Color.parseColor("#E4E4E7")
+            val inactiveFill = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 42) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
+            val inactiveStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
             QuickFilter.entries.forEach { filter ->
                 val selected = activeFilter == filter
                 val chip = TextView(this).apply {

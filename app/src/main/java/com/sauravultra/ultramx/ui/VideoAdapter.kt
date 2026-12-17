@@ -87,17 +87,39 @@ class FolderAdapter(
                 R.drawable.ic_folder
             }
 
-            ThemeEngine.applyFolderCardAppearance(
-                cardRoot,
-                palette,
-                prefs.folderShape,
-                prefs.folderSurfaceStyle,
-                prefs.folderBorderEnabled,
-                customTint = if (isColorful) folderAccent else null
-            )
+            if (prefs.acrylicFolderCardsEnabled) {
+                val d = cardRoot.resources.displayMetrics.density
+                val acrylicColors = if (palette.isDark) {
+                    intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
+                } else {
+                    intArrayOf(Color.parseColor("#EBFFFFFF"), Color.parseColor("#CCFFFFFF"))
+                }
+                val acrylicStroke = if (palette.isDark) {
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 66)
+                } else {
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 26)
+                }
+                cardRoot.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    acrylicColors
+                ).apply {
+                    cornerRadius = 22f * d
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                }
+                cardRoot.elevation = 10f * d
+            } else {
+                ThemeEngine.applyFolderCardAppearance(
+                    cardRoot,
+                    palette,
+                    prefs.folderShape,
+                    prefs.folderSurfaceStyle,
+                    prefs.folderBorderEnabled,
+                    customTint = if (isColorful) folderAccent else null
+                )
+            }
             ThemeEngine.attachSpringTouch(cardRoot, palette.isFluid || isColorful)
             ivFolder.setImageResource(iconRes)
-            ivFolder.setColorFilter(folderAccent)
+            ivFolder.setColorFilter(if (prefs.acrylicFolderCardsEnabled) Color.parseColor("#BE123C") else folderAccent)
             ThemeEngine.applyIconBadgeShape(
                 iconBadge,
                 ivFolder,

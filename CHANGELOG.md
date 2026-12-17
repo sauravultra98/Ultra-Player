@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.73
+- **3D Acrylic Folder Cards**: Implemented `acrylicFolderCardsEnabled` in `FolderVH.bind` with `22dp` frosted acrylic glass, `1.2dp` specular rim, `10dp` elevation, and `#BE123C` folder icon.
+- **Frosted Glass Home Filter Chips**: Updated `buildKmFilterChips()` inactive chips to translucent frosted glass (`#29FFFFFF` dark / `#D2FFFFFF` light) with specular rim borders.
+
 ## v1.20.72
 - **3D Acrylic Folder Cards Toggle**: Added `"3D Acrylic Folder Cards (Carousel)"` toggle under **Themes → Homepage Folder & Icon Style**.
 
