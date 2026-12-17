@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.92
+- **Folder Notch Glow & Glossy Glass Pills**: Added a diffused theme-accent glow halo + shadow (`outlineSpotShadowColor` / `outlineAmbientShadowColor`) to `acrylic_top_notch`, and upgraded `metaPillsRow` pills to translucent frosted glass with a top-half white gloss highlight band.
+
 ## v1.20.91
 - **Translucent Glass FolderCard & Resume-Frame Thumbnails**: Updated `FolderVH.bind` (`VideoAdapter.kt`) with translucent frosted glass tint (`#CC141418` / `#E0FFFFFF`) and diagonal `TL_BR` theme-accent sheen, and updated `MediaScanner.loadThumbnail` (`MediaScanner.kt`) to extract and cache video frames at `lastPositionMs` when available.
 

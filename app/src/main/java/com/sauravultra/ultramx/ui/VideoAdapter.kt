@@ -197,11 +197,17 @@ class FolderAdapter(
                     metaPillsRow.visibility = View.VISIBLE
                     metaPillsRow.removeAllViews()
                     val pillColors = if (palette.isDark) {
-                        intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 51), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 15))
+                        intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                        )
                     } else {
-                        intArrayOf(Color.WHITE, Color.parseColor("#FFEFF1F5"))
+                        intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 220),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#FFEFF1F5"), 175)
+                        )
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#1F2937")
                     listOf("📹 ${folder.videos.size} Videos", "💾 ${MediaScanner.formatSize(folder.totalSizeBytes)}").forEach { label ->
                         metaPillsRow.addView(TextView(vg.context).apply {
@@ -214,12 +220,23 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 (22 * d).toInt()
                             ).apply { marginEnd = (4 * d).toInt() }
-                            background = android.graphics.drawable.GradientDrawable(
+                            val basePill = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 pillColors
                             ).apply {
                                 cornerRadius = 999f * d
                                 setStroke((1f * d).toInt().coerceAtLeast(1), pillStrokeColor)
+                            }
+                            val glossBand = android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                intArrayOf(
+                                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 45 else 185),
+                                    Color.TRANSPARENT
+                                )
+                            ).apply { cornerRadius = 999f * d }
+                            background = android.graphics.drawable.LayerDrawable(arrayOf(basePill, glossBand)).apply {
+                                val pad = (1 * d).toInt().coerceAtLeast(1)
+                                setLayerInset(1, pad, pad, pad, (11 * d).toInt())
                             }
                             elevation = 3f * d
                         })
@@ -229,26 +246,38 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((34 * d).toInt(), (6 * d).toInt()).apply {
+                            layoutParams = android.widget.LinearLayout.LayoutParams((38 * d).toInt(), (8 * d).toInt()).apply {
                                 marginStart = (2 * d).toInt()
                                 bottomMargin = (4 * d).toInt()
                             }
                         }
                         vg.addView(notch, 0)
                     }
+                    val glowHalo = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 90),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 28)
+                        )
+                    ).apply { cornerRadius = 999f * d }
                     val groove = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(if (palette.isDark) Color.parseColor("#FF0A0A0D") else Color.parseColor("#FFE5E7EB"), Color.TRANSPARENT)
+                        intArrayOf(if (palette.isDark) Color.parseColor("#FF0A0A0D") else Color.parseColor("#FFD8DCE3"), Color.TRANSPARENT)
                     ).apply { cornerRadius = 999f * d }
                     val accentNotch = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                         intArrayOf(accentLight, accent)
                     ).apply { cornerRadius = 999f * d }
                     val insetPx = (1 * d).toInt().coerceAtLeast(1)
-                    notch.background = android.graphics.drawable.LayerDrawable(arrayOf(groove, accentNotch)).apply {
-                        setLayerInset(1, insetPx * 2, insetPx, insetPx * 2, insetPx)
+                    notch.background = android.graphics.drawable.LayerDrawable(arrayOf(glowHalo, groove, accentNotch)).apply {
+                        setLayerInset(1, insetPx, insetPx, insetPx, insetPx)
+                        setLayerInset(2, insetPx * 3, insetPx * 2, insetPx * 3, insetPx * 2)
                     }
-                    notch.elevation = 4f * d
+                    notch.elevation = 6f * d
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        notch.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 210)
+                        notch.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 160)
+                    }
                     notch.visibility = View.VISIBLE
                     vg.findViewWithTag<View>("coverflow_pager")?.visibility = View.GONE
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
