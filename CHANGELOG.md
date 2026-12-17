@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.11
+- **MKV/WebM Seek Snap-Back Fix**: Added `MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES` on `DefaultExtractorsFactory` (`PlayerHolder.kt`) so incomplete or unindexed MKV/WebM files use `ConstantBitrateSeekMap` instead of resetting `pos=0` on broken Cues.
+
 ## v1.21.10
 - **Fixed Seekbar Snap-Back to 0**: Switched `ExoPlayer` `SeekParameters` in `PlayerHolder.kt` from `CLOSEST_SYNC` to `PREVIOUS_SYNC` so seeking in unindexed or partially downloaded videos lands on the nearest preceding keyframe instead of snapping back to `pos=0`.
 
