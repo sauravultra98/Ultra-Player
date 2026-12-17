@@ -414,7 +414,6 @@ class FolderAdapter(
                         }
 
                         val ivHero = makeThumbCard(0, 78, android.view.Gravity.CENTER, 0f, 10f, 1f)
-                        ivHero.setOnClickListener { onFolderClick(folder) }
                         deck.addView(ivHero)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
@@ -506,7 +505,6 @@ class FolderAdapter(
                         playCircleContainer.addView(playBlurDisc)
                         playCircleContainer.addView(playRimRing)
                         playCircleContainer.addView(playIcon)
-                        playCircleContainer.setOnClickListener { onFolderClick(folder) }
                         deck.addView(playCircleContainer)
 
                         val heroTitleTv = TextView(vg.context).apply {
@@ -629,20 +627,51 @@ class FolderAdapter(
                             }
                         }
 
+                        var downY = 0f
+                        var isHorizontalSwipe = false
                         deck.setOnTouchListener { v, event ->
                             when (event.actionMasked) {
                                 android.view.MotionEvent.ACTION_DOWN -> {
                                     downX = event.x
+                                    downY = event.y
+                                    isHorizontalSwipe = false
                                     v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    true
+                                }
+                                android.view.MotionEvent.ACTION_MOVE -> {
+                                    val dx = event.x - downX
+                                    val dy = event.y - downY
+                                    if (!isHorizontalSwipe && kotlin.math.abs(dx) > 10 * d && kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+                                        isHorizontalSwipe = true
+                                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    } else if (!isHorizontalSwipe && kotlin.math.abs(dy) > 16 * d) {
+                                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                                        return@setOnTouchListener false
+                                    }
+                                    if (isHorizontalSwipe && validVideos.size > 1) {
+                                        val drag = dx * 0.45f
+                                        ivHero.translationX = drag
+                                        ivHero.alpha = (1f - (kotlin.math.abs(drag) / (180f * d))).coerceIn(0.65f, 1f)
+                                    }
                                     true
                                 }
                                 android.view.MotionEvent.ACTION_UP -> {
                                     val dx = event.x - downX
-                                    if (kotlin.math.abs(dx) > 36 * d && validVideos.size > 1) {
+                                    val dy = event.y - downY
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                    if (kotlin.math.abs(dx) > 32 * d && validVideos.size > 1) {
                                         updateDeck(if (dx < 0) currentIdx + 1 else currentIdx - 1, if (dx < 0) 1 else -1)
                                     } else {
-                                        itemView.performClick()
+                                        ivHero.animate().translationX(0f).alpha(1f).setDuration(140L).start()
+                                        if (kotlin.math.abs(dx) < 14 * d && kotlin.math.abs(dy) < 14 * d) {
+                                            onFolderClick(folder)
+                                        }
                                     }
+                                    true
+                                }
+                                android.view.MotionEvent.ACTION_CANCEL -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                    ivHero.animate().translationX(0f).alpha(1f).setDuration(140L).start()
                                     true
                                 }
                                 else -> false

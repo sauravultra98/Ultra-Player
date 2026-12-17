@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.6
+- **Smooth Coverflow Carousel Swiping**: Removed child click listeners on `ivHero` and `playCircleContainer` that were intercepting touch events, and added live horizontal drag tracking (`ACTION_MOVE`) + vertical-scroll handoff + smooth snap-back/swipe animation on `coverflow_deck` (`VideoAdapter.kt`).
+
 ## v1.21.5
 - **Restored Light Mode Folder Pill Contrast**: Restored Light mode `metaPillsRow` (`VideoAdapter.kt`) to `#EBFFFFFF -> #D7E4E8F0` with crisp `#2E0F172A` rim border so `Videos` and `Size` pills stand out cleanly against the Light folder card.
 
