@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.94
+- **Top-Edge Depth Lip & High-Contrast Glass Pills**: Added a stepped `topDepthLip` layer to `FolderCard` (`VideoAdapter.kt`) and updated `metaPillsRow` with cool-tinted frosted glass fill (`#FFE4E8F0`) and a crisp `#2E0F172A` rim in Light mode.
+
 ## v1.20.93
 - **Top-Edge Notch & Crisp Glass Pills**: Positioned `acrylic_top_notch` directly on the top-left card border edge (`clipChildren = false`, `translationY = -12dp`), and replaced emoji prefixes in `metaPillsRow` with crisp `▶` / `▣` icons, `4dp` elevation, and glossy white rim borders.
 

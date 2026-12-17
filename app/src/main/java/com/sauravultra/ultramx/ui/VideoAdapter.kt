@@ -103,12 +103,24 @@ class FolderAdapter(
                 } else {
                     Color.parseColor("#24000000")
                 }
-                cardRoot.background = android.graphics.drawable.GradientDrawable(
+                val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                }
+                val topDepthLip = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36) else Color.parseColor("#26000000"),
+                        Color.TRANSPARENT
+                    )
+                ).apply { cornerRadius = 20f * d }
+                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topDepthLip, cardShape)).apply {
+                    val lipInset = (2 * d).toInt().coerceAtLeast(1)
+                    setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt())
+                    setLayerInset(1, 0, lipInset, 0, 0)
                 }
                 cardRoot.elevation = 8f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -198,16 +210,16 @@ class FolderAdapter(
                     metaPillsRow.removeAllViews()
                     val pillColors = if (palette.isDark) {
                         intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 64),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 22)
                         )
                     } else {
                         intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 220),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#FFEFF1F5"), 175)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 235),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#FFE4E8F0"), 215)
                         )
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 110) else Color.parseColor("#2E0F172A")
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#1F2937")
                     listOf(
                         Pair("${folder.videos.size} Videos", true),
