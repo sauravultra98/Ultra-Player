@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.77
+- **Frosted-Glass Top Header Pills**: Styled `topSearchPill` and `headerMenuPill` with translucent frosted glass (`#99121216` dark / `#CCFFFFFF` light) and `1dp` specular rim borders.
+
 ## v1.20.76
 - **Vertical 3D Acrylic Folder Card Layout**: Fixed `FolderVH.bind` so `cardRoot` switches to `VERTICAL` orientation with the header row on top and the 3-card coverflow carousel centered below.
 - **2-Tap Hide / 3-Tap Restore Filter Chips**: Updated `tvAppTitle` click gesture so double-tapping hides `kmFilterChipsRow` and triple-tapping restores it immediately.

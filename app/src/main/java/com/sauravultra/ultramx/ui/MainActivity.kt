@@ -958,8 +958,10 @@ class MainActivity : AppCompatActivity() {
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
         }
-        ThemeEngine.applyPillSurface(b.topSearchPill, pillFill, pillStroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.headerMenuPill, pillFill, pillStroke, 999f, palette.primary)
+        val topGlassFill = if (palette.isDark) Color.parseColor("#99121216") else Color.parseColor("#CCFFFFFF")
+        val topGlassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 20)
+        ThemeEngine.applyPillSurface(b.topSearchPill, topGlassFill, topGlassStroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.headerMenuPill, topGlassFill, topGlassStroke, 999f, palette.primary)
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
