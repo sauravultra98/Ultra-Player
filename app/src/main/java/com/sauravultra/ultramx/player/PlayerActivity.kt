@@ -1206,27 +1206,24 @@ class PlayerActivity : AppCompatActivity() {
 
         listOf(
             b.btnBack, b.btnAudio, b.btnPip,
-            b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters
+            b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters, b.btnSubtitles
         ).forEach {
-            ThemeEngine.applyPillSurface(it, iconPillFill, iconGlassStroke, 999f, palette.primary)
+            it.backgroundTintList = null
+            it.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 16)
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 155))
+            }
             it.setColorFilter(Color.WHITE)
             it.scaleX = 1.0f
             it.scaleY = 1.0f
             it.elevation = 3f * d
         }
-
-        val subsActive = subtitlesEnabledByUser
-        ThemeEngine.applyPillSurface(
-            b.btnSubtitles,
-            if (subsActive) palette.primary else iconPillFill,
-            if (subsActive) palette.primary else iconGlassStroke,
-            999f,
-            palette.primary
-        )
-        b.btnSubtitles.setColorFilter(Color.WHITE)
-        b.btnSubtitles.scaleX = 1.0f
-        b.btnSubtitles.scaleY = 1.0f
-        b.btnSubtitles.elevation = 3f * d
 
         b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
         b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
@@ -1236,19 +1233,20 @@ class PlayerActivity : AppCompatActivity() {
         b.osdCenterSubtitle.setTextColor(palette.textSecondary)
 
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
+        b.btnPlayPause.backgroundTintList = null
         val outerHalo = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setColor(ColorUtils.setAlphaComponent(Color.WHITE, 36))
-            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 166))
+            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 180))
         }
         val innerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.parseColor("#EBF43F5E"), Color.parseColor("#F5E11D48"))
+            intArrayOf(Color.parseColor("#FFFF4D6D"), Color.parseColor("#FFE11D48"), Color.parseColor("#FFBE123C"))
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 102))
+            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 128))
         }
-        val haloInset = (10 * d).toInt()
+        val haloInset = (12 * d).toInt()
         b.btnPlayPause.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
             setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
         }

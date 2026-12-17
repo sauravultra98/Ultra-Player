@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.71
+- **Strict Liquid-Glass Player Buttons**: Cleared `backgroundTintList` on all player HUD buttons (`btnBack`, `btnFilters`, `btnAudio`, `btnSubtitles`, `btnPip`, transport circles, and `btnPlayPause`) and applied pure white-alpha frosted glass circles with `1.2dp` specular rims, plus a `12dp` frosted halo ring around the crimson `Play/Pause` core.
+- **3D Acrylic Folder Cards Preference**: Added `acrylicFolderCardsEnabled` preference in `PreferencesManager`.
+
 ## v1.20.70
 - **Double-Layered Glass Play/Pause Halo**: Updated `btnPlayPause` with an outer frosted glass halo ring and inset cherry-red glass core (`LayerDrawable`).
 - **Popup White Controls**: Locked `filterPageIndicator`, `btnCloseSelector`, and `btnCloseTools` to crisp `#FFFFFF` in both Dark and Light modes.

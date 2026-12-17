@@ -361,6 +361,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("cinematic_scroll_top_bar", false)
         set(value) = prefs.edit().putBoolean("cinematic_scroll_top_bar", value).apply()
 
+    var acrylicFolderCardsEnabled: Boolean
+        get() = prefs.getBoolean("acrylic_folder_cards_enabled", false)
+        set(value) = prefs.edit().putBoolean("acrylic_folder_cards_enabled", value).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
