@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.88
+- **Visible Thumbnail Rim Borders**: Moved the `1.5dp` white specular rim border on `ivHero`, `ivLeft`, and `ivRight` to `foreground` so it draws crisply on top of the video thumbnail bitmaps.
+
 ## v1.20.87
 - **Swipeable 3-Card Coverflow**: Added horizontal swipe gesture on `coverflow_deck` in `FolderVH.bind` to cycle through folder videos and update thumbnails, title, duration, and pagination dots while keeping the 3-card fanned layout intact.
 

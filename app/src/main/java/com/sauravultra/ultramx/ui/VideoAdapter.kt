@@ -260,7 +260,11 @@ class FolderAdapter(
                                 background = android.graphics.drawable.GradientDrawable().apply {
                                     cornerRadius = cRad
                                     setColor(Color.parseColor("#22000000"))
-                                    setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#55FFFFFF") else Color.WHITE)
+                                }
+                                foreground = android.graphics.drawable.GradientDrawable().apply {
+                                    cornerRadius = cRad
+                                    setColor(Color.TRANSPARENT)
+                                    setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#66FFFFFF") else Color.WHITE)
                                 }
                                 clipToOutline = true
                                 outlineProvider = object : android.view.ViewOutlineProvider() {
