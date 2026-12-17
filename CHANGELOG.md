@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.15
+- **ConstantBitrateSeekMap Fallback for Unseekable Containers**: Wrapped `DefaultExtractorsFactory` (`PlayerHolder.kt`) so any extractor emitting `SeekMap.Unseekable` with known `durationUs > 0` and `input.length > 0` (such as MKV/WebM without `Cues`) is upgraded to `ConstantBitrateSeekMap`, and added `ext=` to `trackInfo` logs (`PlayerActivity.kt`).
+
 ## v1.21.14
 - **Exact Seeking & Track Diagnostics**: Switched `SeekParameters` to `SeekParameters.EXACT` (`PlayerHolder.kt`) and added `trackInfo` debug logging (`sampleMimeType`, `containerMimeType`, `duration`, `isCurrentMediaItemSeekable`) on `STATE_READY` (`PlayerActivity.kt`).
 

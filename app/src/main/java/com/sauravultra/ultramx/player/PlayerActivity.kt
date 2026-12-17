@@ -220,9 +220,10 @@ class PlayerActivity : AppCompatActivity() {
                     val vFmt = p.currentTracks.groups
                         .firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
                         ?.getTrackFormat(0)
+                    val ext = videoPath.substringAfterLast('.', videoUriString.substringAfterLast('.', "?")).lowercase()
                     PlaybackLogger.log(
                         this@PlayerActivity,
-                        "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
+                        "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} ext=$ext dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
                     )
                 }
             }
