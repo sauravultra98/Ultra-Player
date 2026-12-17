@@ -1236,12 +1236,21 @@ class PlayerActivity : AppCompatActivity() {
         b.osdCenterSubtitle.setTextColor(palette.textSecondary)
 
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
-        b.btnPlayPause.background = android.graphics.drawable.GradientDrawable(
+        val outerHalo = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(ColorUtils.setAlphaComponent(Color.WHITE, 36))
+            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 166))
+        }
+        val innerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.parseColor("#EB F43F5E".replace(" ", "")), Color.parseColor("#F2E11D48"))
+            intArrayOf(Color.parseColor("#EBF43F5E"), Color.parseColor("#F5E11D48"))
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 140))
+            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 102))
+        }
+        val haloInset = (10 * d).toInt()
+        b.btnPlayPause.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
+            setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
         }
         b.btnPlayPause.setColorFilter(Color.WHITE)
         b.btnPlayPause.elevation = 10f * d
@@ -1295,9 +1304,9 @@ class PlayerActivity : AppCompatActivity() {
             tv.setTextColor(Color.WHITE)
             tv.setShadowLayer(6f, 0f, 1f, Color.argb(140, 0, 0, 0))
         }
-        b.filterPageIndicator.setTextColor(palette.textSecondary)
-        b.btnCloseSelector.setColorFilter(palette.textPrimary)
-        b.btnCloseTools.setColorFilter(palette.textPrimary)
+        b.filterPageIndicator.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 204))
+        b.btnCloseSelector.setColorFilter(Color.WHITE)
+        b.btnCloseTools.setColorFilter(Color.WHITE)
         b.btnCloseFilters.setColorFilter(palette.textPrimary)
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {

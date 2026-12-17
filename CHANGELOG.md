@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.70
+- **Double-Layered Glass Play/Pause Halo**: Updated `btnPlayPause` with an outer frosted glass halo ring and inset cherry-red glass core (`LayerDrawable`).
+- **Popup White Controls**: Locked `filterPageIndicator`, `btnCloseSelector`, and `btnCloseTools` to crisp `#FFFFFF` in both Dark and Light modes.
+
 ## v1.20.69
 - **Concept 8 HUD White Text & Icons Lock**: Locked all player HUD text (`tvVideoTitle`, `tvCurrentTime`, `tvTotalTime`, `tvSelectorTitle`, `tvToolsTitle`, `tvFilterTitle`) and icons (`btnBack`, `btnFilters`, `btnAudio`, `btnSubtitles`, `btnPip`, transport buttons) to crisp `#FFFFFF` with subtle dark drop shadow in both Dark and Light modes, and matched `btnFilters` to the frosted glass circle style.
 
