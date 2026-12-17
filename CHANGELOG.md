@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.81
+- **Interactive Swipeable 3D Coverflow Carousel**: Upgraded `FolderVH.bind` to a `ViewPager2` carousel with `64dp` peek padding, `offscreenPageLimit = 2`, and a dynamic 3D `PageTransformer` (`rotationY = ±22°`, `scale = 0.80..1.0`, `alpha = 0.86..1.0`, and smooth overlay fade).
+
 ## v1.20.80
 - **Folder Card Padding & Pill Alignment**: Added `10dp` horizontal padding on `coverflow_deck`, shrunk flanking cards to `88dp×72dp`, aligned all 3 header pills to `22dp` height, centered the `28dp×4dp` crimson notch above the `36dp` folder icon, and applied the pill header consistently even when no previewable thumbnails exist.
 
