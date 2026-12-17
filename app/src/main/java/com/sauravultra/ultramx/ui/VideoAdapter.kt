@@ -90,24 +90,137 @@ class FolderAdapter(
             if (prefs.acrylicFolderCardsEnabled) {
                 val d = cardRoot.resources.displayMetrics.density
                 val acrylicColors = if (palette.isDark) {
-                    intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
+                    intArrayOf(Color.parseColor("#FF141418"), Color.parseColor("#FF141418"))
                 } else {
-                    intArrayOf(Color.parseColor("#EBFFFFFF"), Color.parseColor("#CCFFFFFF"))
+                    intArrayOf(Color.parseColor("#F5FFFFFF"), Color.parseColor("#F5FFFFFF"))
                 }
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 66)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36)
                 } else {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 26)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 16)
                 }
                 cardRoot.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     acrylicColors
                 ).apply {
-                    cornerRadius = 22f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    cornerRadius = 24f * d
+                    setStroke((1f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                cardRoot.elevation = 10f * d
+                cardRoot.elevation = 4f * d
+
+                val vg = cardRoot as? ViewGroup
+                if (vg != null && folder.videos.isNotEmpty()) {
+                    var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
+                    if (deck == null) {
+                        deck = android.widget.FrameLayout(vg.context).apply {
+                            tag = "coverflow_deck"
+                            layoutParams = LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                (126 * d).toInt()
+                            ).apply {
+                                topMargin = (10 * d).toInt()
+                            }
+                            clipChildren = false
+                            clipToPadding = false
+                        }
+                        vg.addView(deck)
+                    }
+                    deck.visibility = View.VISIBLE
+                    deck.removeAllViews()
+
+                    fun makeThumbCard(wDp: Int, hDp: Int, gravity: Int, rotY: Float, elevDp: Float, alphaVal: Float): ImageView {
+                        return ImageView(vg.context).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                if (wDp > 0) (wDp * d).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
+                                (hDp * d).toInt(),
+                                gravity
+                            ).apply {
+                                if (wDp == 0) {
+                                    marginStart = (42 * d).toInt()
+                                    marginEnd = (42 * d).toInt()
+                                }
+                            }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 14f * d
+                                setColor(Color.parseColor("#22000000"))
+                                setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
+                            }
+                            clipToOutline = true
+                            outlineProvider = object : android.view.ViewOutlineProvider() {
+                                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                                    outline.setRoundRect(0, 0, v.width, v.height, 14f * d)
+                                }
+                            }
+                            rotationY = rotY
+                            alpha = alphaVal
+                            elevation = elevDp * d
+                        }
+                    }
+
+                    val leftVid = folder.videos.getOrNull(1)
+                    val rightVid = folder.videos.getOrNull(2) ?: leftVid
+                    val heroVid = folder.videos[0]
+
+                    if (leftVid != null) {
+                        val ivLeft = makeThumbCard(110, 88, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 18f, 2f, 0.92f)
+                        deck.addView(ivLeft)
+                        scope.launch(Dispatchers.Main) {
+                            MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                        }
+                    }
+                    if (rightVid != null) {
+                        val ivRight = makeThumbCard(110, 88, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -18f, 2f, 0.92f)
+                        deck.addView(ivRight)
+                        scope.launch(Dispatchers.Main) {
+                            MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
+                        }
+                    }
+
+                    val ivHero = makeThumbCard(0, 112, android.view.Gravity.CENTER, 0f, 8f, 1f)
+                    deck.addView(ivHero)
+                    scope.launch(Dispatchers.Main) {
+                        MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
+                    }
+
+                    val playCircle = ImageView(vg.context).apply {
+                        setImageResource(R.drawable.ic_play)
+                        setColorFilter(Color.WHITE)
+                        setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                        layoutParams = android.widget.FrameLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt(), android.view.Gravity.CENTER)
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                            setColor(Color.parseColor("#42FFFFFF"))
+                            setStroke((1f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                        }
+                        elevation = 10f * d
+                    }
+                    deck.addView(playCircle)
+
+                    val durBadge = TextView(vg.context).apply {
+                        text = MediaScanner.formatDuration(heroVid.durationMs)
+                        textSize = 10f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            android.view.Gravity.BOTTOM or android.view.Gravity.END
+                        ).apply {
+                            marginEnd = (50 * d).toInt()
+                            bottomMargin = (14 * d).toInt()
+                        }
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(Color.parseColor("#B8000000"))
+                        }
+                        elevation = 10f * d
+                    }
+                    deck.addView(durBadge)
+                }
             } else {
+                (cardRoot as? ViewGroup)?.findViewWithTag<View>("coverflow_deck")?.visibility = View.GONE
                 ThemeEngine.applyFolderCardAppearance(
                     cardRoot,
                     palette,

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.75
+- **Inline 3-Card Coverflow Folder Cards**: Added an inline 3-card fanned coverflow thumbnail carousel (`110dp×88dp` angled side wings + `112dp` center hero thumbnail with frosted play button and duration badge) inside `FolderVH.bind` when `acrylicFolderCardsEnabled` is enabled.
+- **Hidden Filter Chip Bar**: Hid `kmFilterChipsRow` on Folders and Videos tabs so the first folder card starts directly below the top header.
+
 ## v1.20.74
 - **Pure Single-Tone Glass Filter Chips**: Replaced `ThemeEngine.applyPillSurface` on inactive filter chips in `buildKmFilterChips()` with a clean flat frosted-glass `GradientDrawable` so there is no dual-tone banding.
 

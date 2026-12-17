@@ -1532,7 +1532,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val folder = activeFolder
             b.folderHeaderBar.visibility = View.GONE
-            b.kmFilterChipsRow.visibility = if (filterChipsHiddenByLogo) View.GONE else View.VISIBLE
+            b.kmFilterChipsRow.visibility = View.GONE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {
