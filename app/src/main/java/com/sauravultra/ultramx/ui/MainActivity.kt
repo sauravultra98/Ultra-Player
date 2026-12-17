@@ -2116,6 +2116,18 @@ class MainActivity : AppCompatActivity() {
             refreshAll()
             renderCurrentView()
         }
+        if (prefs.acrylicFolderCardsEnabled) {
+            addChipGroup(
+                cardFolder,
+                "3D Carousel Rows",
+                listOf("4 Rows (Default)" to 4, "3 Rows (+40%)" to 3),
+                prefs.acrylicFolderRows
+            ) {
+                prefs.acrylicFolderRows = it
+                refreshAll()
+                renderCurrentView()
+            }
+        }
         val isColorful = prefs.designStyle == DesignStyle.COLORFUL
         val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
         val colsPrev = prefs.homeGridColumns.coerceIn(1, 3)

@@ -333,13 +333,20 @@ class FolderAdapter(
                     }
                     notch.visibility = View.VISIBLE
                     vg.findViewWithTag<View>("coverflow_pager")?.visibility = View.GONE
+                    val largeCarousel = prefs.acrylicFolderRows == 3
+                    val deckH = if (largeCarousel) 120 else 84
+                    val heroH = if (largeCarousel) 112 else 78
+                    val flankW = if (largeCarousel) 122 else 108
+                    val flankH = if (largeCarousel) 94 else 66
+                    val playSz = if (largeCarousel) 42 else 36
+                    val scrimH = if (largeCarousel) 42 else 34
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
                     if (deck == null) {
                         deck = android.widget.FrameLayout(vg.context).apply {
                             tag = "coverflow_deck"
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (84 * d).toInt()
+                                (deckH * d).toInt()
                             ).apply {
                                 topMargin = (5 * d).toInt()
                             }
@@ -348,6 +355,8 @@ class FolderAdapter(
                             clipToPadding = false
                         }
                         vg.addView(deck)
+                    } else {
+                        deck.layoutParams = deck.layoutParams.apply { height = (deckH * d).toInt() }
                     }
                     if (validVideos.isEmpty()) {
                         deck.visibility = View.GONE
@@ -399,21 +408,21 @@ class FolderAdapter(
                         val heroVid = validVideos[0]
 
                         if (leftVid != null) {
-                            val ivLeft = makeThumbCard(108, 66, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 14f, 4f, 0.94f)
+                            val ivLeft = makeThumbCard(flankW, flankH, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 14f, 4f, 0.94f)
                             deck.addView(ivLeft)
                             CoroutineScope(Dispatchers.Main).launch {
                                 MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
                             }
                         }
                         if (rightVid != null) {
-                            val ivRight = makeThumbCard(108, 66, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -14f, 4f, 0.94f)
+                            val ivRight = makeThumbCard(flankW, flankH, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -14f, 4f, 0.94f)
                             deck.addView(ivRight)
                             CoroutineScope(Dispatchers.Main).launch {
                                 MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
                             }
                         }
 
-                        val ivHero = makeThumbCard(0, 78, android.view.Gravity.CENTER, 0f, 10f, 1f)
+                        val ivHero = makeThumbCard(0, heroH, android.view.Gravity.CENTER, 0f, 10f, 1f)
                         deck.addView(ivHero)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
@@ -422,7 +431,7 @@ class FolderAdapter(
                         val glossOverlay = View(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (78 * d).toInt(),
+                                (heroH * d).toInt(),
                                 android.view.Gravity.CENTER
                             ).apply {
                                 marginStart = (48 * d).toInt()
@@ -439,7 +448,7 @@ class FolderAdapter(
                         val scrimView = View(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (34 * d).toInt(),
+                                (scrimH * d).toInt(),
                                 android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
                             ).apply {
                                 marginStart = (48 * d).toInt()
@@ -462,7 +471,7 @@ class FolderAdapter(
                             }
                         }
                         val playCircleContainer = android.widget.FrameLayout(vg.context).apply {
-                            layoutParams = android.widget.FrameLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt(), android.view.Gravity.CENTER)
+                            layoutParams = android.widget.FrameLayout.LayoutParams((playSz * d).toInt(), (playSz * d).toInt(), android.view.Gravity.CENTER)
                             elevation = 13f * d
                             clipToOutline = true
                             outlineProvider = ovalOutline

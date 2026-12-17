@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21.9
+- **3D Carousel Rows Option (4 Rows Default / 3 Rows +40% Height)**:
+  - Added `acrylicFolderRows` (`PreferencesManager.kt`, default `4`) and a `3D Carousel Rows` selector (`4 Rows (Default)` / `3 Rows (+40%)`) in Themes -> Homepage Folder & Icon Style when `3D Acrylic Folder Cards (Carousel)` is enabled (`MainActivity.kt`).
+  - Scaled `coverflow_deck` (`84dp -> 120dp`), `ivHero` (`78dp -> 112dp`), flanking thumbnails (`108x66dp -> 122x94dp`), `scrimView`, and `playCircleContainer` (`36dp -> 42dp`) by ~40% when `3 Rows` is selected (`VideoAdapter.kt`).
+
 ## v1.21.8
 - **Removed Carousel 3-Dot Indicator**: Removed the 3-dot pagination indicator (`dotsRow`) from `coverflow_deck` (`VideoAdapter.kt`).
 
