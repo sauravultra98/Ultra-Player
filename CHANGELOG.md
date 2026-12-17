@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.4
+- **Smoked Frosted Dark Mode Back Tab**: Softened `topLip` in Dark mode (`VideoAdapter.kt`) to a subtle smoked frosted glass tint (`#241C1C22 -> #10141418`, `1dp` `#2EFFFFFF` rim) so it blends cleanly on AMOLED Dark.
+
 ## v1.21.3
 - **Glass Logo Border, Scroll-Safe Folder Open, Crystal Back Tab, Deeper Bottom Dock Blur & Compact About**:
   - Added `1.2dp` white specular glass border on `ULTRA Player` logo pill (`MainActivity.kt`).

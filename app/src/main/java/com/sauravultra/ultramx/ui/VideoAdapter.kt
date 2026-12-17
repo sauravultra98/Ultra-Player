@@ -112,13 +112,13 @@ class FolderAdapter(
                 }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    if (palette.isDark) intArrayOf(Color.parseColor("#4DFFFFFF"), Color.parseColor("#18FFFFFF"))
+                    if (palette.isDark) intArrayOf(Color.parseColor("#241C1C22"), Color.parseColor("#10141418"))
                     else intArrayOf(Color.parseColor("#B8FFFFFF"), Color.parseColor("#66E8EEF5"))
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
-                        (1.2f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 128) else Color.WHITE
+                        (1f * d).toInt().coerceAtLeast(1),
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.WHITE
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
