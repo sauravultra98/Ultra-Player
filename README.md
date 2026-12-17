@@ -11,13 +11,13 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 
 ## UI Previews
 
-| Dual-Tone Pill Header & Folders | 3-Column Colorful AMOLED | Video List (Ultra Player Badges) | Card-Based Themes Studio |
+| Folders (Light) | Folders (Dark) | Videos (Light) | Videos (Dark) |
 | :---: | :---: | :---: | :---: |
-| ![Dual-Tone Pill Header & Folders](docs/screenshots/home-dualtone-folders.svg) | ![3-Column Colorful AMOLED](docs/screenshots/home-grid-columns.svg) | ![Video List MX Pro](docs/screenshots/video-list-mxpro.svg) | ![Card-Based Themes Studio](docs/screenshots/themes-studio-cards.svg) |
+| ![Folders Light](docs/screenshots/folders-light.jpg) | ![Folders Dark](docs/screenshots/folders-dark.jpg) | ![Videos Light](docs/screenshots/videos-light.jpg) | ![Videos Dark](docs/screenshots/videos-dark.jpg) |
 
-| Circular Glass Avatar & Cropper | Clean Player (Custom Bars) | 3-Slider Saturation Studio | RadioButton Frosted Popups |
+| Themes (Light) | Themes (Dark) | About (Light) | About (Dark) |
 | :---: | :---: | :---: | :---: |
-| ![About & Profile Cropper](docs/screenshots/about-profile-crop.svg) | ![Clean Player Custom Bars](docs/screenshots/player-clean-bars.svg) | ![Saturation & Filter Studio](docs/screenshots/player-filters.svg) | ![RadioButton Frosted Popups](docs/screenshots/player-radio-popups.svg) |
+| ![Themes Light](docs/screenshots/themes-light.jpg) | ![Themes Dark](docs/screenshots/themes-dark.jpg) | ![About Light](docs/screenshots/about-light.jpg) | ![About Dark](docs/screenshots/about-dark.jpg) |
 
 ---
 
