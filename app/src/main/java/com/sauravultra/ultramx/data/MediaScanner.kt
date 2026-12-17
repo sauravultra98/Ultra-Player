@@ -283,7 +283,7 @@ object MediaScanner {
 
     suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? {
         if (video.id <= 0L) return null
-        val lastPositionMs = PreferencesManager(context).getResumePosition(video.id)
+        val lastPositionMs = PreferencesManager(context).getSavedPosition(video.uriString)
         val cacheKey = if (lastPositionMs > 0L) "${video.id}_${lastPositionMs / 1000L}" else "${video.id}_0"
         thumbCache.get(cacheKey)?.let { return it }
         return withContext(thumbDispatcher) {
