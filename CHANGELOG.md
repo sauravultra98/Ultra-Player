@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.8
+- **Removed Carousel 3-Dot Indicator**: Removed the 3-dot pagination indicator (`dotsRow`) from `coverflow_deck` (`VideoAdapter.kt`).
+
 ## v1.21.7
 - **Oval-Clipped Play Blur & Storage-Pool-Matched About Cards**:
   - Added oval `ViewOutlineProvider` + `clipToOutline = true` on `playCircleContainer` and `playBlurDisc` (`VideoAdapter.kt`) to eliminate the square blur artifact behind the hero Play circle.

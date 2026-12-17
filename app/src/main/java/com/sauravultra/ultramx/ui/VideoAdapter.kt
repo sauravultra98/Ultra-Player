@@ -560,33 +560,6 @@ class FolderAdapter(
                         }
                         deck.addView(durBadge)
 
-                        val dotsRow = android.widget.LinearLayout(vg.context).apply {
-                            orientation = android.widget.LinearLayout.HORIZONTAL
-                            gravity = android.view.Gravity.CENTER
-                            layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                                android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
-                            ).apply {
-                                bottomMargin = (6 * d).toInt()
-                            }
-                            elevation = 12f * d
-                            for (i in 0..2) {
-                                val sz = if (i == 0) (4.5f * d).toInt() else (3.5f * d).toInt()
-                                addView(View(vg.context).apply {
-                                    layoutParams = android.widget.LinearLayout.LayoutParams(sz, sz).apply {
-                                        marginStart = (2 * d).toInt()
-                                        marginEnd = (2 * d).toInt()
-                                    }
-                                    background = android.graphics.drawable.GradientDrawable().apply {
-                                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                                        setColor(if (i == 0) Color.parseColor("#E6FFFFFF") else Color.parseColor("#6BFFFFFF"))
-                                    }
-                                })
-                            }
-                        }
-                        deck.addView(dotsRow)
-
                         var currentIdx = 0
                         var downX = 0f
                         fun updateDeck(idx: Int, dir: Int = 0) {
@@ -621,18 +594,6 @@ class FolderAdapter(
                                         }
                                     }
                                 }
-                            }
-                            val activeDot = currentIdx % 3
-                            for (i in 0 until dotsRow.childCount) {
-                                val dot = dotsRow.getChildAt(i)
-                                val sz = if (i == activeDot) (4.5f * d).toInt() else (3.5f * d).toInt()
-                                dot.layoutParams = (dot.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                                    width = sz
-                                    height = sz
-                                }
-                                (dot.background as? android.graphics.drawable.GradientDrawable)?.setColor(
-                                    if (i == activeDot) Color.parseColor("#E6FFFFFF") else Color.parseColor("#6BFFFFFF")
-                                )
                             }
                         }
 
