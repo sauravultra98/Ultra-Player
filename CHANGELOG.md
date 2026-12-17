@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.19
+- **Wider 8MB Cluster Scan Fallback (`MkvClusterSeekMap`)**: Added an `8MB` window fallback when a `2MB` scan misses a large Cluster, plus `clusterCache.floorEntry` fallback before returning `SeekPoint.START`, eliminating intermittent snap-to-zero seeks on large MKV clusters.
+
 ## v1.21.18
 - **Unindexed MKV/WebM Cluster-Aligned Seeking (`MkvClusterSeekMap`)**: Added `MkvClusterSeekMap.kt` to scan real EBML Cluster headers (`0x1F 0x43 0xB6 0x75`) and `0xE7` timestamps on local `.mkv`/`.webm` files missing `Cues`, and wired it into `PlayerHolder.kt` so seeking lands cleanly on Cluster boundaries without snapping back to `pos=0` or throwing `ParserException`.
 

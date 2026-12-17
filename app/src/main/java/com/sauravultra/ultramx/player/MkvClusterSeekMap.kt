@@ -45,8 +45,10 @@ class MkvClusterSeekMap(
         var est = ((clampedUs.toDouble() / durationUsVal.toDouble()) * fileLen).toLong().coerceIn(lo, hi)
         var bestPoint: SeekPoint? = null
 
-        repeat(5) {
-            val found = findClusterNear(est) ?: return@repeat
+        repeat(6) {
+            val found = findClusterNear(est, 2 * 1024 * 1024)
+                ?: findClusterNear(est, 8 * 1024 * 1024)
+                ?: return@repeat
             synchronized(clusterCache) { clusterCache[found.timeUs] = found.position }
             if (bestPoint == null ||
                 kotlin.math.abs(found.timeUs - clampedUs) < kotlin.math.abs(bestPoint!!.timeUs - clampedUs)
@@ -66,11 +68,15 @@ class MkvClusterSeekMap(
             est = lo + (hi - lo) / 2L
         }
 
-        return if (bestPoint != null) {
-            SeekMap.SeekPoints(bestPoint!!)
-        } else {
-            findFirstCluster()?.let { SeekMap.SeekPoints(it) } ?: SeekMap.SeekPoints(SeekPoint.START)
+        if (bestPoint != null) {
+            return SeekMap.SeekPoints(bestPoint!!)
         }
+        synchronized(clusterCache) {
+            clusterCache.floorEntry(clampedUs)?.let {
+                return SeekMap.SeekPoints(SeekPoint(it.key, it.value))
+            }
+        }
+        return findFirstCluster()?.let { SeekMap.SeekPoints(it) } ?: SeekMap.SeekPoints(SeekPoint.START)
     }
 
     private fun findFirstCluster(): SeekPoint? = findClusterNear(0L, maxWindowBytes = 512 * 1024)
