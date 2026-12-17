@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.10
+- **Fixed Seekbar Snap-Back to 0**: Switched `ExoPlayer` `SeekParameters` in `PlayerHolder.kt` from `CLOSEST_SYNC` to `PREVIOUS_SYNC` so seeking in unindexed or partially downloaded videos lands on the nearest preceding keyframe instead of snapping back to `pos=0`.
+
 ## v1.21.9
 - **3D Carousel Rows Option (4 Rows Default / 3 Rows +40% Height)**:
   - Added `acrylicFolderRows` (`PreferencesManager.kt`, default `4`) and a `3D Carousel Rows` selector (`4 Rows (Default)` / `3 Rows (+40%)`) in Themes -> Homepage Folder & Icon Style when `3D Acrylic Folder Cards (Carousel)` is enabled (`MainActivity.kt`).
