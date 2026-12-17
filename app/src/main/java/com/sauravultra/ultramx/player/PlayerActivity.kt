@@ -215,6 +215,17 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             PlaybackLogger.log(this@PlayerActivity, "onPlaybackStateChanged state=$playbackState pos=${exoPlayer?.currentPosition}")
+            if (playbackState == Player.STATE_READY) {
+                exoPlayer?.let { p ->
+                    val vFmt = p.currentTracks.groups
+                        .firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
+                        ?.getTrackFormat(0)
+                    PlaybackLogger.log(
+                        this@PlayerActivity,
+                        "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
+                    )
+                }
+            }
             b.bufferingSpinner.visibility =
                 if (playbackState == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
 

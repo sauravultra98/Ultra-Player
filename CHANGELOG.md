@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.14
+- **Exact Seeking & Track Diagnostics**: Switched `SeekParameters` to `SeekParameters.EXACT` (`PlayerHolder.kt`) and added `trackInfo` debug logging (`sampleMimeType`, `containerMimeType`, `duration`, `isCurrentMediaItemSeekable`) on `STATE_READY` (`PlayerActivity.kt`).
+
 ## v1.21.13
 - **Restored MKV Cues Seeking Across All Videos**: Removed `MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES` from `PlayerHolder.kt` (which caused `MatroskaExtractor` to return `Unseekable` on normal MKV files), while keeping `FileDataSource` (`Uri.fromFile`) and `SeekParameters.PREVIOUS_SYNC`.
 
