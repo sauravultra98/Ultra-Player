@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.93
+- **Top-Edge Notch & Crisp Glass Pills**: Positioned `acrylic_top_notch` directly on the top-left card border edge (`clipChildren = false`, `translationY = -12dp`), and replaced emoji prefixes in `metaPillsRow` with crisp `▶` / `▣` icons, `4dp` elevation, and glossy white rim borders.
+
 ## v1.20.92
 - **Folder Notch Glow & Glossy Glass Pills**: Added a diffused theme-accent glow halo + shadow (`outlineSpotShadowColor` / `outlineAmbientShadowColor`) to `acrylic_top_notch`, and upgraded `metaPillsRow` pills to translucent frosted glass with a top-half white gloss highlight band.
 

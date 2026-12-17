@@ -209,17 +209,21 @@ class FolderAdapter(
                     }
                     val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#1F2937")
-                    listOf("📹 ${folder.videos.size} Videos", "💾 ${MediaScanner.formatSize(folder.totalSizeBytes)}").forEach { label ->
+                    listOf(
+                        Pair("${folder.videos.size} Videos", true),
+                        Pair(MediaScanner.formatSize(folder.totalSizeBytes), false)
+                    ).forEach { (label, isVideoCount) ->
                         metaPillsRow.addView(TextView(vg.context).apply {
-                            text = label
+                            text = if (isVideoCount) "▶ $label" else "▣ $label"
                             textSize = 9.5f
+                            typeface = android.graphics.Typeface.DEFAULT_BOLD
                             setTextColor(pillTextColor)
                             gravity = android.view.Gravity.CENTER
-                            setPadding((7 * d).toInt(), 0, (7 * d).toInt(), 0)
+                            setPadding((8 * d).toInt(), 0, (8 * d).toInt(), 0)
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 (22 * d).toInt()
-                            ).apply { marginEnd = (4 * d).toInt() }
+                            ).apply { marginEnd = (5 * d).toInt() }
                             val basePill = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 pillColors
@@ -230,7 +234,7 @@ class FolderAdapter(
                             val glossBand = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 intArrayOf(
-                                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 45 else 185),
+                                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 48 else 200),
                                     Color.TRANSPARENT
                                 )
                             ).apply { cornerRadius = 999f * d }
@@ -238,18 +242,21 @@ class FolderAdapter(
                                 val pad = (1 * d).toInt().coerceAtLeast(1)
                                 setLayerInset(1, pad, pad, pad, (11 * d).toInt())
                             }
-                            elevation = 3f * d
+                            elevation = 4f * d
                         })
                     }
 
+                    vg.clipChildren = false
+                    vg.clipToPadding = false
                     var notch = vg.findViewWithTag<View>("acrylic_top_notch")
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((38 * d).toInt(), (8 * d).toInt()).apply {
-                                marginStart = (2 * d).toInt()
-                                bottomMargin = (4 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((36 * d).toInt(), (7 * d).toInt()).apply {
+                                marginStart = (14 * d).toInt()
+                                bottomMargin = (-4 * d).toInt()
                             }
+                            translationY = -12f * d
                         }
                         vg.addView(notch, 0)
                     }
