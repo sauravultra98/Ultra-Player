@@ -89,29 +89,31 @@ class FolderAdapter(
 
             if (prefs.acrylicFolderCardsEnabled) {
                 val d = cardRoot.resources.displayMetrics.density
-                val acrylicColors = if (palette.isDark) {
-                    intArrayOf(Color.parseColor("#FF141418"), Color.parseColor("#FF141418"))
-                } else {
-                    intArrayOf(Color.parseColor("#F5FFFFFF"), Color.parseColor("#F5FFFFFF"))
-                }
+                val accent = palette.primary
+                val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
+                val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#E0FFFFFF")
+                val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
+                    baseBg,
+                    accent,
+                    if (palette.isDark) 0.16f else 0.09f
+                )
+                val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56)
                 } else {
-                    Color.parseColor("#1F000000")
+                    Color.parseColor("#24000000")
                 }
                 cardRoot.background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                val accent = palette.primary
-                val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
                 cardRoot.elevation = 8f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    cardRoot.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 64)
-                    cardRoot.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38)
+                    cardRoot.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 72)
+                    cardRoot.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 44)
                 }
 
                 val vg = cardRoot as? android.widget.LinearLayout

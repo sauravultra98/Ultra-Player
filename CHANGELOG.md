@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.91
+- **Translucent Glass FolderCard & Resume-Frame Thumbnails**: Updated `FolderVH.bind` (`VideoAdapter.kt`) with translucent frosted glass tint (`#CC141418` / `#E0FFFFFF`) and diagonal `TL_BR` theme-accent sheen, and updated `MediaScanner.loadThumbnail` (`MediaScanner.kt`) to extract and cache video frames at `lastPositionMs` when available.
+
 ## v1.20.90
 - **Dynamic Theme Accent & Recessed Groove Notch**: Replaced hardcoded `#E11D48` in `FolderVH.bind` with dynamic `palette.primary` + `accentLight` across the top-left recessed groove notch, `iconBadge`, `NEW` pill, and card shadow glow, plus glossy `3dp`-elevated metadata pills.
 

@@ -20,10 +20,10 @@ import java.util.Locale
 
 object MediaScanner {
 
-    private val thumbCache = object : LruCache<Long, Bitmap>(
+    private val thumbCache = object : LruCache<String, Bitmap>(
         ((Runtime.getRuntime().maxMemory() / 1024L) / 14L).toInt().coerceIn(4096, 24576)
     ) {
-        override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount / 1024
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -283,18 +283,20 @@ object MediaScanner {
 
     suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? {
         if (video.id <= 0L) return null
-        thumbCache.get(video.id)?.let { return it }
+        val lastPositionMs = PreferencesManager(context).getResumePosition(video.id)
+        val cacheKey = if (lastPositionMs > 0L) "${video.id}_${lastPositionMs / 1000L}" else "${video.id}_0"
+        thumbCache.get(cacheKey)?.let { return it }
         return withContext(thumbDispatcher) {
-            thumbCache.get(video.id)?.let { return@withContext it }
+            thumbCache.get(cacheKey)?.let { return@withContext it }
             val uri = Uri.parse(video.uriString)
             var bmp: Bitmap? = null
             val mmr = android.media.MediaMetadataRetriever()
             try {
                 mmr.setDataSource(context, uri)
-                val targetUs = if (video.durationMs > 4000L) {
-                    (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
-                } else {
-                    1_000_000L
+                val targetUs = when {
+                    lastPositionMs > 0L -> lastPositionMs * 1000L
+                    video.durationMs > 4000L -> (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
+                    else -> 1_000_000L
                 }
                 bmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     mmr.getScaledFrameAtTime(
@@ -328,7 +330,7 @@ object MediaScanner {
             }
 
             if (bmp != null) {
-                thumbCache.put(video.id, bmp)
+                thumbCache.put(cacheKey, bmp)
             }
             bmp
         }
