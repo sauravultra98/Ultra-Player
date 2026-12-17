@@ -120,56 +120,11 @@ object PlayerHolder {
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
-        val baseExtractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
+        val extractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
             .setConstantBitrateSeekingEnabled(true)
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp4ExtractorFlags(androidx.media3.extractor.mp4.Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
             .setFragmentedMp4ExtractorFlags(androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
-        val extractorsFactory = object : androidx.media3.extractor.ExtractorsFactory {
-            override fun createExtractors(): Array<androidx.media3.extractor.Extractor> =
-                wrapExtractors(baseExtractorsFactory.createExtractors())
-
-            override fun createExtractors(
-                uri: Uri,
-                responseHeaders: Map<String, List<String>>
-            ): Array<androidx.media3.extractor.Extractor> =
-                wrapExtractors(baseExtractorsFactory.createExtractors(uri, responseHeaders))
-
-            private fun wrapExtractors(
-                extractors: Array<androidx.media3.extractor.Extractor>
-            ): Array<androidx.media3.extractor.Extractor> = extractors.map { ext ->
-                object : androidx.media3.extractor.Extractor {
-                    private var inputLen = -1L
-                    override fun sniff(input: androidx.media3.extractor.ExtractorInput) = ext.sniff(input)
-                    override fun init(output: androidx.media3.extractor.ExtractorOutput) {
-                        ext.init(object : androidx.media3.extractor.ExtractorOutput {
-                            override fun track(id: Int, type: Int) = output.track(id, type)
-                            override fun endTracks() = output.endTracks()
-                            override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) {
-                                if (!seekMap.isSeekable && seekMap.durationUs > 0L && inputLen > 0L) {
-                                    val bitrate = ((inputLen * 8_000_000L) / seekMap.durationUs)
-                                        .coerceIn(64_000L, 200_000_000L).toInt()
-                                    output.seekMap(
-                                        androidx.media3.extractor.ConstantBitrateSeekMap(
-                                            inputLen, 0L, bitrate, 1, true
-                                        )
-                                    )
-                                } else {
-                                    output.seekMap(seekMap)
-                                }
-                            }
-                        })
-                    }
-                    override fun read(input: androidx.media3.extractor.ExtractorInput, seekPosition: androidx.media3.extractor.PositionHolder): Int {
-                        if (inputLen <= 0L && input.length > 0L) inputLen = input.length
-                        return ext.read(input, seekPosition)
-                    }
-                    override fun seek(position: Long, timeUs: Long) = ext.seek(position, timeUs)
-                    override fun release() = ext.release()
-                    override fun getUnderlyingImplementation() = ext.underlyingImplementation
-                }
-            }.toTypedArray()
-        }
         val mediaSourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context, extractorsFactory)
 
         val audioAttributes = AudioAttributes.Builder()

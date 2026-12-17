@@ -269,6 +269,7 @@ class PlayerActivity : AppCompatActivity() {
         private var autoSwFallbackUsed = false
 
         override fun onPlayerError(error: PlaybackException) {
+            PlaybackLogger.log(this@PlayerActivity, "onPlayerError code=${error.errorCodeName} msg=${error.message}")
             if (!autoSwFallbackUsed && PlayerHolder.decoderMode != DecoderMode.SW) {
                 autoSwFallbackUsed = true
                 exoPlayer?.removeListener(playerListener)
