@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.2
+- **Themes Icon Size, Videos Tab Chip Overlap Fix & 3-Layer Folder Depth**:
+  - Increased Themes tab medallion symbol icon size (`◐`, `⊞`, `≡`, `▶`) to `24sp` (`MainActivity.kt`), keeping `Aa` at `18sp`.
+  - Fixed initial Videos tab filter-chip overlap by re-running `updateTopScrollLayout()` via `headerContainer.post` after `kmFilterChipsRow` lays out.
+  - Added 3-layer physical folder depth to `FolderCard` (`VideoAdapter.kt`): `10dp`-inset back stepped `topLip`, `22dp`-rounded `TL_BR` frosted `cardShape`, `40x8dp` recessed groove with `30x4dp` glowing `palette.primary` notch, and `48dp` radial accent glow behind the `38dp` circular `iconBadge`.
+
 ## v1.21.1
 - **Readable Frosted Player Popups, GPU Video Blur, 2-Border Folder Stack & Glass Dark Icon Badge**:
   - **Player Popups (`VideoGlSurfaceView.kt`, `PlayerActivity.kt`)**: Added real GPU 9-tap Gaussian blur (`uBackdropBlur` / `setPopupBlur`) in `VideoGlSurfaceView` plus `RenderEffect` on `directSurfaceView` + `aspectFrame` so the actual video frame behind open popups blurs cleanly. Fixed `tvFilterTitle`, `tvToolsTitle`, `tvSelectorTitle`, `filterPageIndicator`, and close buttons to use `palette.textPrimary` / `palette.textSecondary` (with shadow removed) so Light mode titles like `Display Color & Saturation` are sharp and readable.

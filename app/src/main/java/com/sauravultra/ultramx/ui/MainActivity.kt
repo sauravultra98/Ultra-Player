@@ -1577,6 +1577,7 @@ class MainActivity : AppCompatActivity() {
                 b.recyclerView.adapter = videoAdapter
                 videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
             }
+            b.headerContainer.post { updateTopScrollLayout() }
         }
         updateResumeFab()
     }
@@ -1806,7 +1807,7 @@ class MainActivity : AppCompatActivity() {
             }
             val medallion = TextView(this).apply {
                 text = medallionSymbol
-                textSize = 18f
+                textSize = if (medallionSymbol == "Aa") 18f else 24f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER

@@ -104,25 +104,28 @@ class FolderAdapter(
                     Color.parseColor("#240F172A")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
-                    cornerRadius = 20f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    cornerRadius = 22f * d
+                    setStroke((1f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                val topLip = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 18f * d
-                    setColor(if (palette.isDark) Color.parseColor("#3318181D") else Color.parseColor("#99FFFFFF"))
+                val topLip = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (palette.isDark) intArrayOf(Color.parseColor("#4414141A"), Color.parseColor("#22101014"))
+                    else intArrayOf(Color.parseColor("#C8EEF2F7"), Color.parseColor("#88FFFFFF"))
+                ).apply {
+                    cornerRadius = 20f * d
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
                         if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#240F172A")
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
-                    setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (3 * d).toInt())
-                    setLayerInset(1, 0, (3.5f * d).toInt(), 0, 0)
+                    setLayerInset(0, (10 * d).toInt(), 0, (10 * d).toInt(), (4 * d).toInt())
+                    setLayerInset(1, 0, (5 * d).toInt(), 0, 0)
                 }
-                cardRoot.elevation = 7f * d
+                cardRoot.elevation = if (palette.isDark) 9f * d else 6f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     cardRoot.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 64)
                     cardRoot.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38)
@@ -140,8 +143,8 @@ class FolderAdapter(
                         bottomMargin = (8 * d).toInt()
                     }
                     iconBadge.layoutParams = iconBadge.layoutParams.apply {
-                        width = (40 * d).toInt()
-                        height = (40 * d).toInt()
+                        width = (38 * d).toInt()
+                        height = (38 * d).toInt()
                     }
                     ivFolder.layoutParams = ivFolder.layoutParams.apply {
                         width = (20 * d).toInt()
@@ -171,7 +174,16 @@ class FolderAdapter(
                         vg.addView(headerRow)
                     }
 
-                    iconBadge.background = android.graphics.drawable.GradientDrawable(
+                    val badgeGlow = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                        gradientRadius = 24f * d
+                        colors = intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 86 else 64),
+                            Color.TRANSPARENT
+                        )
+                    }
+                    val badgeCore = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         if (palette.isDark) intArrayOf(
                             androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46),
@@ -183,9 +195,13 @@ class FolderAdapter(
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
-                            (1.2f * d).toInt().coerceAtLeast(1),
+                            (1f * d).toInt().coerceAtLeast(1),
                             if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 128) else Color.WHITE
                         )
+                    }
+                    iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeGlow, badgeCore)).apply {
+                        val gPad = (3 * d).toInt().coerceAtLeast(2)
+                        setLayerInset(1, gPad, gPad, gPad, gPad)
                     }
                     iconBadge.elevation = 3f * d
                     ivFolder.setColorFilter(accent)
@@ -282,20 +298,27 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((30 * d).toInt(), (5 * d).toInt()).apply {
-                                marginStart = (17 * d).toInt()
-                                bottomMargin = (-5 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((40 * d).toInt(), (8 * d).toInt()).apply {
+                                marginStart = (12 * d).toInt()
+                                bottomMargin = (-8 * d).toInt()
                             }
-                            translationY = -11f * d
+                            translationY = -12f * d
                         }
                         vg.addView(notch, 0)
                     }
-                    notch.background = android.graphics.drawable.GradientDrawable(
+                    val groove = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(if (palette.isDark) Color.parseColor("#CC0A0A0D") else Color.parseColor("#FFD2D6DF"), Color.TRANSPARENT)
+                    ).apply { cornerRadius = 999f * d }
+                    val accentNotch = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                         intArrayOf(accentLight, accent)
                     ).apply {
                         cornerRadius = 999f * d
-                        setStroke((0.8f * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 140))
+                        setStroke((0.5f * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 140))
+                    }
+                    notch.background = android.graphics.drawable.LayerDrawable(arrayOf(groove, accentNotch)).apply {
+                        setLayerInset(1, (5 * d).toInt(), (2 * d).toInt(), (5 * d).toInt(), (2 * d).toInt())
                     }
                     notch.elevation = 6f * d
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
