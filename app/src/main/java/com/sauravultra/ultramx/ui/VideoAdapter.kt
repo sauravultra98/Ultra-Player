@@ -106,7 +106,11 @@ class FolderAdapter(
                     cornerRadius = 20f * d
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                cardRoot.elevation = 6f * d
+                cardRoot.elevation = 8f * d
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    cardRoot.outlineSpotShadowColor = Color.parseColor("#40E11D48")
+                    cardRoot.outlineAmbientShadowColor = Color.parseColor("#26E11D48")
+                }
 
                 val vg = cardRoot as? android.widget.LinearLayout
                 val validVideos = folder.videos.filter { !it.title.startsWith(".trashed-") }
@@ -264,7 +268,7 @@ class FolderAdapter(
                                 foreground = android.graphics.drawable.GradientDrawable().apply {
                                     cornerRadius = cRad
                                     setColor(Color.TRANSPARENT)
-                                    setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#66FFFFFF") else Color.WHITE)
+                                    setStroke((2f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#80FFFFFF") else Color.WHITE)
                                 }
                                 clipToOutline = true
                                 outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -408,13 +412,18 @@ class FolderAdapter(
 
                         var currentIdx = 0
                         var downX = 0f
-                        fun updateDeck(idx: Int) {
+                        fun updateDeck(idx: Int, dir: Int = 0) {
                             currentIdx = ((idx % validVideos.size) + validVideos.size) % validVideos.size
                             val hero = validVideos[currentIdx]
                             val left = if (validVideos.size > 1) validVideos[(currentIdx - 1 + validVideos.size) % validVideos.size] else null
                             val right = if (validVideos.size > 1) validVideos[(currentIdx + 1) % validVideos.size] else null
                             heroTitleTv.text = hero.title
                             durBadge.text = MediaScanner.formatDuration(hero.durationMs)
+                            if (dir != 0) {
+                                ivHero.translationX = dir * 24f * d
+                                ivHero.alpha = 0.7f
+                                ivHero.animate().translationX(0f).alpha(1f).setDuration(160L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                            }
                             CoroutineScope(Dispatchers.Main).launch {
                                 MediaScanner.loadThumbnail(vg.context, hero)?.let { ivHero.setImageBitmap(it) }
                             }
@@ -460,7 +469,7 @@ class FolderAdapter(
                                 android.view.MotionEvent.ACTION_UP -> {
                                     val dx = event.x - downX
                                     if (kotlin.math.abs(dx) > 36 * d && validVideos.size > 1) {
-                                        updateDeck(if (dx < 0) currentIdx + 1 else currentIdx - 1)
+                                        updateDeck(if (dx < 0) currentIdx + 1 else currentIdx - 1, if (dx < 0) 1 else -1)
                                     } else {
                                         itemView.performClick()
                                     }

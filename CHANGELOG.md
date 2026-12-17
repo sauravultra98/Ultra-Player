@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.89
+- **2dp Glass Rim, Smooth Swipe & Accent Glow**: Increased thumbnail foreground rim border to `2dp`, added `160ms` decelerate slide+fade animation on coverflow swipe, and added subtle crimson ambient/spot shadow glow on folder cards.
+
 ## v1.20.88
 - **Visible Thumbnail Rim Borders**: Moved the `1.5dp` white specular rim border on `ivHero`, `ivLeft`, and `ivRight` to `foreground` so it draws crisply on top of the video thumbnail bitmaps.
 
