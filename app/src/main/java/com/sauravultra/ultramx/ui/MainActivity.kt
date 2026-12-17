@@ -1776,14 +1776,32 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()).apply {
                     marginEnd = (14 * d).toInt()
                 }
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    medallionColors
+                val baseGlass = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(medallionColors[0], 215),
+                        ColorUtils.setAlphaComponent(medallionColors[1], 135)
+                    )
                 ).apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 185))
                 }
-                elevation = 4f * d
+                val topGloss = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, 135),
+                        Color.TRANSPARENT
+                    )
+                ).apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
+                background = android.graphics.drawable.LayerDrawable(arrayOf(baseGlass, topGloss)).apply {
+                    val pad = (2 * d).toInt().coerceAtLeast(1)
+                    setLayerInset(1, pad, pad, pad, (22 * d).toInt())
+                }
+                elevation = 8f * d
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    outlineSpotShadowColor = ColorUtils.setAlphaComponent(medallionColors[0], 170)
+                    outlineAmbientShadowColor = ColorUtils.setAlphaComponent(medallionColors[0], 120)
+                }
             }
 
             // Live preview badge

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.95
+- **2-Step Cascading Top-Edge Depth & Glassmorphic Themes Icons**: Upgraded `FolderCard` (`VideoAdapter.kt`) with a two-step cascading top-edge glass stack (`topLipOuter` + `topLipInner`), and upgraded Themes tab medallion icons (`MainActivity.kt`) to 3D glassmorphic ovals with top specular gloss and colored ambient shadows.
+
 ## v1.20.94
 - **Top-Edge Depth Lip & High-Contrast Glass Pills**: Added a stepped `topDepthLip` layer to `FolderCard` (`VideoAdapter.kt`) and updated `metaPillsRow` with cool-tinted frosted glass fill (`#FFE4E8F0`) and a crisp `#2E0F172A` rim in Light mode.
 

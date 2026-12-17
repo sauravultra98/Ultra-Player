@@ -110,17 +110,27 @@ class FolderAdapter(
                     cornerRadius = 20f * d
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                val topDepthLip = android.graphics.drawable.GradientDrawable(
+                val topLipOuter = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     intArrayOf(
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36) else Color.parseColor("#26000000"),
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#330F172A"),
                         Color.TRANSPARENT
                     )
                 ).apply { cornerRadius = 20f * d }
-                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topDepthLip, cardShape)).apply {
-                    val lipInset = (2 * d).toInt().coerceAtLeast(1)
-                    setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt())
-                    setLayerInset(1, 0, lipInset, 0, 0)
+                val topLipInner = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#CCFFFFFF"),
+                        Color.TRANSPARENT
+                    )
+                ).apply {
+                    cornerRadius = 20f * d
+                    setStroke((1f * d).toInt().coerceAtLeast(1), if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 48) else Color.parseColor("#240F172A"))
+                }
+                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLipOuter, topLipInner, cardShape)).apply {
+                    setLayerInset(0, (20 * d).toInt(), 0, (20 * d).toInt(), (10 * d).toInt())
+                    setLayerInset(1, (10 * d).toInt(), (2.5f * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                    setLayerInset(2, 0, (5 * d).toInt(), 0, 0)
                 }
                 cardRoot.elevation = 8f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
