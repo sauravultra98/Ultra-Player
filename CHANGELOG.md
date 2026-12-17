@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21.7
+- **Oval-Clipped Play Blur & Storage-Pool-Matched About Cards**:
+  - Added oval `ViewOutlineProvider` + `clipToOutline = true` on `playCircleContainer` and `playBlurDisc` (`VideoAdapter.kt`) to eliminate the square blur artifact behind the hero Play circle.
+  - Applied `ThemeEngine.applyCardSurface(..., clickableRipple = false)` to `profileCard`, `aboutAppCard`, and `aboutChangelogCard` (`MainActivity.kt`) so all About tab cards match the Storage Pool card surface.
+
 ## v1.21.6
 - **Smooth Coverflow Carousel Swiping**: Removed child click listeners on `ivHero` and `playCircleContainer` that were intercepting touch events, and added live horizontal drag tracking (`ACTION_MOVE`) + vertical-scroll handoff + smooth snap-back/swipe animation on `coverflow_deck` (`VideoAdapter.kt`).
 

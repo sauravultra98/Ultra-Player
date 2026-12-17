@@ -1004,17 +1004,7 @@ class MainActivity : AppCompatActivity() {
         b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
         listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
-            val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#E0FFFFFF")
-            val topLeftAccentBg = ColorUtils.blendARGB(baseBg, palette.primary, if (palette.isDark) 0.14f else 0.08f)
-            val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else Color.parseColor("#24000000")
-            card.background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(topLeftAccentBg, baseBg, baseBg)
-            ).apply {
-                cornerRadius = 18f * d
-                setStroke((1.2f * d).toInt().coerceAtLeast(1), stroke)
-            }
-            card.elevation = 6f * d
+            ThemeEngine.applyCardSurface(card, palette, clickableRipple = false)
         }
         b.tvAboutBody.visibility = View.GONE
         b.tvAboutChangelogBody.visibility = View.VISIBLE

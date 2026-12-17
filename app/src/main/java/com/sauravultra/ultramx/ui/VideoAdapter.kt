@@ -456,15 +456,24 @@ class FolderAdapter(
                         }
                         deck.addView(scrimView)
 
+                        val ovalOutline = object : android.view.ViewOutlineProvider() {
+                            override fun getOutline(v: View, outline: android.graphics.Outline) {
+                                outline.setOval(0, 0, v.width, v.height)
+                            }
+                        }
                         val playCircleContainer = android.widget.FrameLayout(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt(), android.view.Gravity.CENTER)
                             elevation = 13f * d
+                            clipToOutline = true
+                            outlineProvider = ovalOutline
                         }
                         val playBlurDisc = View(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            clipToOutline = true
+                            outlineProvider = ovalOutline
                             background = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 intArrayOf(Color.parseColor("#78FFFFFF"), Color.parseColor("#30FFFFFF"))
