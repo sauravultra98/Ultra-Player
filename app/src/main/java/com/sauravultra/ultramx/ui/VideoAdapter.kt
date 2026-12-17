@@ -142,7 +142,7 @@ class FolderAdapter(
                         vg.addView(headerRow)
                     }
 
-                    // Right-aligned compact metadata pills (Videos + Size)
+                    // Right-aligned compact metadata pills (Videos + Size) followed by NEW
                     var metaPillsRow = headerRow.findViewWithTag<android.widget.LinearLayout>("acrylic_meta_pills")
                     if (metaPillsRow == null) {
                         metaPillsRow = android.widget.LinearLayout(vg.context).apply {
@@ -154,8 +154,9 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT
                             ).apply { marginEnd = (5 * d).toInt() }
                         }
-                        val newIdx = headerRow.indexOfChild(tvNewBadge).coerceAtLeast(headerRow.childCount)
-                        headerRow.addView(metaPillsRow, newIdx)
+                        headerRow.removeView(tvNewBadge)
+                        headerRow.addView(metaPillsRow)
+                        headerRow.addView(tvNewBadge)
                     }
                     metaPillsRow.visibility = View.VISIBLE
                     metaPillsRow.removeAllViews()
@@ -213,10 +214,11 @@ class FolderAdapter(
                             clipChildren = false
                             vg.clipChildren = false
                             vg.clipToPadding = false
+                            vg.clipToOutline = false
                             val rv = getChildAt(0) as? RecyclerView
                             rv?.clipToPadding = false
                             rv?.clipChildren = false
-                            rv?.setPadding((68 * d).toInt(), 0, (68 * d).toInt(), 0)
+                            rv?.setPadding((56 * d).toInt(), 0, (56 * d).toInt(), 0)
                             setPageTransformer { page, position ->
                                 val absPos = kotlin.math.abs(position).coerceIn(0f, 1f)
                                 page.rotationY = (-position * 20f).coerceIn(-22f, 22f)
@@ -226,7 +228,7 @@ class FolderAdapter(
                                 page.scaleY = scale
                                 page.alpha = 1f - 0.15f * absPos
                                 page.translationZ = (1f - absPos) * 10f * d
-                                page.translationX = -position * (28 * d)
+                                page.translationX = -position * (18 * d)
                                 val overlayAlpha = (1f - absPos * 2.5f).coerceIn(0f, 1f)
                                 page.findViewWithTag<View>("hero_overlay")?.alpha = overlayAlpha
                             }

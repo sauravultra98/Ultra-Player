@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.84
+- **Fix Pill Order & Flanking Peek Cards**: Forced `tvNewBadge` (`NEW`) to always render last on the right after `[Videos] [Size]`, and disabled `clipToOutline` on `cardRoot` with `56dp` peek padding so left and right flanking cards are clearly visible.
+
 ## v1.20.83
 - **Coverflow Flanking Peek Fix**: Updated `ViewPager2` peek padding to `68dp` with `-28dp` `translationX` and `clipChildren = false` so left and right flanking cards peek cleanly behind the center hero card.
 
