@@ -2077,6 +2077,11 @@ class MainActivity : AppCompatActivity() {
 
         // CARD 2: Homepage Folder, Icon Badge Shape & App Icon Pack
         val cardFolder = createCard("Homepage Folder & Icon Style", "Applies to homepage folders & app icons")
+        addToggle(cardFolder, "3D Acrylic Folder Cards (Carousel)", prefs.acrylicFolderCardsEnabled) {
+            prefs.acrylicFolderCardsEnabled = it
+            refreshAll()
+            renderCurrentView()
+        }
         val isColorful = prefs.designStyle == DesignStyle.COLORFUL
         val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
         val colsPrev = prefs.homeGridColumns.coerceIn(1, 3)
