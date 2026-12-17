@@ -2117,16 +2117,22 @@ class MainActivity : AppCompatActivity() {
             renderCurrentView()
         }
         if (prefs.acrylicFolderCardsEnabled) {
-            addChipGroup(
+            addSectionLabel(cardFolder, "3D Carousel Rows")
+            addChipRow(
                 cardFolder,
-                "3D Carousel Rows",
-                listOf("4 Rows (Default)" to 4, "3 Rows (+40%)" to 3),
-                prefs.acrylicFolderRows
-            ) {
-                prefs.acrylicFolderRows = it
-                refreshAll()
-                renderCurrentView()
-            }
+                listOf(
+                    Triple("4 Rows (Default)", prefs.acrylicFolderRows == 4) {
+                        prefs.acrylicFolderRows = 4
+                        refreshAll()
+                        renderCurrentView()
+                    },
+                    Triple("3 Rows (+40%)", prefs.acrylicFolderRows == 3) {
+                        prefs.acrylicFolderRows = 3
+                        refreshAll()
+                        renderCurrentView()
+                    }
+                )
+            )
         }
         val isColorful = prefs.designStyle == DesignStyle.COLORFUL
         val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
