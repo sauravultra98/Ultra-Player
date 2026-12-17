@@ -108,8 +108,25 @@ class FolderAdapter(
                 }
                 cardRoot.elevation = 4f * d
 
-                val vg = cardRoot as? ViewGroup
+                val vg = cardRoot as? android.widget.LinearLayout
                 if (vg != null && folder.videos.isNotEmpty()) {
+                    vg.orientation = android.widget.LinearLayout.VERTICAL
+                    var headerRow = vg.findViewWithTag<android.widget.LinearLayout>("acrylic_header_row")
+                    if (headerRow == null) {
+                        headerRow = android.widget.LinearLayout(vg.context).apply {
+                            tag = "acrylic_header_row"
+                            orientation = android.widget.LinearLayout.HORIZONTAL
+                            gravity = android.view.Gravity.CENTER_VERTICAL
+                            layoutParams = android.widget.LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            )
+                        }
+                        val existing = (0 until vg.childCount).map { vg.getChildAt(it) }
+                        vg.removeAllViews()
+                        existing.forEach { headerRow.addView(it) }
+                        vg.addView(headerRow)
+                    }
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
                     if (deck == null) {
                         deck = android.widget.FrameLayout(vg.context).apply {

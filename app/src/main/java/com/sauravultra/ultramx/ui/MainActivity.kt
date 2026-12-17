@@ -295,38 +295,34 @@ class MainActivity : AppCompatActivity() {
             renderCurrentView()
         }
 
+        var logoTapCount = 0
         var lastLogoTapMs = 0L
-        val logoRestoreHandler = android.os.Handler(android.os.Looper.getMainLooper())
-        val logoRestoreRunnable = Runnable {
-            if (filterChipsHiddenByLogo) {
-                filterChipsHiddenByLogo = false
-                b.tvAppTitle.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                renderCurrentView()
+        val logoTapHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val logoTapRunnable = Runnable {
+            if (currentTab == Tab.FOLDERS || currentTab == Tab.VIDEOS) {
+                if (logoTapCount == 2) {
+                    filterChipsHiddenByLogo = true
+                    b.tvAppTitle.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    b.kmFilterChipsRow.visibility = View.GONE
+                    updateTopScrollLayout()
+                } else if (logoTapCount >= 3) {
+                    filterChipsHiddenByLogo = false
+                    b.tvAppTitle.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    b.kmFilterChipsRow.visibility = View.VISIBLE
+                    updateTopScrollLayout()
+                }
             }
+            logoTapCount = 0
         }
-        b.tvAppTitle.setOnTouchListener { v, event ->
-            when (event.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
-                    v.parent?.requestDisallowInterceptTouchEvent(true)
-                    logoRestoreHandler.postDelayed(logoRestoreRunnable, 4000L)
-                }
-                android.view.MotionEvent.ACTION_UP -> {
-                    logoRestoreHandler.removeCallbacks(logoRestoreRunnable)
-                    val now = System.currentTimeMillis()
-                    if (now - lastLogoTapMs <= 400L && (currentTab == Tab.FOLDERS || currentTab == Tab.VIDEOS)) {
-                        filterChipsHiddenByLogo = true
-                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                        renderCurrentView()
-                        lastLogoTapMs = 0L
-                    } else {
-                        lastLogoTapMs = now
-                    }
-                }
-                android.view.MotionEvent.ACTION_CANCEL -> {
-                    logoRestoreHandler.removeCallbacks(logoRestoreRunnable)
-                }
+        b.tvAppTitle.setOnClickListener {
+            val now = System.currentTimeMillis()
+            if (now - lastLogoTapMs > 500L) {
+                logoTapCount = 0
             }
-            true
+            logoTapCount++
+            lastLogoTapMs = now
+            logoTapHandler.removeCallbacks(logoTapRunnable)
+            logoTapHandler.postDelayed(logoTapRunnable, 320L)
         }
 
         b.etSearch.addTextChangedListener(object : TextWatcher {
@@ -1532,7 +1528,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             val folder = activeFolder
             b.folderHeaderBar.visibility = View.GONE
-            b.kmFilterChipsRow.visibility = View.GONE
+            b.kmFilterChipsRow.visibility = if (filterChipsHiddenByLogo) View.GONE else View.VISIBLE
 
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {

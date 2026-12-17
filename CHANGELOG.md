@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.20.76
+- **Vertical 3D Acrylic Folder Card Layout**: Fixed `FolderVH.bind` so `cardRoot` switches to `VERTICAL` orientation with the header row on top and the 3-card coverflow carousel centered below.
+- **2-Tap Hide / 3-Tap Restore Filter Chips**: Updated `tvAppTitle` click gesture so double-tapping hides `kmFilterChipsRow` and triple-tapping restores it immediately.
+
 ## v1.20.75
 - **Inline 3-Card Coverflow Folder Cards**: Added an inline 3-card fanned coverflow thumbnail carousel (`110dp×88dp` angled side wings + `112dp` center hero thumbnail with frosted play button and duration badge) inside `FolderVH.bind` when `acrylicFolderCardsEnabled` is enabled.
 - **Hidden Filter Chip Bar**: Hid `kmFilterChipsRow` on Folders and Videos tabs so the first folder card starts directly below the top header.
