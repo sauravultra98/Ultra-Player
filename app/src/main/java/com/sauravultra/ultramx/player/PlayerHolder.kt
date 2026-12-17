@@ -120,11 +120,51 @@ object PlayerHolder {
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
-        val extractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
+        val baseExtractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
             .setConstantBitrateSeekingEnabled(true)
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp4ExtractorFlags(androidx.media3.extractor.mp4.Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
             .setFragmentedMp4ExtractorFlags(androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
+        val extractorsFactory = object : androidx.media3.extractor.ExtractorsFactory {
+            override fun createExtractors(): Array<androidx.media3.extractor.Extractor> =
+                baseExtractorsFactory.createExtractors()
+
+            override fun createExtractors(
+                uri: Uri,
+                responseHeaders: Map<String, List<String>>
+            ): Array<androidx.media3.extractor.Extractor> {
+                val base = baseExtractorsFactory.createExtractors(uri, responseHeaders)
+                val localFile = if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+                    java.io.File(uri.path!!).takeIf { f ->
+                        f.exists() && f.canRead() && (f.extension.equals("mkv", true) || f.extension.equals("webm", true))
+                    }
+                } else null
+                if (localFile == null) return base
+                return base.map { ext ->
+                    object : androidx.media3.extractor.Extractor {
+                        override fun sniff(input: androidx.media3.extractor.ExtractorInput) = ext.sniff(input)
+                        override fun init(output: androidx.media3.extractor.ExtractorOutput) {
+                            ext.init(object : androidx.media3.extractor.ExtractorOutput {
+                                override fun track(id: Int, type: Int) = output.track(id, type)
+                                override fun endTracks() = output.endTracks()
+                                override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) {
+                                    if (!seekMap.isSeekable && seekMap.durationUs > 0L) {
+                                        output.seekMap(MkvClusterSeekMap(localFile, seekMap.durationUs))
+                                    } else {
+                                        output.seekMap(seekMap)
+                                    }
+                                }
+                            })
+                        }
+                        override fun read(input: androidx.media3.extractor.ExtractorInput, seekPosition: androidx.media3.extractor.PositionHolder): Int =
+                            ext.read(input, seekPosition)
+                        override fun seek(position: Long, timeUs: Long) = ext.seek(position, timeUs)
+                        override fun release() = ext.release()
+                        override fun getUnderlyingImplementation() = ext.underlyingImplementation
+                    }
+                }.toTypedArray()
+            }
+        }
         val mediaSourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context, extractorsFactory)
 
         val audioAttributes = AudioAttributes.Builder()
@@ -136,7 +176,7 @@ object PlayerHolder {
             .setMediaSourceFactory(mediaSourceFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
-            .setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
+            .setSeekParameters(androidx.media3.exoplayer.SeekParameters.PREVIOUS_SYNC)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()

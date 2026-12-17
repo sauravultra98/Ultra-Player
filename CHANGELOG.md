@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.18
+- **Unindexed MKV/WebM Cluster-Aligned Seeking (`MkvClusterSeekMap`)**: Added `MkvClusterSeekMap.kt` to scan real EBML Cluster headers (`0x1F 0x43 0xB6 0x75`) and `0xE7` timestamps on local `.mkv`/`.webm` files missing `Cues`, and wired it into `PlayerHolder.kt` so seeking lands cleanly on Cluster boundaries without snapping back to `pos=0` or throwing `ParserException`.
+
 ## v1.21.17
 - **Detailed Player Error Cause Logging**: Added `cause=` (`cause.javaClass.simpleName:cause.message`) to `onPlayerError` in `PlayerActivity.kt`.
 
