@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.78
+- **Complete 3D Coverflow Folder Cards**: Added top-left crimson notch (`32dp×4dp`), bottom gradient scrim + subtle hero video title (`10.5sp`), and 3 pagination dots on `FolderVH.bind`, with compact `104dp` deck height so 4 folder cards fit comfortably on screen.
+
 ## v1.20.77
 - **Frosted-Glass Top Header Pills**: Styled `topSearchPill` and `headerMenuPill` with translucent frosted glass (`#99121216` dark / `#CCFFFFFF` light) and `1dp` specular rim borders.
 

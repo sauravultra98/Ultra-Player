@@ -127,15 +127,31 @@ class FolderAdapter(
                         existing.forEach { headerRow.addView(it) }
                         vg.addView(headerRow)
                     }
+                    var notch = vg.findViewWithTag<View>("acrylic_top_notch")
+                    if (notch == null) {
+                        notch = View(vg.context).apply {
+                            tag = "acrylic_top_notch"
+                            layoutParams = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (4 * d).toInt()).apply {
+                                marginStart = (20 * d).toInt()
+                                bottomMargin = (6 * d).toInt()
+                            }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(Color.parseColor("#E11D48"))
+                            }
+                        }
+                        vg.addView(notch, 0)
+                    }
+                    notch.visibility = View.VISIBLE
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
                     if (deck == null) {
                         deck = android.widget.FrameLayout(vg.context).apply {
                             tag = "coverflow_deck"
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (126 * d).toInt()
+                                (104 * d).toInt()
                             ).apply {
-                                topMargin = (10 * d).toInt()
+                                topMargin = (8 * d).toInt()
                             }
                             clipChildren = false
                             clipToPadding = false
@@ -154,8 +170,8 @@ class FolderAdapter(
                                 gravity
                             ).apply {
                                 if (wDp == 0) {
-                                    marginStart = (42 * d).toInt()
-                                    marginEnd = (42 * d).toInt()
+                                    marginStart = (44 * d).toInt()
+                                    marginEnd = (44 * d).toInt()
                                 }
                             }
                             background = android.graphics.drawable.GradientDrawable().apply {
@@ -180,31 +196,51 @@ class FolderAdapter(
                     val heroVid = folder.videos[0]
 
                     if (leftVid != null) {
-                        val ivLeft = makeThumbCard(110, 88, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 18f, 2f, 0.92f)
+                        val ivLeft = makeThumbCard(96, 78, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 2f, 0.90f)
                         deck.addView(ivLeft)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
                         }
                     }
                     if (rightVid != null) {
-                        val ivRight = makeThumbCard(110, 88, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -18f, 2f, 0.92f)
+                        val ivRight = makeThumbCard(96, 78, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 2f, 0.90f)
                         deck.addView(ivRight)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
                         }
                     }
 
-                    val ivHero = makeThumbCard(0, 112, android.view.Gravity.CENTER, 0f, 8f, 1f)
+                    val ivHero = makeThumbCard(0, 96, android.view.Gravity.CENTER, 0f, 8f, 1f)
                     deck.addView(ivHero)
                     CoroutineScope(Dispatchers.Main).launch {
                         MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
                     }
 
+                    val scrimView = View(vg.context).apply {
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            (38 * d).toInt(),
+                            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                        ).apply {
+                            marginStart = (44 * d).toInt()
+                            marginEnd = (44 * d).toInt()
+                            bottomMargin = (4 * d).toInt()
+                        }
+                        background = android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            intArrayOf(Color.TRANSPARENT, Color.parseColor("#85000000"))
+                        ).apply {
+                            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 14f * d, 14f * d, 14f * d, 14f * d)
+                        }
+                        elevation = 9f * d
+                    }
+                    deck.addView(scrimView)
+
                     val playCircle = ImageView(vg.context).apply {
                         setImageResource(R.drawable.ic_play)
                         setColorFilter(Color.WHITE)
-                        setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
-                        layoutParams = android.widget.FrameLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt(), android.view.Gravity.CENTER)
+                        setPadding((9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt())
+                        layoutParams = android.widget.FrameLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt(), android.view.Gravity.CENTER)
                         background = android.graphics.drawable.GradientDrawable().apply {
                             shape = android.graphics.drawable.GradientDrawable.OVAL
                             setColor(Color.parseColor("#42FFFFFF"))
@@ -214,29 +250,77 @@ class FolderAdapter(
                     }
                     deck.addView(playCircle)
 
+                    val heroTitleTv = TextView(vg.context).apply {
+                        text = heroVid.title
+                        textSize = 10.5f
+                        setTextColor(Color.parseColor("#DCFFFFFF"))
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setShadowLayer(3f, 0f, 1f, Color.argb(115, 0, 0, 0))
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            android.view.Gravity.BOTTOM or android.view.Gravity.START
+                        ).apply {
+                            marginStart = (52 * d).toInt()
+                            marginEnd = (96 * d).toInt()
+                            bottomMargin = (12 * d).toInt()
+                        }
+                        elevation = 10f * d
+                    }
+                    deck.addView(heroTitleTv)
+
                     val durBadge = TextView(vg.context).apply {
                         text = MediaScanner.formatDuration(heroVid.durationMs)
-                        textSize = 10f
+                        textSize = 9.5f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(Color.WHITE)
-                        setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
+                        setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
                         layoutParams = android.widget.FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             android.view.Gravity.BOTTOM or android.view.Gravity.END
                         ).apply {
-                            marginEnd = (50 * d).toInt()
-                            bottomMargin = (14 * d).toInt()
+                            marginEnd = (52 * d).toInt()
+                            bottomMargin = (12 * d).toInt()
                         }
                         background = android.graphics.drawable.GradientDrawable().apply {
                             cornerRadius = 999f * d
-                            setColor(Color.parseColor("#B8000000"))
+                            setColor(Color.parseColor("#A6000000"))
                         }
                         elevation = 10f * d
                     }
                     deck.addView(durBadge)
+
+                    val dotsRow = android.widget.LinearLayout(vg.context).apply {
+                        orientation = android.widget.LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                        ).apply {
+                            bottomMargin = (6 * d).toInt()
+                        }
+                        elevation = 10f * d
+                        for (i in 0..2) {
+                            val sz = if (i == 0) (4.5f * d).toInt() else (3.5f * d).toInt()
+                            addView(View(vg.context).apply {
+                                layoutParams = android.widget.LinearLayout.LayoutParams(sz, sz).apply {
+                                    marginStart = (2 * d).toInt()
+                                    marginEnd = (2 * d).toInt()
+                                }
+                                background = android.graphics.drawable.GradientDrawable().apply {
+                                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                                    setColor(if (i == 0) Color.parseColor("#E6FFFFFF") else Color.parseColor("#6BFFFFFF"))
+                                }
+                            })
+                        }
+                    }
+                    deck.addView(dotsRow)
                 }
             } else {
+                (cardRoot as? ViewGroup)?.findViewWithTag<View>("acrylic_top_notch")?.visibility = View.GONE
                 (cardRoot as? ViewGroup)?.findViewWithTag<View>("coverflow_deck")?.visibility = View.GONE
                 ThemeEngine.applyFolderCardAppearance(
                     cardRoot,
