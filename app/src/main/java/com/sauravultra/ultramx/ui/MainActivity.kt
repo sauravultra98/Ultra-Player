@@ -930,14 +930,14 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     intArrayOf(Color.parseColor("#4000C6FF"), Color.parseColor("#408A2BE2"), Color.parseColor("#40FF2A85"))
                 }
-                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 140) else ColorUtils.setAlphaComponent(Color.BLACK, 38)
+                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 165) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
                 b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
                 b.tvAppTitle.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                     logoColors
                 ).apply {
                     cornerRadius = 999f * density
-                    setStroke((1.5f * density).toInt().coerceAtLeast(1), logoStroke)
+                    setStroke((1.2f * density).toInt().coerceAtLeast(1), logoStroke)
                 }
                 b.tvAppTitle.elevation = 10f * density
             }
@@ -1017,7 +1017,7 @@ class MainActivity : AppCompatActivity() {
             card.elevation = 6f * d
         }
         b.tvAboutBody.visibility = View.GONE
-        b.tvAboutChangelogBody.visibility = View.GONE
+        b.tvAboutChangelogBody.visibility = View.VISIBLE
         b.aboutAppCard.setOnClickListener {
             b.tvAboutBody.visibility = if (b.tvAboutBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -1029,13 +1029,17 @@ class MainActivity : AppCompatActivity() {
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
         b.btnCheckOtaFromAbout.text = "Check OTA"
+        val btnPadV = (7 * d).toInt()
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
             btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             btn.cornerRadius = (999 * d).toInt()
             btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
             btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
             btn.elevation = 6f * d
-            btn.textSize = 14f
+            btn.textSize = 11.5f
+            btn.minHeight = 0
+            btn.minimumHeight = 0
+            btn.setPadding(btn.paddingLeft, btnPadV, btn.paddingRight, btnPadV)
             btn.setTypeface(null, android.graphics.Typeface.BOLD)
             btn.gravity = android.view.Gravity.CENTER
             btn.setTextColor(android.content.res.ColorStateList.valueOf(Color.WHITE))
@@ -1056,18 +1060,14 @@ class MainActivity : AppCompatActivity() {
         b.tvAboutChangelogTitle.setTextColor(palette.textPrimary)
         b.tvAboutChangelogBody.setTextColor(palette.textSecondary)
         b.tvAboutChangelogBody.text = """
-            v1.17.0
-            • Retain selected video zoom/aspect mode across playback
-            • Player back arrow, top-bar Color toggle next to SW/HW, and screen-move lock toggle
-            • Subtitle vertical up/down position controls & MX Player Pro swipe-seek progress bar
-            • Fixed minimize/resume video freeze & brightness gesture reliability
-            • Copy/Move progress bar UI, white OTA Download text, enlarged header/bottom bar, profile icon in About tab, and 3-version changelog
+            v1.21.3
+            • Glass border on ULTRA Player logo, center-tile folder open (scroll-safe), crystal glass back tab, 5% wider card spacing, deeper liquid bottom dock blur, expanded What's New & 20% compact About buttons
 
-            v1.16.0
-            • Move & Copy videos between existing folders or create a new folder in Movies/
+            v1.21.2
+            • Larger Themes medallion icons, Videos tab chip overlap fix & 3-layer physical folder depth with radial badge glow
 
-            v1.15.0
-            • True OS-level Display Size / Element DPI scaling (50%–130%) alongside Font Size Scale
+            v1.21.1
+            • Real GPU video blur behind player popups, readable Light mode popup titles & 2-border folder card stack
         """.trimIndent()
 
         ThemeEngine.applyCardSurface(b.emptyStateCard, palette, clickableRipple = false)

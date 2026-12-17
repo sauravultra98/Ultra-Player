@@ -112,13 +112,13 @@ class FolderAdapter(
                 }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    if (palette.isDark) intArrayOf(Color.parseColor("#4414141A"), Color.parseColor("#22101014"))
-                    else intArrayOf(Color.parseColor("#C8EEF2F7"), Color.parseColor("#88FFFFFF"))
+                    if (palette.isDark) intArrayOf(Color.parseColor("#4DFFFFFF"), Color.parseColor("#18FFFFFF"))
+                    else intArrayOf(Color.parseColor("#B8FFFFFF"), Color.parseColor("#66E8EEF5"))
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
-                        (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#240F172A")
+                        (1.2f * d).toInt().coerceAtLeast(1),
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 128) else Color.WHITE
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
@@ -138,9 +138,9 @@ class FolderAdapter(
                     vg.orientation = android.widget.LinearLayout.VERTICAL
                     vg.setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
                     (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-                        marginStart = (12 * d).toInt()
-                        marginEnd = (12 * d).toInt()
-                        bottomMargin = (8 * d).toInt()
+                        marginStart = (14 * d).toInt()
+                        marginEnd = (14 * d).toInt()
+                        bottomMargin = (10 * d).toInt()
                     }
                     iconBadge.layoutParams = iconBadge.layoutParams.apply {
                         width = (38 * d).toInt()
@@ -177,33 +177,37 @@ class FolderAdapter(
                     val badgeGlow = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
-                        gradientRadius = 24f * d
+                        gradientRadius = 28f * d
                         colors = intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 86 else 64),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 105 else 78),
                             Color.TRANSPARENT
                         )
                     }
                     val badgeCore = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         if (palette.isDark) intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 14)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 16)
                         ) else intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 34),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38),
                             androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 22)
                         )
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
-                            (1f * d).toInt().coerceAtLeast(1),
-                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 128) else Color.WHITE
+                            (1.2f * d).toInt().coerceAtLeast(1),
+                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 150) else Color.WHITE
                         )
                     }
                     iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeGlow, badgeCore)).apply {
                         val gPad = (3 * d).toInt().coerceAtLeast(2)
                         setLayerInset(1, gPad, gPad, gPad, gPad)
                     }
-                    iconBadge.elevation = 3f * d
+                    iconBadge.elevation = 6f * d
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        iconBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 150)
+                        iconBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 110)
+                    }
                     ivFolder.setColorFilter(accent)
                     tvNewBadge.background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
@@ -294,6 +298,8 @@ class FolderAdapter(
 
                     vg.clipChildren = false
                     vg.clipToPadding = false
+                    cardRoot.setOnClickListener(null)
+                    cardRoot.isClickable = false
                     var notch = vg.findViewWithTag<View>("acrylic_top_notch")
                     if (notch == null) {
                         notch = View(vg.context).apply {
@@ -408,6 +414,7 @@ class FolderAdapter(
                         }
 
                         val ivHero = makeThumbCard(0, 78, android.view.Gravity.CENTER, 0f, 10f, 1f)
+                        ivHero.setOnClickListener { onFolderClick(folder) }
                         deck.addView(ivHero)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
@@ -499,6 +506,7 @@ class FolderAdapter(
                         playCircleContainer.addView(playBlurDisc)
                         playCircleContainer.addView(playRimRing)
                         playCircleContainer.addView(playIcon)
+                        playCircleContainer.setOnClickListener { onFolderClick(folder) }
                         deck.addView(playCircleContainer)
 
                         val heroTitleTv = TextView(vg.context).apply {

@@ -647,7 +647,7 @@ object ThemeEngine {
         val lp = bar.layoutParams as? ViewGroup.MarginLayoutParams
         val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
         val alpha = if (blurEnabled) {
-            (234 - (blurIntensity.coerceIn(0, 100) * 0.92f)).toInt().coerceIn(130, 236)
+            (226 - (blurIntensity.coerceIn(0, 100) * 1.05f)).toInt().coerceIn(115, 226)
         } else {
             255
         }

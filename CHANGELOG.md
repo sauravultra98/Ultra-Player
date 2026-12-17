@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.21.3
+- **Glass Logo Border, Scroll-Safe Folder Open, Crystal Back Tab, Deeper Bottom Dock Blur & Compact About**:
+  - Added `1.2dp` white specular glass border on `ULTRA Player` logo pill (`MainActivity.kt`).
+  - Restricted folder opening to center video tile (`ivHero` / `playCircleContainer`) in `VideoAdapter.kt` so scrolling never accidentally opens folders.
+  - Upgraded `iconBadge` depth & accent shadow blur (`6dp` elevation, `28dp` radial glow), crystal glass `topLip` (`1.2dp` white rim), and 5% wider horizontal spacing (`14dp` margins).
+  - Deepened liquid blur translucency (`115..226`) on floating bottom dock (`ThemeEngine.kt`).
+  - Expanded What's New (`tvAboutChangelogBody`) with latest changelogs and reduced About button size by 20% (`MainActivity.kt`).
+
 ## v1.21.2
 - **Themes Icon Size, Videos Tab Chip Overlap Fix & 3-Layer Folder Depth**:
   - Increased Themes tab medallion symbol icon size (`◐`, `⊞`, `≡`, `▶`) to `24sp` (`MainActivity.kt`), keeping `Aa` at `18sp`.
