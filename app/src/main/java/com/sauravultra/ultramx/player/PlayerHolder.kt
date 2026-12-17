@@ -227,8 +227,15 @@ object PlayerHolder {
             subs.add(buildSubtitleConfig(subUri, subUri.lastPathSegment ?: "External"))
         }
 
+        val playUri = if (videoPath.isNotBlank()) {
+            val f = java.io.File(videoPath)
+            if (f.exists() && f.canRead()) Uri.fromFile(f) else uri
+        } else {
+            uri
+        }
+
         return MediaItem.Builder()
-            .setUri(uri)
+            .setUri(playUri)
             .setSubtitleConfigurations(subs)
             .build()
     }

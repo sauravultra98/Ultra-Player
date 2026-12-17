@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.12
+- **FileDataSource Random-Access Seeking Fix**: Updated `PlayerHolder.buildMediaItem` (`PlayerHolder.kt`) to use `Uri.fromFile(File(videoPath))` whenever the local file is readable instead of `content://` `ContentDataSource`, ensuring exact file length and random-access seeking for progress bar drags and 10s jumps.
+
 ## v1.21.11
 - **MKV/WebM Seek Snap-Back Fix**: Added `MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES` on `DefaultExtractorsFactory` (`PlayerHolder.kt`) so incomplete or unindexed MKV/WebM files use `ConstantBitrateSeekMap` instead of resetting `pos=0` on broken Cues.
 
