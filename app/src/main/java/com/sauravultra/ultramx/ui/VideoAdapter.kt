@@ -377,6 +377,7 @@ class FolderAdapter(
                         }
                     }
                     deck.addView(dotsRow)
+                    }
                 }
             } else {
                 (cardRoot as? ViewGroup)?.findViewWithTag<View>("acrylic_top_notch")?.visibility = View.GONE
