@@ -114,7 +114,7 @@ class FolderAdapter(
                     if (deck == null) {
                         deck = android.widget.FrameLayout(vg.context).apply {
                             tag = "coverflow_deck"
-                            layoutParams = LinearLayout.LayoutParams(
+                            layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 (126 * d).toInt()
                             ).apply {
@@ -165,21 +165,21 @@ class FolderAdapter(
                     if (leftVid != null) {
                         val ivLeft = makeThumbCard(110, 88, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 18f, 2f, 0.92f)
                         deck.addView(ivLeft)
-                        scope.launch(Dispatchers.Main) {
+                        CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
                         }
                     }
                     if (rightVid != null) {
                         val ivRight = makeThumbCard(110, 88, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -18f, 2f, 0.92f)
                         deck.addView(ivRight)
-                        scope.launch(Dispatchers.Main) {
+                        CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
                         }
                     }
 
                     val ivHero = makeThumbCard(0, 112, android.view.Gravity.CENTER, 0f, 8f, 1f)
                     deck.addView(ivHero)
-                    scope.launch(Dispatchers.Main) {
+                    CoroutineScope(Dispatchers.Main).launch {
                         MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
                     }
 
