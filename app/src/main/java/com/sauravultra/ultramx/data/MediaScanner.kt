@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaScannerConnection
 import android.media.ThumbnailUtils
 import android.net.Uri
@@ -281,6 +282,20 @@ object MediaScanner {
         }
     }
 
+    private fun isNearBlackFrame(bmp: Bitmap): Boolean {
+        if (bmp.width < 4 || bmp.height < 4) return false
+        val pts = arrayOf(
+            bmp.getPixel(bmp.width / 2, bmp.height / 2),
+            bmp.getPixel(bmp.width / 4, bmp.height / 4),
+            bmp.getPixel(bmp.width * 3 / 4, bmp.height / 4),
+            bmp.getPixel(bmp.width / 4, bmp.height * 3 / 4),
+            bmp.getPixel(bmp.width * 3 / 4, bmp.height * 3 / 4)
+        )
+        return pts.all { c ->
+            Color.red(c) < 16 && Color.green(c) < 16 && Color.blue(c) < 16
+        }
+    }
+
     suspend fun loadThumbnail(context: Context, video: VideoItem): Bitmap? {
         if (video.id <= 0L) return null
         val lastPositionMs = PreferencesManager(context).getSavedPosition(video.uriString)
@@ -307,6 +322,17 @@ object MediaScanner {
                     )
                 } else {
                     mmr.getFrameAtTime(targetUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                }
+                if (bmp != null && lastPositionMs == 0L && video.durationMs > 5000L && isNearBlackFrame(bmp)) {
+                    val altUs = (video.durationMs * 350L).coerceIn(5_000_000L, 45_000_000L)
+                    val altBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        mmr.getScaledFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 1280, 720)
+                    } else {
+                        mmr.getFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    }
+                    if (altBmp != null && !isNearBlackFrame(altBmp)) {
+                        bmp = altBmp
+                    }
                 }
             } catch (_: Exception) {
             } finally {

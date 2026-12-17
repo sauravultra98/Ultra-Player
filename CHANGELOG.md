@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.99
+- **Clean Smoked Dark Border, Smooth Cascading Lips & Black-Frame Fix**:
+  - Removed the red outer accent ring on Dark mode `FolderCard` (`VideoAdapter.kt`), restoring a clean neutral smoked glass rim (`#CC141418`, `46` white border alpha), smoothed `topLipOuter` / `topLipInner` curved stroke edges without top black bars, and tucked flanking coverflow thumbnails (`108x66dp`, `14°` tilt) seamlessly behind the `48dp`-inset hero card.
+  - Added `isNearBlackFrame` retry at 35% duration in `MediaScanner.loadThumbnail` (`MediaScanner.kt`) so dark fade-in frames no longer render solid black thumbnails.
+
 ## v1.20.98
 - **Exact Replica Homepage FolderCards (4+ Cards Fit)**:
   - Upgraded `FolderVH.bind` (`VideoAdapter.kt`) with crisp 2-step cascading top-edge glass tabs (`topLipOuter` + `topLipInner` with `1dp` rims), seated top-left jewel notch (`32dp x 5.5dp`), Material vector icons (`ic_video` & `ic_storage_chip`) inside frosted glass metadata pills, `38dp` circular folder medallion, diagonal gloss reflection on `ivHero`, and compact `84dp` coverflow deck (`90x64` flanking cards with `18°` tilt, `56dp` side margin `78dp` hero) so 4 full folder cards + 5th peeking behind the dock fit on screen.

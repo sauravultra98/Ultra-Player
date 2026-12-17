@@ -91,45 +91,45 @@ class FolderAdapter(
                 val d = cardRoot.resources.displayMetrics.density
                 val accent = palette.primary
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
-                val baseBg = if (palette.isDark) Color.parseColor("#FF141215") else Color.parseColor("#E0FFFFFF")
+                val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#EAFFFFFF")
                 val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
                     baseBg,
                     accent,
-                    if (palette.isDark) 0.14f else 0.09f
+                    if (palette.isDark) 0.06f else 0.07f
                 )
                 val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 130)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46)
                 } else {
-                    Color.parseColor("#24000000")
+                    Color.parseColor("#240F172A")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     acrylicColors
                 ).apply {
                     cornerRadius = 20f * d
-                    setStroke((1.3f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
                 val topLipOuter = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 18f * d
-                    setColor(if (palette.isDark) Color.parseColor("#40141215") else Color.parseColor("#88FFFFFF"))
+                    cornerRadius = 20f * d
+                    setColor(Color.TRANSPARENT)
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52) else Color.parseColor("#2A0F172A")
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 42) else Color.parseColor("#200F172A")
                     )
                 }
                 val topLipInner = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 19f * d
-                    setColor(if (palette.isDark) Color.parseColor("#75141215") else Color.parseColor("#C8FFFFFF"))
+                    cornerRadius = 20f * d
+                    setColor(Color.TRANSPARENT)
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 72) else Color.parseColor("#300F172A")
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 60) else Color.parseColor("#2E0F172A")
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLipOuter, topLipInner, cardShape)).apply {
-                    setLayerInset(0, (18 * d).toInt(), 0, (18 * d).toInt(), (10 * d).toInt())
-                    setLayerInset(1, (9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (6 * d).toInt())
-                    setLayerInset(2, 0, (6 * d).toInt(), 0, 0)
+                    setLayerInset(0, (22 * d).toInt(), 0, (22 * d).toInt(), (4 * d).toInt())
+                    setLayerInset(1, (11 * d).toInt(), (2.5f * d).toInt(), (11 * d).toInt(), (2 * d).toInt())
+                    setLayerInset(2, 0, (5 * d).toInt(), 0, 0)
                 }
                 cardRoot.elevation = 7f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -353,8 +353,12 @@ class FolderAdapter(
                                     gravity
                                 ).apply {
                                     if (wDp == 0) {
-                                        marginStart = (56 * d).toInt()
-                                        marginEnd = (56 * d).toInt()
+                                        marginStart = (48 * d).toInt()
+                                        marginEnd = (48 * d).toInt()
+                                    } else if (gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
+                                        marginStart = (6 * d).toInt()
+                                    } else {
+                                        marginEnd = (6 * d).toInt()
                                     }
                                 }
                                 val cRad = if (wDp == 0) 12f * d else 10f * d
@@ -384,14 +388,14 @@ class FolderAdapter(
                         val heroVid = validVideos[0]
 
                         if (leftVid != null) {
-                            val ivLeft = makeThumbCard(90, 64, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 18f, 4f, 0.92f)
+                            val ivLeft = makeThumbCard(108, 66, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 14f, 4f, 0.94f)
                             deck.addView(ivLeft)
                             CoroutineScope(Dispatchers.Main).launch {
                                 MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
                             }
                         }
                         if (rightVid != null) {
-                            val ivRight = makeThumbCard(90, 64, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -18f, 4f, 0.92f)
+                            val ivRight = makeThumbCard(108, 66, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -14f, 4f, 0.94f)
                             deck.addView(ivRight)
                             CoroutineScope(Dispatchers.Main).launch {
                                 MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
@@ -410,8 +414,8 @@ class FolderAdapter(
                                 (78 * d).toInt(),
                                 android.view.Gravity.CENTER
                             ).apply {
-                                marginStart = (56 * d).toInt()
-                                marginEnd = (56 * d).toInt()
+                                marginStart = (48 * d).toInt()
+                                marginEnd = (48 * d).toInt()
                             }
                             background = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
@@ -427,8 +431,8 @@ class FolderAdapter(
                                 (34 * d).toInt(),
                                 android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
                             ).apply {
-                                marginStart = (56 * d).toInt()
-                                marginEnd = (56 * d).toInt()
+                                marginStart = (48 * d).toInt()
+                                marginEnd = (48 * d).toInt()
                                 bottomMargin = (3 * d).toInt()
                             }
                             background = android.graphics.drawable.GradientDrawable(
@@ -468,8 +472,8 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 android.view.Gravity.BOTTOM or android.view.Gravity.START
                             ).apply {
-                                marginStart = (64 * d).toInt()
-                                marginEnd = (102 * d).toInt()
+                                marginStart = (55 * d).toInt()
+                                marginEnd = (96 * d).toInt()
                                 bottomMargin = (9 * d).toInt()
                             }
                             elevation = 12f * d
@@ -487,7 +491,7 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
                                 android.view.Gravity.BOTTOM or android.view.Gravity.END
                             ).apply {
-                                marginEnd = (63 * d).toInt()
+                                marginEnd = (55 * d).toInt()
                                 bottomMargin = (9 * d).toInt()
                             }
                             background = android.graphics.drawable.GradientDrawable().apply {
