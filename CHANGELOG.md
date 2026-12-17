@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.5
+- **Restored Light Mode Folder Pill Contrast**: Restored Light mode `metaPillsRow` (`VideoAdapter.kt`) to `#EBFFFFFF -> #D7E4E8F0` with crisp `#2E0F172A` rim border so `Videos` and `Size` pills stand out cleanly against the Light folder card.
+
 ## v1.21.4
 - **Smoked Frosted Dark Mode Back Tab**: Softened `topLip` in Dark mode (`VideoAdapter.kt`) to a subtle smoked frosted glass tint (`#241C1C22 -> #10141418`, `1dp` `#2EFFFFFF` rim) so it blends cleanly on AMOLED Dark.
 

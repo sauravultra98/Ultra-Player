@@ -244,11 +244,11 @@ class FolderAdapter(
                         )
                     } else {
                         intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 188),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 120)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 235),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#FFE4E8F0"), 215)
                         )
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#2E0F172A")
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
                     val pillIconTint = if (palette.isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
                     val iconSz = (11 * d).toInt()
