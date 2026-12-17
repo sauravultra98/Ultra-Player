@@ -2117,7 +2117,6 @@ class MainActivity : AppCompatActivity() {
             renderCurrentView()
         }
         if (prefs.acrylicFolderCardsEnabled) {
-            addSectionLabel(cardFolder, "3D Carousel Rows")
             addChipRow(
                 cardFolder,
                 listOf(
