@@ -1166,39 +1166,43 @@ class PlayerActivity : AppCompatActivity() {
         val stroke = palette.strokeColor
         val d = resources.displayMetrics.density
 
-        val barTopColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#1E293B"), 222)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#F2F7FF"), 226)
-        }
-        val barBotColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#141B29"), 204)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#E0ECFF"), 210)
-        }
+        val ribbonColors = intArrayOf(
+            ColorUtils.setAlphaComponent(Color.WHITE, 46),
+            ColorUtils.setAlphaComponent(Color.BLACK, 52)
+        )
+        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, 115)
         b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(barTopColor, barBotColor)
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            ribbonColors
         ).apply {
-            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 18f * d, 18f * d, 18f * d, 18f * d)
-            setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+            cornerRadius = 999f * d
+            setStroke((1f * d).toInt().coerceAtLeast(1), ribbonStroke)
+        }
+        (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
+            val mH = (20 * d).toInt()
+            val mV = (14 * d).toInt()
+            setMargins(mH, mV, mH, 0)
+            b.playerTopBar.layoutParams = this
         }
         b.playerBottomBar.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(barTopColor, barBotColor)
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            ribbonColors
         ).apply {
-            cornerRadii = floatArrayOf(20f * d, 20f * d, 20f * d, 20f * d, 0f, 0f, 0f, 0f)
-            setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+            cornerRadius = 999f * d
+            setStroke((1f * d).toInt().coerceAtLeast(1), ribbonStroke)
+        }
+        (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
+            val mH = (20 * d).toInt()
+            val mV = (14 * d).toInt()
+            setMargins(mH, 0, mH, mV)
+            b.playerBottomBar.layoutParams = this
         }
 
-        val iconPillFill = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#243247"), 216)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#E8F1FF"), 224)
-        }
-        ThemeEngine.applyPillSurface(b.btnFloatRotate, iconPillFill, stroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, stroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, stroke, 999f)
+        val iconPillFill = ColorUtils.setAlphaComponent(Color.WHITE, 42)
+        val iconGlassStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
+        ThemeEngine.applyPillSurface(b.btnFloatRotate, iconPillFill, iconGlassStroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, iconGlassStroke, 999f, palette.primary)
+        ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, iconGlassStroke, 999f)
 
         listOf(
             b.btnBack, b.btnAudio, b.btnPip,
@@ -1244,19 +1248,32 @@ class PlayerActivity : AppCompatActivity() {
         b.osdCenterSubtitle.setTextColor(palette.textSecondary)
 
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
-        ThemeEngine.applyPillSurface(b.btnPlayPause, ColorUtils.setAlphaComponent(palette.primary, 240), Color.WHITE, 999f)
+        b.btnPlayPause.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#EB F43F5E".replace(" ", "")), Color.parseColor("#F2E11D48"))
+        ).apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 140))
+        }
         b.btnPlayPause.setColorFilter(Color.WHITE)
-        b.btnPlayPause.elevation = 8f * d
+        b.btnPlayPause.elevation = 10f * d
 
-        ThemeEngine.applyPillSurface(b.btnDecoder, palette.primary, palette.primary, 999f)
+        b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48"))
+        ).apply {
+            cornerRadius = 999f * d
+            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+        }
+        b.btnDecoder.setTextColor(Color.WHITE)
         ThemeEngine.applyPillSurface(
             b.btnPlayerTools,
-            iconPillFill,
-            stroke,
+            ColorUtils.setAlphaComponent(Color.WHITE, 42),
+            ColorUtils.setAlphaComponent(Color.WHITE, 98),
             999f,
             palette.primary
         )
-        b.btnPlayerTools.setTextColor(palette.textPrimary)
+        b.btnPlayerTools.setTextColor(Color.WHITE)
         b.btnPlayerTools.elevation = 3f * d
 
         b.playerToolsSheet.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)

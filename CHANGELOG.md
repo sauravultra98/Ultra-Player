@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.68
+- **Concept 8 Liquid-Glass Player HUD**: Redesigned `playerTopBar` and `playerBottomBar` as floating stadium-rounded liquid-glass ribbons (`20dp` horizontal / `14dp` vertical margins, `999f` corner radius, specular rim), with frosted circular transport buttons, glowing crimson `Play/Pause` and `HW+` pills, and a frosted `Options` pill.
+
 ## v1.20.67
 - **4s Long-Press Restore Fix**: Disallowed parent touch interception on `tvAppTitle` so holding for 4 seconds reliably restores `kmFilterChipsRow`.
 - **Colorful 3D Glassmorphic Logo**: Upgraded `ULTRA Player` logo pill to a multi-stop iridescent glassmorphic gradient (`#00E5FF` → `#8A2BE2` → `#FF007F`) with `1.5dp` rim and `10dp` 3D elevation.
