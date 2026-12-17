@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.85
+- **Reliable 3-Card Fanned Coverflow & Card Margins**: Replaced `ViewPager2` (which clipped offscreen pages) with the 3-card fanned `FrameLayout` (`ivLeft` + `ivRight` at `rotationY = ±22°` + `ivHero` + 3 pagination dots), and added `12dp` horizontal margins and `1.2dp` `#1F000000` outer border on `cardRoot`.
+
 ## v1.20.84
 - **Fix Pill Order & Flanking Peek Cards**: Forced `tvNewBadge` (`NEW`) to always render last on the right after `[Videos] [Size]`, and disabled `clipToOutline` on `cardRoot` with `56dp` peek padding so left and right flanking cards are clearly visible.
 

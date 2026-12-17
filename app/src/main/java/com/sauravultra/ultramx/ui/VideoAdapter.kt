@@ -95,25 +95,29 @@ class FolderAdapter(
                     intArrayOf(Color.parseColor("#F5FFFFFF"), Color.parseColor("#F5FFFFFF"))
                 }
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46)
                 } else {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 16)
+                    Color.parseColor("#1F000000")
                 }
                 cardRoot.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     acrylicColors
                 ).apply {
-                    cornerRadius = 24f * d
-                    setStroke((1f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    cornerRadius = 20f * d
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
-                cardRoot.elevation = 4f * d
+                cardRoot.elevation = 6f * d
 
                 val vg = cardRoot as? android.widget.LinearLayout
                 val validVideos = folder.videos.filter { !it.title.startsWith(".trashed-") }
                 if (vg != null) {
                     vg.orientation = android.widget.LinearLayout.VERTICAL
                     vg.setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
-                    (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin = (8 * d).toInt()
+                    (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                        marginStart = (12 * d).toInt()
+                        marginEnd = (12 * d).toInt()
+                        bottomMargin = (10 * d).toInt()
+                    }
                     iconBadge.layoutParams = iconBadge.layoutParams.apply {
                         width = (36 * d).toInt()
                         height = (36 * d).toInt()
@@ -198,176 +202,187 @@ class FolderAdapter(
                         vg.addView(notch, 0)
                     }
                     notch.visibility = View.VISIBLE
-                    var pager = vg.findViewWithTag<androidx.viewpager2.widget.ViewPager2>("coverflow_pager")
-                    if (pager == null) {
-                        pager = androidx.viewpager2.widget.ViewPager2(vg.context).apply {
-                            tag = "coverflow_pager"
-                            orientation = androidx.viewpager2.widget.ViewPager2.ORIENTATION_HORIZONTAL
-                            offscreenPageLimit = 2
+                    vg.findViewWithTag<View>("coverflow_pager")?.visibility = View.GONE
+                    var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
+                    if (deck == null) {
+                        deck = android.widget.FrameLayout(vg.context).apply {
+                            tag = "coverflow_deck"
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (98 * d).toInt()
+                                (100 * d).toInt()
                             ).apply {
                                 topMargin = (6 * d).toInt()
                             }
-                            clipToPadding = false
+                            setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
                             clipChildren = false
-                            vg.clipChildren = false
-                            vg.clipToPadding = false
-                            vg.clipToOutline = false
-                            val rv = getChildAt(0) as? RecyclerView
-                            rv?.clipToPadding = false
-                            rv?.clipChildren = false
-                            rv?.setPadding((56 * d).toInt(), 0, (56 * d).toInt(), 0)
-                            setPageTransformer { page, position ->
-                                val absPos = kotlin.math.abs(position).coerceIn(0f, 1f)
-                                page.rotationY = (-position * 20f).coerceIn(-22f, 22f)
-                                page.cameraDistance = 12f * d * page.resources.displayMetrics.density
-                                val scale = 1f - 0.18f * absPos
-                                page.scaleX = scale
-                                page.scaleY = scale
-                                page.alpha = 1f - 0.15f * absPos
-                                page.translationZ = (1f - absPos) * 10f * d
-                                page.translationX = -position * (18 * d)
-                                val overlayAlpha = (1f - absPos * 2.5f).coerceIn(0f, 1f)
-                                page.findViewWithTag<View>("hero_overlay")?.alpha = overlayAlpha
-                            }
+                            clipToPadding = false
                         }
-                        vg.addView(pager)
+                        vg.addView(deck)
                     }
                     if (validVideos.isEmpty()) {
-                        pager.visibility = View.GONE
+                        deck.visibility = View.GONE
                     } else {
-                        pager.visibility = View.VISIBLE
-                        val previewVideos = validVideos.take(10)
-                        pager.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-                            override fun getItemCount() = previewVideos.size
-                            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                                val box = android.widget.FrameLayout(parent.context).apply {
-                                    layoutParams = ViewGroup.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.MATCH_PARENT
-                                    )
-                                    background = android.graphics.drawable.GradientDrawable().apply {
-                                        cornerRadius = 14f * d
-                                        setColor(Color.parseColor("#22000000"))
-                                        setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
-                                    }
-                                    clipToOutline = true
-                                    outlineProvider = object : android.view.ViewOutlineProvider() {
-                                        override fun getOutline(v: View, outline: android.graphics.Outline) {
-                                            outline.setRoundRect(0, 0, v.width, v.height, 14f * d)
-                                        }
+                        deck.visibility = View.VISIBLE
+                        deck.removeAllViews()
+
+                        fun makeThumbCard(wDp: Int, hDp: Int, gravity: Int, rotY: Float, elevDp: Float, alphaVal: Float): ImageView {
+                            return ImageView(vg.context).apply {
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                layoutParams = android.widget.FrameLayout.LayoutParams(
+                                    if (wDp > 0) (wDp * d).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
+                                    (hDp * d).toInt(),
+                                    gravity
+                                ).apply {
+                                    if (wDp == 0) {
+                                        marginStart = (46 * d).toInt()
+                                        marginEnd = (46 * d).toInt()
                                     }
                                 }
-                                val iv = ImageView(parent.context).apply {
-                                    tag = "thumb_iv"
-                                    scaleType = ImageView.ScaleType.CENTER_CROP
-                                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.MATCH_PARENT
-                                    )
+                                val cRad = if (wDp == 0) 14f * d else 12f * d
+                                background = android.graphics.drawable.GradientDrawable().apply {
+                                    cornerRadius = cRad
+                                    setColor(Color.parseColor("#22000000"))
+                                    setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#55FFFFFF") else Color.WHITE)
                                 }
-                                box.addView(iv)
+                                clipToOutline = true
+                                outlineProvider = object : android.view.ViewOutlineProvider() {
+                                    override fun getOutline(v: View, outline: android.graphics.Outline) {
+                                        outline.setRoundRect(0, 0, v.width, v.height, cRad)
+                                    }
+                                }
+                                rotationY = rotY
+                                alpha = alphaVal
+                                elevation = elevDp * d
+                            }
+                        }
 
-                                val overlay = android.widget.FrameLayout(parent.context).apply {
-                                    tag = "hero_overlay"
-                                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.MATCH_PARENT
-                                    )
-                                }
-                                val scrim = View(parent.context).apply {
-                                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        (38 * d).toInt(),
-                                        android.view.Gravity.BOTTOM
-                                    )
-                                    background = android.graphics.drawable.GradientDrawable(
-                                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                        intArrayOf(Color.TRANSPARENT, Color.parseColor("#85000000"))
-                                    )
-                                }
-                                overlay.addView(scrim)
+                        val leftVid = validVideos.getOrNull(1)
+                        val rightVid = validVideos.getOrNull(2) ?: leftVid
+                        val heroVid = validVideos[0]
 
-                                val playCircle = ImageView(parent.context).apply {
-                                    setImageResource(R.drawable.ic_play)
-                                    setColorFilter(Color.WHITE)
-                                    setPadding((9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt())
-                                    layoutParams = android.widget.FrameLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt(), android.view.Gravity.CENTER)
+                        if (leftVid != null) {
+                            val ivLeft = makeThumbCard(92, 72, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 4f, 0.90f)
+                            deck.addView(ivLeft)
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                            }
+                        }
+                        if (rightVid != null) {
+                            val ivRight = makeThumbCard(92, 72, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 4f, 0.90f)
+                            deck.addView(ivRight)
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
+                            }
+                        }
+
+                        val ivHero = makeThumbCard(0, 92, android.view.Gravity.CENTER, 0f, 10f, 1f)
+                        deck.addView(ivHero)
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
+                        }
+
+                        val scrimView = View(vg.context).apply {
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                (36 * d).toInt(),
+                                android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                            ).apply {
+                                marginStart = (46 * d).toInt()
+                                marginEnd = (46 * d).toInt()
+                                bottomMargin = (4 * d).toInt()
+                            }
+                            background = android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                intArrayOf(Color.TRANSPARENT, Color.parseColor("#85000000"))
+                            ).apply {
+                                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, 14f * d, 14f * d, 14f * d, 14f * d)
+                            }
+                            elevation = 11f * d
+                        }
+                        deck.addView(scrimView)
+
+                        val playCircle = ImageView(vg.context).apply {
+                            setImageResource(R.drawable.ic_play)
+                            setColorFilter(Color.WHITE)
+                            setPadding((9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt(), (9 * d).toInt())
+                            layoutParams = android.widget.FrameLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt(), android.view.Gravity.CENTER)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                setColor(Color.parseColor("#42FFFFFF"))
+                                setStroke((1f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                            }
+                            elevation = 12f * d
+                        }
+                        deck.addView(playCircle)
+
+                        val heroTitleTv = TextView(vg.context).apply {
+                            text = heroVid.title
+                            textSize = 10.5f
+                            setTextColor(Color.parseColor("#DCFFFFFF"))
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setShadowLayer(3f, 0f, 1f, Color.argb(115, 0, 0, 0))
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                android.view.Gravity.BOTTOM or android.view.Gravity.START
+                            ).apply {
+                                marginStart = (54 * d).toInt()
+                                marginEnd = (96 * d).toInt()
+                                bottomMargin = (12 * d).toInt()
+                            }
+                            elevation = 12f * d
+                        }
+                        deck.addView(heroTitleTv)
+
+                        val durBadge = TextView(vg.context).apply {
+                            text = MediaScanner.formatDuration(heroVid.durationMs)
+                            textSize = 9.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(Color.WHITE)
+                            setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                android.view.Gravity.BOTTOM or android.view.Gravity.END
+                            ).apply {
+                                marginEnd = (54 * d).toInt()
+                                bottomMargin = (12 * d).toInt()
+                            }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(Color.parseColor("#A6000000"))
+                            }
+                            elevation = 12f * d
+                        }
+                        deck.addView(durBadge)
+
+                        val dotsRow = android.widget.LinearLayout(vg.context).apply {
+                            orientation = android.widget.LinearLayout.HORIZONTAL
+                            gravity = android.view.Gravity.CENTER
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                            ).apply {
+                                bottomMargin = (6 * d).toInt()
+                            }
+                            elevation = 12f * d
+                            for (i in 0..2) {
+                                val sz = if (i == 0) (4.5f * d).toInt() else (3.5f * d).toInt()
+                                addView(View(vg.context).apply {
+                                    layoutParams = android.widget.LinearLayout.LayoutParams(sz, sz).apply {
+                                        marginStart = (2 * d).toInt()
+                                        marginEnd = (2 * d).toInt()
+                                    }
                                     background = android.graphics.drawable.GradientDrawable().apply {
                                         shape = android.graphics.drawable.GradientDrawable.OVAL
-                                        setColor(Color.parseColor("#42FFFFFF"))
-                                        setStroke((1f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                                        setColor(if (i == 0) Color.parseColor("#E6FFFFFF") else Color.parseColor("#6BFFFFFF"))
                                     }
-                                }
-                                overlay.addView(playCircle)
-
-                                val titleTv = TextView(parent.context).apply {
-                                    tag = "hero_title"
-                                    textSize = 10.5f
-                                    setTextColor(Color.parseColor("#DCFFFFFF"))
-                                    maxLines = 1
-                                    ellipsize = android.text.TextUtils.TruncateAt.END
-                                    setShadowLayer(3f, 0f, 1f, Color.argb(115, 0, 0, 0))
-                                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                                        android.view.Gravity.BOTTOM or android.view.Gravity.START
-                                    ).apply {
-                                        marginStart = (8 * d).toInt()
-                                        marginEnd = (52 * d).toInt()
-                                        bottomMargin = (8 * d).toInt()
-                                    }
-                                }
-                                overlay.addView(titleTv)
-
-                                val durTv = TextView(parent.context).apply {
-                                    tag = "hero_dur"
-                                    textSize = 9.5f
-                                    setTypeface(null, android.graphics.Typeface.BOLD)
-                                    setTextColor(Color.WHITE)
-                                    setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
-                                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                                        android.view.Gravity.BOTTOM or android.view.Gravity.END
-                                    ).apply {
-                                        marginEnd = (8 * d).toInt()
-                                        bottomMargin = (8 * d).toInt()
-                                    }
-                                    background = android.graphics.drawable.GradientDrawable().apply {
-                                        cornerRadius = 999f * d
-                                        setColor(Color.parseColor("#A6000000"))
-                                    }
-                                }
-                                overlay.addView(durTv)
-                                box.addView(overlay)
-                                return object : RecyclerView.ViewHolder(box) {}
-                            }
-
-                            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, pos: Int) {
-                                val vid = previewVideos[pos]
-                                val box = holder.itemView as android.widget.FrameLayout
-                                val iv = box.findViewWithTag<ImageView>("thumb_iv")
-                                box.findViewWithTag<TextView>("hero_title")?.text = vid.title
-                                box.findViewWithTag<TextView>("hero_dur")?.text = MediaScanner.formatDuration(vid.durationMs)
-                                iv?.setImageDrawable(null)
-                                CoroutineScope(Dispatchers.Main).launch {
-                                    MediaScanner.loadThumbnail(box.context, vid)?.let { iv?.setImageBitmap(it) }
-                                }
-                                box.setOnClickListener {
-                                    if (pager.currentItem == pos) {
-                                        itemView.performClick()
-                                    } else {
-                                        pager.setCurrentItem(pos, true)
-                                    }
-                                }
+                                })
                             }
                         }
-                        if (previewVideos.size > 1) {
-                            pager.setCurrentItem(1, false)
-                        }
+                        deck.addView(dotsRow)
                     }
                 }
             } else {
