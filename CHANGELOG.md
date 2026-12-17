@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.74
+- **Pure Single-Tone Glass Filter Chips**: Replaced `ThemeEngine.applyPillSurface` on inactive filter chips in `buildKmFilterChips()` with a clean flat frosted-glass `GradientDrawable` so there is no dual-tone banding.
+
 ## v1.20.73
 - **3D Acrylic Folder Cards**: Implemented `acrylicFolderCardsEnabled` in `FolderVH.bind` with `22dp` frosted acrylic glass, `1.2dp` specular rim, `10dp` elevation, and `#BE123C` folder icon.
 - **Frosted Glass Home Filter Chips**: Updated `buildKmFilterChips()` inactive chips to translucent frosted glass (`#29FFFFFF` dark / `#D2FFFFFF` light) with specular rim borders.

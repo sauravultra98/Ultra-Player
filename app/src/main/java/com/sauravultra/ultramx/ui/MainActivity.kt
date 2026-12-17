@@ -1573,13 +1573,21 @@ class MainActivity : AppCompatActivity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         (34 * d).toInt()
                     ).apply { marginEnd = (8 * d).toInt() }
-                    ThemeEngine.applyPillSurface(
-                        this,
-                        if (selected) cherry else inactiveFill,
-                        if (selected) ColorUtils.setAlphaComponent(Color.WHITE, 60) else inactiveStroke,
-                        999f,
-                        cherry
-                    )
+                    if (selected) {
+                        ThemeEngine.applyPillSurface(
+                            this,
+                            cherry,
+                            ColorUtils.setAlphaComponent(Color.WHITE, 60),
+                            999f,
+                            cherry
+                        )
+                    } else {
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(inactiveFill)
+                            setStroke((1f * d).toInt().coerceAtLeast(1), inactiveStroke)
+                        }
+                    }
                     setTextColor(if (selected) Color.WHITE else if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
                     setOnClickListener {
                         activeFilter = filter
