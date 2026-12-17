@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.97
+- **AMOLED Dark FolderCard Frame & 44dp Icon Badge**: Updated `FolderVH.bind` (`VideoAdapter.kt`) with `#141215` dark surface, subtle top crimson wash, `1.5dp` accent-tinted outer border, and `44dp` circular glowing folder icon badge.
+
 ## v1.20.96
 - **Reverted Themes Icons & Compact Glass About Cards**: Reverted Themes tab medallion icons to clean gradient ovals, made About tab cards (`profileCard`, `aboutAppCard`, `aboutChangelogCard`) compact with frosted glass + `TL_BR` theme-accent sheen, and collapsed `aboutAppCard` and `aboutChangelogCard` bodies by default (tap to expand).
 

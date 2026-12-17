@@ -91,24 +91,24 @@ class FolderAdapter(
                 val d = cardRoot.resources.displayMetrics.density
                 val accent = palette.primary
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
-                val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#E0FFFFFF")
+                val baseBg = if (palette.isDark) Color.parseColor("#FF141215") else Color.parseColor("#E0FFFFFF")
                 val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
                     baseBg,
                     accent,
-                    if (palette.isDark) 0.16f else 0.09f
+                    if (palette.isDark) 0.14f else 0.09f
                 )
                 val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 130)
                 } else {
                     Color.parseColor("#24000000")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     acrylicColors
                 ).apply {
                     cornerRadius = 20f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke((1.5f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
                 val topLipOuter = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -149,8 +149,8 @@ class FolderAdapter(
                         bottomMargin = (10 * d).toInt()
                     }
                     iconBadge.layoutParams = iconBadge.layoutParams.apply {
-                        width = (36 * d).toInt()
-                        height = (36 * d).toInt()
+                        width = (44 * d).toInt()
+                        height = (44 * d).toInt()
                     }
                     tvFolderName.textSize = 14.5f
                     tvFolderMeta.visibility = View.GONE
