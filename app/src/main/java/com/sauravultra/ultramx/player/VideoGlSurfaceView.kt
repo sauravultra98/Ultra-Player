@@ -83,6 +83,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         requestRender()
     }
 
+    fun setPopupBlur(blur: Float) {
+        renderer.backdropBlur = blur.coerceIn(0f, 1.5f)
+        requestRender()
+    }
+
     fun captureFrame(callback: (Bitmap?) -> Unit) {
         renderer.pendingScreenshotCallback = callback
         renderer.captureRequested.set(true)
@@ -149,6 +154,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uTexelSizeLoc = 0
         private var uBypassLoc = 0
         private var uFrameAlphaLoc = 0
+        private var uBackdropBlurLoc = 0
+        @Volatile var backdropBlur: Float = 0f
         @Volatile var frameBlendEnabled: Boolean = false
         @Volatile var needsInitialClear: Boolean = true
 
@@ -191,6 +198,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uTexelSizeLoc = GLES20.glGetUniformLocation(programId, "uTexelSize")
             uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
             uFrameAlphaLoc = GLES20.glGetUniformLocation(programId, "uFrameAlpha")
+            uBackdropBlurLoc = GLES20.glGetUniformLocation(programId, "uBackdropBlur")
 
             val textures = IntArray(1)
             GLES20.glGenTextures(1, textures, 0)
@@ -297,6 +305,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             )
             GLES20.glUniform1i(uBypassLoc, if (bypassFilter) 1 else 0)
             GLES20.glUniform1f(uFrameAlphaLoc, if (frameBlendEnabled) 0.55f else 1.0f)
+            GLES20.glUniform1f(uBackdropBlurLoc, backdropBlur)
 
             vertexBuffer.position(0)
             GLES20.glVertexAttribPointer(aPositionLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
@@ -461,9 +470,23 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform vec2 uTexelSize;
             uniform int uBypass;
             uniform float uFrameAlpha;
+            uniform float uBackdropBlur;
 
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
+                if (uBackdropBlur > 0.01) {
+                    vec2 step = max(uTexelSize, vec2(0.0008)) * (16.0 * uBackdropBlur);
+                    vec3 acc = color * 0.20;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x, 0.0), 0.0, 1.0)).rgb * 0.12;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x, 0.0), 0.0, 1.0)).rgb * 0.12;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(0.0, -step.y), 0.0, 1.0)).rgb * 0.12;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(0.0,  step.y), 0.0, 1.0)).rgb * 0.12;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x * 1.4, -step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x * 1.4, -step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x * 1.4,  step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
+                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x * 1.4,  step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
+                    color = acc;
+                }
                 if (uBypass == 1) {
                     gl_FragColor = vec4(color, uFrameAlpha);
                     return;

@@ -1273,13 +1273,13 @@ class PlayerActivity : AppCompatActivity() {
 
         val popupBgColorTop = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#18181C") else Color.parseColor("#FFFFFF"),
-            if (palette.isDark) 190 else 215
+            if (palette.isDark) 208 else 234
         )
         val popupBgColorBot = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#101014") else Color.parseColor("#F1F5F9"),
-            if (palette.isDark) 170 else 195
+            if (palette.isDark) 190 else 220
         )
-        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 110 else 220)
+        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 115 else 245)
         listOf(b.playerToolsSheet, b.filterStudioSheet, b.playerSelectorSheet).forEach { sheet ->
             sheet.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1306,16 +1306,18 @@ class PlayerActivity : AppCompatActivity() {
         b.btnSaveDefaultFilter.setBackgroundColor(palette.primary)
         b.btnSaveDefaultFilter.setTextColor(Color.WHITE)
 
-        listOf(
-            b.tvVideoTitle, b.tvCurrentTime, b.tvTotalTime,
-            b.tvSelectorTitle, b.tvToolsTitle, b.tvFilterTitle
-        ).forEach { tv ->
+        listOf(b.tvVideoTitle, b.tvCurrentTime, b.tvTotalTime).forEach { tv ->
             tv.setTextColor(Color.WHITE)
             tv.setShadowLayer(6f, 0f, 1f, Color.argb(140, 0, 0, 0))
         }
-        b.filterPageIndicator.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 204))
-        b.btnCloseSelector.setColorFilter(Color.WHITE)
-        b.btnCloseTools.setColorFilter(Color.WHITE)
+        listOf(b.tvSelectorTitle, b.tvToolsTitle, b.tvFilterTitle).forEach { tv ->
+            tv.setTextColor(palette.textPrimary)
+            tv.setShadowLayer(0f, 0f, 0f, 0)
+        }
+        b.filterPageIndicator.setTextColor(palette.textSecondary)
+        b.filterPageIndicator.setShadowLayer(0f, 0f, 0f, 0)
+        b.btnCloseSelector.setColorFilter(palette.textPrimary)
+        b.btnCloseTools.setColorFilter(palette.textPrimary)
         b.btnCloseFilters.setColorFilter(palette.textPrimary)
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
@@ -1362,13 +1364,18 @@ class PlayerActivity : AppCompatActivity() {
                     val targetAlpha = if (popupOpen) 0.22f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
                     b.playerTopBar.alpha = targetAlpha
                     b.playerBottomBar.alpha = targetAlpha
+                    val blurEnabled = popupOpen && prefs.popupMenuBlur > 0
+                    b.glSurfaceView.setPopupBlur(
+                        if (blurEnabled) (prefs.popupMenuBlur.coerceIn(25, 100) / 70f).coerceIn(0.65f, 1.4f) else 0f
+                    )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val eff = if (popupOpen && prefs.popupMenuBlur > 0) {
+                        val eff = if (blurEnabled) {
                             val r = (prefs.popupMenuBlur.coerceIn(25, 100) * 0.72f).coerceIn(24f, 72f)
                             android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP)
                         } else {
                             null
                         }
+                        b.directSurfaceView.setRenderEffect(eff)
                         b.aspectFrame.setRenderEffect(eff)
                         b.subtitleView.setRenderEffect(eff)
                     }

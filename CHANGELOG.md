@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21.1
+- **Readable Frosted Player Popups, GPU Video Blur, 2-Border Folder Stack & Glass Dark Icon Badge**:
+  - **Player Popups (`VideoGlSurfaceView.kt`, `PlayerActivity.kt`)**: Added real GPU 9-tap Gaussian blur (`uBackdropBlur` / `setPopupBlur`) in `VideoGlSurfaceView` plus `RenderEffect` on `directSurfaceView` + `aspectFrame` so the actual video frame behind open popups blurs cleanly. Fixed `tvFilterTitle`, `tvToolsTitle`, `tvSelectorTitle`, `filterPageIndicator`, and close buttons to use `palette.textPrimary` / `palette.textSecondary` (with shadow removed) so Light mode titles like `Display Color & Saturation` are sharp and readable.
+  - **2-Border Folder Cards & Glass Dark Icon Badge (`VideoAdapter.kt`)**: Simplified the top edge of `FolderCard` to 2 clean borders (`topLip` + `cardShape`) with a single glossy top-left `acrylic_top_notch` capsule, replaced the dark dual-tone `iconBadge` with a frosted glass oval (`#2EFFFFFF -> #0EFFFFFF`, `1.2dp` white rim, dynamic `accent` tint on `ivFolder`).
+
 ## v1.21.0
 - **Frosted Glass Pills, Stronger Blur Across UI & Compact About Profile**:
   - **Homepage Glass Pills (`VideoAdapter.kt`, `MainActivity.kt`)**: Converted `metaPillsRow` (`22 Videos`, `6.12 GB`), `topSearchPill`, `headerMenuPill`, and unselected filter chips from opaque neumorphic fills to translucent frosted glass pills with white specular rims.
