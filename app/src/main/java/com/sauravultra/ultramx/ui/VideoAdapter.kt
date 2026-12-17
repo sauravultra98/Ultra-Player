@@ -109,8 +109,18 @@ class FolderAdapter(
                 cardRoot.elevation = 4f * d
 
                 val vg = cardRoot as? android.widget.LinearLayout
-                if (vg != null && folder.videos.isNotEmpty()) {
+                val validVideos = folder.videos.filter { !it.title.startsWith(".trashed-") }
+                if (vg != null && validVideos.isNotEmpty()) {
                     vg.orientation = android.widget.LinearLayout.VERTICAL
+                    vg.setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                    (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin = (8 * d).toInt()
+                    iconBadge.layoutParams = iconBadge.layoutParams.apply {
+                        width = (34 * d).toInt()
+                        height = (34 * d).toInt()
+                    }
+                    tvFolderName.textSize = 14.5f
+                    tvFolderMeta.visibility = View.GONE
+
                     var headerRow = vg.findViewWithTag<android.widget.LinearLayout>("acrylic_header_row")
                     if (headerRow == null) {
                         headerRow = android.widget.LinearLayout(vg.context).apply {
@@ -127,13 +137,53 @@ class FolderAdapter(
                         existing.forEach { headerRow.addView(it) }
                         vg.addView(headerRow)
                     }
+
+                    // Right-aligned compact metadata pills (Videos + Size)
+                    var metaPillsRow = headerRow.findViewWithTag<android.widget.LinearLayout>("acrylic_meta_pills")
+                    if (metaPillsRow == null) {
+                        metaPillsRow = android.widget.LinearLayout(vg.context).apply {
+                            tag = "acrylic_meta_pills"
+                            orientation = android.widget.LinearLayout.HORIZONTAL
+                            gravity = android.view.Gravity.CENTER_VERTICAL
+                            layoutParams = android.widget.LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply { marginEnd = (5 * d).toInt() }
+                        }
+                        val newIdx = headerRow.indexOfChild(tvNewBadge).coerceAtLeast(headerRow.childCount)
+                        headerRow.addView(metaPillsRow, newIdx)
+                    }
+                    metaPillsRow.visibility = View.VISIBLE
+                    metaPillsRow.removeAllViews()
+                    val pillBgColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 26) else Color.parseColor("#F1F3F5")
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 36) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 16)
+                    val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
+                    listOf("${folder.videos.size} Videos", MediaScanner.formatSize(folder.totalSizeBytes)).forEach { label ->
+                        metaPillsRow.addView(TextView(vg.context).apply {
+                            text = label
+                            textSize = 9.5f
+                            setTextColor(pillTextColor)
+                            gravity = android.view.Gravity.CENTER
+                            setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
+                            layoutParams = android.widget.LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                (22 * d).toInt()
+                            ).apply { marginEnd = (4 * d).toInt() }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(pillBgColor)
+                                setStroke((1f * d).toInt().coerceAtLeast(1), pillStrokeColor)
+                            }
+                        })
+                    }
+
                     var notch = vg.findViewWithTag<View>("acrylic_top_notch")
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
                             layoutParams = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (4 * d).toInt()).apply {
                                 marginStart = (20 * d).toInt()
-                                bottomMargin = (6 * d).toInt()
+                                bottomMargin = (4 * d).toInt()
                             }
                             background = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = 999f * d
@@ -149,9 +199,9 @@ class FolderAdapter(
                             tag = "coverflow_deck"
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (104 * d).toInt()
+                                (96 * d).toInt()
                             ).apply {
-                                topMargin = (8 * d).toInt()
+                                topMargin = (6 * d).toInt()
                             }
                             clipChildren = false
                             clipToPadding = false
@@ -174,15 +224,16 @@ class FolderAdapter(
                                     marginEnd = (44 * d).toInt()
                                 }
                             }
+                            val cRad = if (wDp == 0) 14f * d else 12f * d
                             background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 14f * d
+                                cornerRadius = cRad
                                 setColor(Color.parseColor("#22000000"))
                                 setStroke((1.5f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
                             }
                             clipToOutline = true
                             outlineProvider = object : android.view.ViewOutlineProvider() {
                                 override fun getOutline(v: View, outline: android.graphics.Outline) {
-                                    outline.setRoundRect(0, 0, v.width, v.height, 14f * d)
+                                    outline.setRoundRect(0, 0, v.width, v.height, cRad)
                                 }
                             }
                             rotationY = rotY
@@ -191,26 +242,26 @@ class FolderAdapter(
                         }
                     }
 
-                    val leftVid = folder.videos.getOrNull(1)
-                    val rightVid = folder.videos.getOrNull(2) ?: leftVid
-                    val heroVid = folder.videos[0]
+                    val leftVid = validVideos.getOrNull(1)
+                    val rightVid = validVideos.getOrNull(2) ?: leftVid
+                    val heroVid = validVideos[0]
 
                     if (leftVid != null) {
-                        val ivLeft = makeThumbCard(96, 78, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 2f, 0.90f)
+                        val ivLeft = makeThumbCard(96, 72, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 22f, 4f, 0.90f)
                         deck.addView(ivLeft)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
                         }
                     }
                     if (rightVid != null) {
-                        val ivRight = makeThumbCard(96, 78, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 2f, 0.90f)
+                        val ivRight = makeThumbCard(96, 72, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -22f, 4f, 0.90f)
                         deck.addView(ivRight)
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
                         }
                     }
 
-                    val ivHero = makeThumbCard(0, 96, android.view.Gravity.CENTER, 0f, 8f, 1f)
+                    val ivHero = makeThumbCard(0, 90, android.view.Gravity.CENTER, 0f, 10f, 1f)
                     deck.addView(ivHero)
                     CoroutineScope(Dispatchers.Main).launch {
                         MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.20.79
+- **4-Card Compact Folder Layout**: Shrunk `FolderVH` coverflow deck to `96dp` (`90dp` hero, `72dp` flanking wings), `34dp` folder icon badge, and `8dp` card spacing so 4 full folder cards fit on screen.
+- **Right-Aligned Metadata Pills**: Replaced plain `tvFolderMeta` subtitle with compact `Videos` and `Size` pills next to `NEW`.
+- **Skip `.trashed-` Previews**: Filtered out `.trashed-` files when selecting folder coverflow previews.
+
 ## v1.20.78
 - **Complete 3D Coverflow Folder Cards**: Added top-left crimson notch (`32dp×4dp`), bottom gradient scrim + subtle hero video title (`10.5sp`), and 3 pagination dots on `FolderVH.bind`, with compact `104dp` deck height so 4 folder cards fit comfortably on screen.
 
