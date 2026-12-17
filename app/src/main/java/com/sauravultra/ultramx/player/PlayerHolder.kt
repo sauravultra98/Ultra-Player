@@ -125,8 +125,19 @@ object PlayerHolder {
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp4ExtractorFlags(androidx.media3.extractor.mp4.Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
             .setFragmentedMp4ExtractorFlags(androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
-        val extractorsFactory = androidx.media3.extractor.ExtractorsFactory { uri, responseHeaders ->
-            baseExtractorsFactory.createExtractors(uri, responseHeaders).map { ext ->
+        val extractorsFactory = object : androidx.media3.extractor.ExtractorsFactory {
+            override fun createExtractors(): Array<androidx.media3.extractor.Extractor> =
+                wrapExtractors(baseExtractorsFactory.createExtractors())
+
+            override fun createExtractors(
+                uri: Uri,
+                responseHeaders: Map<String, List<String>>
+            ): Array<androidx.media3.extractor.Extractor> =
+                wrapExtractors(baseExtractorsFactory.createExtractors(uri, responseHeaders))
+
+            private fun wrapExtractors(
+                extractors: Array<androidx.media3.extractor.Extractor>
+            ): Array<androidx.media3.extractor.Extractor> = extractors.map { ext ->
                 object : androidx.media3.extractor.Extractor {
                     private var inputLen = -1L
                     override fun sniff(input: androidx.media3.extractor.ExtractorInput) = ext.sniff(input)
@@ -140,7 +151,7 @@ object PlayerHolder {
                                         .coerceIn(64_000L, 200_000_000L).toInt()
                                     output.seekMap(
                                         androidx.media3.extractor.ConstantBitrateSeekMap(
-                                            inputLen, 0L, bitrate, true
+                                            inputLen, 0L, bitrate, 1, true
                                         )
                                     )
                                 } else {
