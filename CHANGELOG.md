@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.90
+- **Dynamic Theme Accent & Recessed Groove Notch**: Replaced hardcoded `#E11D48` in `FolderVH.bind` with dynamic `palette.primary` + `accentLight` across the top-left recessed groove notch, `iconBadge`, `NEW` pill, and card shadow glow, plus glossy `3dp`-elevated metadata pills.
+
 ## v1.20.89
 - **2dp Glass Rim, Smooth Swipe & Accent Glow**: Increased thumbnail foreground rim border to `2dp`, added `160ms` decelerate slide+fade animation on coverflow swipe, and added subtle crimson ambient/spot shadow glow on folder cards.
 

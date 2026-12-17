@@ -106,10 +106,12 @@ class FolderAdapter(
                     cornerRadius = 20f * d
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
+                val accent = palette.primary
+                val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
                 cardRoot.elevation = 8f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    cardRoot.outlineSpotShadowColor = Color.parseColor("#40E11D48")
-                    cardRoot.outlineAmbientShadowColor = Color.parseColor("#26E11D48")
+                    cardRoot.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 64)
+                    cardRoot.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38)
                 }
 
                 val vg = cardRoot as? android.widget.LinearLayout
@@ -152,14 +154,27 @@ class FolderAdapter(
 
                     iconBadge.background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        if (palette.isDark) intArrayOf(Color.parseColor("#38E11D48"), Color.parseColor("#1AE11D48"))
-                        else intArrayOf(Color.parseColor("#FFFFF0F3"), Color.parseColor("#FFFDE2E7"))
+                        if (palette.isDark) intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 56),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 26)
+                        ) else intArrayOf(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 36),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 15)
+                        )
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke((1f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#47FFFFFF") else Color.WHITE)
                     }
                     iconBadge.elevation = 3f * d
-                    tvNewBadge.elevation = 3f * d
+                    tvNewBadge.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(accentLight, accent)
+                    ).apply { cornerRadius = 999f * d }
+                    tvNewBadge.elevation = 6f * d
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        tvNewBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 140)
+                        tvNewBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 140)
+                    }
 
                     // Right-aligned compact metadata pills (Videos + Size) followed by NEW
                     var metaPillsRow = headerRow.findViewWithTag<android.widget.LinearLayout>("acrylic_meta_pills")
@@ -180,11 +195,11 @@ class FolderAdapter(
                     metaPillsRow.visibility = View.VISIBLE
                     metaPillsRow.removeAllViews()
                     val pillColors = if (palette.isDark) {
-                        intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 41), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 15))
+                        intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 51), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 15))
                     } else {
-                        intArrayOf(Color.parseColor("#F2FFFFFF"), Color.parseColor("#FFF1F3F5"))
+                        intArrayOf(Color.WHITE, Color.parseColor("#FFEFF1F5"))
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 61) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 20)
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82) else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 28)
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#1F2937")
                     listOf("📹 ${folder.videos.size} Videos", "💾 ${MediaScanner.formatSize(folder.totalSizeBytes)}").forEach { label ->
                         metaPillsRow.addView(TextView(vg.context).apply {
@@ -204,7 +219,7 @@ class FolderAdapter(
                                 cornerRadius = 999f * d
                                 setStroke((1f * d).toInt().coerceAtLeast(1), pillStrokeColor)
                             }
-                            elevation = 2f * d
+                            elevation = 3f * d
                         })
                     }
 
@@ -212,17 +227,26 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((28 * d).toInt(), (4 * d).toInt()).apply {
-                                marginStart = (4 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((34 * d).toInt(), (6 * d).toInt()).apply {
+                                marginStart = (2 * d).toInt()
                                 bottomMargin = (4 * d).toInt()
-                            }
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(Color.parseColor("#E11D48"))
                             }
                         }
                         vg.addView(notch, 0)
                     }
+                    val groove = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(if (palette.isDark) Color.parseColor("#FF0A0A0D") else Color.parseColor("#FFE5E7EB"), Color.TRANSPARENT)
+                    ).apply { cornerRadius = 999f * d }
+                    val accentNotch = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(accentLight, accent)
+                    ).apply { cornerRadius = 999f * d }
+                    val insetPx = (1 * d).toInt().coerceAtLeast(1)
+                    notch.background = android.graphics.drawable.LayerDrawable(arrayOf(groove, accentNotch)).apply {
+                        setLayerInset(1, insetPx * 2, insetPx, insetPx * 2, insetPx)
+                    }
+                    notch.elevation = 4f * d
                     notch.visibility = View.VISIBLE
                     vg.findViewWithTag<View>("coverflow_pager")?.visibility = View.GONE
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
