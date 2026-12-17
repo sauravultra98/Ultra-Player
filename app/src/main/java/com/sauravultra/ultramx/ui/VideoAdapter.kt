@@ -242,7 +242,7 @@ class FolderAdapter(
                                 val box = android.widget.FrameLayout(parent.context).apply {
                                     layoutParams = ViewGroup.LayoutParams(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
-                                        (92 * d).toInt()
+                                        ViewGroup.LayoutParams.MATCH_PARENT
                                     )
                                     background = android.graphics.drawable.GradientDrawable().apply {
                                         cornerRadius = 14f * d

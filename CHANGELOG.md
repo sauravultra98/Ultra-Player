@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.82
+- **Startup Crash Fix (`ViewPager2`)**: Fixed `IllegalStateException: Pages must fill the whole ViewPager2 (use match_parent)` by setting `MATCH_PARENT` height on coverflow page items in `FolderVH.bind`.
+
 ## v1.20.81
 - **Interactive Swipeable 3D Coverflow Carousel**: Upgraded `FolderVH.bind` to a `ViewPager2` carousel with `64dp` peek padding, `offscreenPageLimit = 2`, and a dynamic 3D `PageTransformer` (`rotationY = ±22°`, `scale = 0.80..1.0`, `alpha = 0.86..1.0`, and smooth overlay fade).
 
