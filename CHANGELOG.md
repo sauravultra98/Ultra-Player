@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.17
+- **Detailed Player Error Cause Logging**: Added `cause=` (`cause.javaClass.simpleName:cause.message`) to `onPlayerError` in `PlayerActivity.kt`.
+
 ## v1.21.16
 - **Reverted Byte-Offset SeekMap Wrapper & Added Error Logging**: Removed the `ConstantBitrateSeekMap` wrapper in `PlayerHolder.kt` (which caused `ParserException` / `state=1` on MKV/MP4 cluster seeks) and added `onPlayerError` logging in `PlayerActivity.kt`.
 
