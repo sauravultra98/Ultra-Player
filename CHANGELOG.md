@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.87
+- **Swipeable 3-Card Coverflow**: Added horizontal swipe gesture on `coverflow_deck` in `FolderVH.bind` to cycle through folder videos and update thumbnails, title, duration, and pagination dots while keeping the 3-card fanned layout intact.
+
 ## v1.20.86
 - **Frosted Glass Metadata Pills & Icon Depth**: Upgraded `FolderVH` metadata pills (`📹 Videos`, `💾 Size`, `NEW`) with frosted glass gradients, `2dp`–`3dp` elevation, and icons, and added blush gradient + `3dp` elevation on `iconBadge`.
 

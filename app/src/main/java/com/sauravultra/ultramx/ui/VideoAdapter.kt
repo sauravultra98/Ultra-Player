@@ -401,6 +401,70 @@ class FolderAdapter(
                             }
                         }
                         deck.addView(dotsRow)
+
+                        var currentIdx = 0
+                        var downX = 0f
+                        fun updateDeck(idx: Int) {
+                            currentIdx = ((idx % validVideos.size) + validVideos.size) % validVideos.size
+                            val hero = validVideos[currentIdx]
+                            val left = if (validVideos.size > 1) validVideos[(currentIdx - 1 + validVideos.size) % validVideos.size] else null
+                            val right = if (validVideos.size > 1) validVideos[(currentIdx + 1) % validVideos.size] else null
+                            heroTitleTv.text = hero.title
+                            durBadge.text = MediaScanner.formatDuration(hero.durationMs)
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, hero)?.let { ivHero.setImageBitmap(it) }
+                            }
+                            if (left != null) {
+                                deck.getChildAt(0)?.let { v ->
+                                    if (v is ImageView && v != ivHero) {
+                                        CoroutineScope(Dispatchers.Main).launch {
+                                            MediaScanner.loadThumbnail(vg.context, left)?.let { v.setImageBitmap(it) }
+                                        }
+                                    }
+                                }
+                            }
+                            if (right != null) {
+                                deck.getChildAt(1)?.let { v ->
+                                    if (v is ImageView && v != ivHero) {
+                                        CoroutineScope(Dispatchers.Main).launch {
+                                            MediaScanner.loadThumbnail(vg.context, right)?.let { v.setImageBitmap(it) }
+                                        }
+                                    }
+                                }
+                            }
+                            val activeDot = currentIdx % 3
+                            for (i in 0 until dotsRow.childCount) {
+                                val dot = dotsRow.getChildAt(i)
+                                val sz = if (i == activeDot) (4.5f * d).toInt() else (3.5f * d).toInt()
+                                dot.layoutParams = (dot.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                                    width = sz
+                                    height = sz
+                                }
+                                (dot.background as? android.graphics.drawable.GradientDrawable)?.setColor(
+                                    if (i == activeDot) Color.parseColor("#E6FFFFFF") else Color.parseColor("#6BFFFFFF")
+                                )
+                            }
+                        }
+
+                        deck.setOnTouchListener { v, event ->
+                            when (event.actionMasked) {
+                                android.view.MotionEvent.ACTION_DOWN -> {
+                                    downX = event.x
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    true
+                                }
+                                android.view.MotionEvent.ACTION_UP -> {
+                                    val dx = event.x - downX
+                                    if (kotlin.math.abs(dx) > 36 * d && validVideos.size > 1) {
+                                        updateDeck(if (dx < 0) currentIdx + 1 else currentIdx - 1)
+                                    } else {
+                                        itemView.performClick()
+                                    }
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
                     }
                 }
             } else {
