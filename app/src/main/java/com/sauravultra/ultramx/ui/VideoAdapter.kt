@@ -211,20 +211,22 @@ class FolderAdapter(
                             }
                             clipToPadding = false
                             clipChildren = false
+                            vg.clipChildren = false
+                            vg.clipToPadding = false
                             val rv = getChildAt(0) as? RecyclerView
                             rv?.clipToPadding = false
                             rv?.clipChildren = false
-                            rv?.setPadding((64 * d).toInt(), 0, (64 * d).toInt(), 0)
+                            rv?.setPadding((68 * d).toInt(), 0, (68 * d).toInt(), 0)
                             setPageTransformer { page, position ->
                                 val absPos = kotlin.math.abs(position).coerceIn(0f, 1f)
-                                page.rotationY = (-position * 22f).coerceIn(-24f, 24f)
+                                page.rotationY = (-position * 20f).coerceIn(-22f, 22f)
                                 page.cameraDistance = 12f * d * page.resources.displayMetrics.density
-                                val scale = 1f - 0.20f * absPos
+                                val scale = 1f - 0.18f * absPos
                                 page.scaleX = scale
                                 page.scaleY = scale
-                                page.alpha = 1f - 0.14f * absPos
+                                page.alpha = 1f - 0.15f * absPos
                                 page.translationZ = (1f - absPos) * 10f * d
-                                page.translationX = -position * (16 * d)
+                                page.translationX = -position * (28 * d)
                                 val overlayAlpha = (1f - absPos * 2.5f).coerceIn(0f, 1f)
                                 page.findViewWithTag<View>("hero_overlay")?.alpha = overlayAlpha
                             }

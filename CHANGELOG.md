@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.20.83
+- **Coverflow Flanking Peek Fix**: Updated `ViewPager2` peek padding to `68dp` with `-28dp` `translationX` and `clipChildren = false` so left and right flanking cards peek cleanly behind the center hero card.
+
 ## v1.20.82
 - **Startup Crash Fix (`ViewPager2`)**: Fixed `IllegalStateException: Pages must fill the whole ViewPager2 (use match_parent)` by setting `MATCH_PARENT` height on coverflow page items in `FolderVH.bind`.
 
