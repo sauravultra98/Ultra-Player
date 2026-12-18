@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.46
+- **Glass-Halo Folder Icon & YouTube-Style Seekbar Scrub Preview (`VideoAdapter`, `PlayerActivity`)**: Styled `FolderVH`'s `iconBadge` to match the double-layered glass halo + solid accent inner circle of the Play FAB with a crisp white minimal folder icon; and added a YouTube-style live thumbnail + timestamp/delta seconds preview card (`scrubPreviewCard` via background `MediaMetadataRetriever`) that tracks the seekBar thumb while scrubbing.
+
 ## v1.21.45
 - **Modernized Folder, Video Pill, Storage Pill & Themes Icons (`ic_folder`, `ic_video`, `ic_storage_chip`, `ic_nav_themes`, `VideoAdapter`)**: Replaced the boxy folder icon with a sleek dual-tone rounded vector (`ic_folder.xml` with recessed back tab + elevated front pocket); updated `ic_video.xml` to a rounded video-frame with centered play triangle; replaced the floppy-disk `ic_storage_chip.xml` with a modern dual-bay SSD/storage drive icon; and modernized `ic_nav_themes.xml` to an outlined palette with crisp swatch dots.
 

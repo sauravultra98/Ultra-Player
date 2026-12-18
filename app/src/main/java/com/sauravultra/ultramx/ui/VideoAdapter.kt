@@ -207,41 +207,40 @@ class FolderAdapter(
                         vg.addView(headerRow)
                     }
 
-                    val badgeGlow = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                        gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
-                        gradientRadius = 26f * d
-                        colors = intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 90 else 44),
-                            Color.TRANSPARENT
-                        )
-                    }
-                    val badgeCore = android.graphics.drawable.GradientDrawable(
+                    val badgeOuterHalo = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         if (palette.isDark) intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 16)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 48)
                         ) else intArrayOf(
-                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.14f),
-                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.22f)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 175),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#E8EEF6"), 145)
                         )
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
                             1,
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 160)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 78 else 160)
                         )
                     }
-                    iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeGlow, badgeCore)).apply {
-                        val gPad = (2 * d).toInt()
+                    val accentDark = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.BLACK, 0.14f)
+                    val badgeInnerCore = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(accentLight, accent, accentDark)
+                    ).apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 65))
+                    }
+                    iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeOuterHalo, badgeInnerCore)).apply {
+                        val gPad = (4 * d).toInt()
                         setLayerInset(1, gPad, gPad, gPad, gPad)
                     }
                     iconBadge.elevation = 0f
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                        iconBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 90)
-                        iconBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 50)
+                    ivFolder.layoutParams = ivFolder.layoutParams.apply {
+                        width = (16 * d).toInt()
+                        height = (16 * d).toInt()
                     }
-                    ivFolder.setColorFilter(accent)
+                    ivFolder.setColorFilter(Color.WHITE)
                     tvNewBadge.background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                         intArrayOf(accentLight, accent)
@@ -724,15 +723,20 @@ class FolderAdapter(
             }
             ThemeEngine.attachSpringTouch(cardRoot, palette.isFluid || isColorful)
             ivFolder.setImageResource(iconRes)
-            ivFolder.setColorFilter(if (prefs.acrylicFolderCardsEnabled) palette.primary else folderAccent)
-            ThemeEngine.applyIconBadgeShape(
-                iconBadge,
-                ivFolder,
-                prefs.folderShape,
-                prefs.iconPackStyle,
-                folderAccent,
-                prefs.folderBorderEnabled
-            )
+            if (prefs.acrylicFolderCardsEnabled) {
+                ivFolder.setColorFilter(Color.WHITE)
+                ThemeEngine.applyIconPackToBarIcon(ivFolder, prefs.iconPackStyle)
+            } else {
+                ivFolder.setColorFilter(folderAccent)
+                ThemeEngine.applyIconBadgeShape(
+                    iconBadge,
+                    ivFolder,
+                    prefs.folderShape,
+                    prefs.iconPackStyle,
+                    folderAccent,
+                    prefs.folderBorderEnabled
+                )
+            }
             tvFolderName.text = folder.name
             tvFolderName.setTextColor(palette.textPrimary)
             val countText = if (folder.videos.size == 1) "1 video" else "${folder.videos.size} videos"

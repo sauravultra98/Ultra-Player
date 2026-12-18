@@ -116,8 +116,18 @@ class PlayerActivity : AppCompatActivity() {
 
     private var windowBrightness = -1f
     private var seekBasePosMs = 0L
+    private var scrubStartPosMs = 0L
     private var currentVideoSize = VideoSize(16, 9)
     private var subtitlesEnabledByUser = false
+    private var scrubPreviewCard: LinearLayout? = null
+    private var scrubPreviewThumb: ImageView? = null
+    private var scrubPreviewTime: TextView? = null
+    private val scrubExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var scrubRetriever: android.media.MediaMetadataRetriever? = null
+    private var scrubRetrieverUri: String? = null
+    @Volatile private var isDecodingScrub = false
+    @Volatile private var pendingScrubDecodeMs = -1L
+    private var lastScrubDecodeMs = -10_000L
 
     private val externalSubLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -624,22 +634,170 @@ class PlayerActivity : AppCompatActivity() {
                     val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
                     val target = (dur * progress) / 1000L
                     b.tvCurrentTime.text = MediaScanner.formatDuration(target)
+                    updateScrubPreview(target, progress)
                 }
             }
 
             override fun onStartTrackingTouch(sb: SeekBar?) {
                 isUserSeeking = true
+                scrubStartPosMs = exoPlayer?.currentPosition ?: 0L
                 handler.removeCallbacks(hideControlsRunnable)
+                val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
+                val prog = sb?.progress ?: 0
+                val target = (dur * prog) / 1000L
+                updateScrubPreview(target, prog)
             }
 
             override fun onStopTrackingTouch(sb: SeekBar?) {
                 isUserSeeking = false
+                scrubPreviewCard?.visibility = View.GONE
                 val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
                 val target = (dur * (sb?.progress ?: 0)) / 1000L
                 exoPlayer?.seekTo(target)
                 scheduleHideControls()
             }
         })
+    }
+
+    private fun ensureScrubPreviewCard(): LinearLayout {
+        scrubPreviewCard?.let { return it }
+        val d = resources.displayMetrics.density
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.parseColor("#18181E"), 220),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#0D0D12"), 230)
+                )
+            ).apply {
+                cornerRadius = 14f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+            }
+            elevation = 6f * d
+            visibility = View.GONE
+        }
+        val thumbW = (156 * d).toInt()
+        val thumbH = (88 * d).toInt()
+        val thumbRad = 10f * d
+        val thumb = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(thumbW, thumbH)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = thumbRad
+                setColor(Color.parseColor("#22FFFFFF"))
+            }
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, thumbRad)
+                }
+            }
+        }
+        val timeTv = TextView(this).apply {
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding((4 * d).toInt(), (5 * d).toInt(), (4 * d).toInt(), (1 * d).toInt())
+        }
+        card.addView(thumb)
+        card.addView(timeTv)
+        val rootLp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
+            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT,
+            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            bottomToTop = R.id.playerBottomBar
+            bottomMargin = (10 * d).toInt()
+        }
+        b.rootContainer.addView(card, rootLp)
+        scrubPreviewCard = card
+        scrubPreviewThumb = thumb
+        scrubPreviewTime = timeTv
+        return card
+    }
+
+    private fun updateScrubPreview(targetMs: Long, progress: Int) {
+        val card = ensureScrubPreviewCard()
+        val d = resources.displayMetrics.density
+        val deltaSec = ((targetMs - scrubStartPosMs) / 1000L).toInt()
+        val deltaStr = when {
+            deltaSec > 0 -> "  (+${deltaSec}s)"
+            deltaSec < 0 -> "  (${deltaSec}s)"
+            else -> ""
+        }
+        scrubPreviewTime?.text = "${MediaScanner.formatDuration(targetMs)}$deltaStr"
+        card.visibility = View.VISIBLE
+
+        val sb = b.seekBar
+        val loc = IntArray(2)
+        sb.getLocationInWindow(loc)
+        val rootLoc = IntArray(2)
+        b.rootContainer.getLocationInWindow(rootLoc)
+        val usableW = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
+        val thumbX = (loc[0] - rootLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
+        val cardW = if (card.width > 0) card.width else (168 * d).toInt()
+        val minX = (14 * d)
+        val maxX = (b.rootContainer.width - cardW - 14 * d).coerceAtLeast(minX)
+        card.translationX = (thumbX - cardW * 0.5f).coerceIn(minX, maxX)
+
+        requestScrubFrame(targetMs)
+    }
+
+    private fun requestScrubFrame(targetMs: Long) {
+        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 800L && scrubPreviewThumb?.drawable != null) {
+            return
+        }
+        pendingScrubDecodeMs = targetMs
+        if (isDecodingScrub) return
+        val uriStr = playlist.getOrNull(currentIndex)?.uriString ?: return
+        isDecodingScrub = true
+        scrubExecutor.execute {
+            try {
+                while (true) {
+                    val msToDecode = pendingScrubDecodeMs
+                    if (msToDecode < 0L) break
+                    pendingScrubDecodeMs = -1L
+                    if (scrubRetrieverUri != uriStr || scrubRetriever == null) {
+                        runCatching { scrubRetriever?.release() }
+                        val r = android.media.MediaMetadataRetriever()
+                        r.setDataSource(this@PlayerActivity, Uri.parse(uriStr))
+                        scrubRetriever = r
+                        scrubRetrieverUri = uriStr
+                    }
+                    val bmp = runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+                            scrubRetriever?.getScaledFrameAtTime(
+                                msToDecode * 1000L,
+                                android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                                320,
+                                180
+                            )
+                        } else {
+                            scrubRetriever?.getFrameAtTime(
+                                msToDecode * 1000L,
+                                android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            )
+                        }
+                    }.getOrNull()
+                    lastScrubDecodeMs = msToDecode
+                    if (bmp != null) {
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed && isUserSeeking) {
+                                scrubPreviewThumb?.setImageBitmap(bmp)
+                            }
+                        }
+                    }
+                    if (pendingScrubDecodeMs < 0L) break
+                }
+            } catch (_: Exception) {
+            } finally {
+                isDecodingScrub = false
+            }
+        }
     }
 
     private fun toggleToolsSheet() {
@@ -2450,6 +2608,9 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        runCatching { scrubRetriever?.release() }
+        scrubRetriever = null
+        runCatching { scrubExecutor.shutdownNow() }
         try {
             unregisterReceiver(pipActionReceiver)
         } catch (_: Exception) {
