@@ -270,10 +270,10 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Picture in Picture"
+                android:contentDescription="Screen Aspect Ratio"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_pip" />
+                android:src="@drawable/ic_aspect" />
         </LinearLayout>
 
         <!-- Center Transport Buttons -->

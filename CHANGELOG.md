@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.28
+- **Title Bar Screen Aspect Ratio Toggle (`PlayerActivity`, `activity_player.xml`)**: Replaced the title bar floating-window (PiP) button with a quick Screen Aspect Ratio toggle (`ic_aspect` / `cycleAspectMode()`).
+
 ## v1.21.27
 - **Live Frosted Backdrop Blur on Floating Dock, Header Pills & Player Brightness/Audio OSD (`FrostedGlassBackdropDrawable`, `MainActivity`, `VideoAdapter`, `PlayerActivity`)**: Added `FrostedGlassBackdropDrawable` for true live frosted backdrop blur behind `bottomNavContainer`, `topSearchPill`, and `headerMenuPill` in both Light and Dark mode; matched Light/Dark folder card white specular rims, stepped back-tabs, and glossy white-rimmed metadata pills/shadows; and extended GPU liquid-glass blur + translucent styling to the player brightness, volume, and seek OSD cards (`osdVerticalCard`, `osdCenterCard`).
 

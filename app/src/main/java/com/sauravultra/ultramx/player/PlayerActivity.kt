@@ -612,7 +612,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         b.btnAudio.setOnClickListener { showAudioAndEqDialog() }
         b.btnSubtitles.setOnClickListener { showSubtitleDialog() }
-        b.btnPip.setOnClickListener { enterPipMode() }
+        b.btnPip.setOnClickListener { cycleAspectMode() }
 
         b.btnPlayerTools.setOnClickListener { toggleToolsSheet() }
         b.btnCloseTools.setOnClickListener { b.playerToolsSheet.visibility = View.GONE }
@@ -686,16 +686,7 @@ class PlayerActivity : AppCompatActivity() {
                 rebuildToolsGrid()
             },
             ToolItem("Fit: ${currentAspect.label}", false) {
-                val modes = AspectMode.entries
-                currentAspect = modes[(currentAspect.ordinal + 1) % modes.size]
-                currentZoom = 1.0f
-                panX = 0f
-                panY = 0f
-                prefs.savedAspectMode = currentAspect
-                prefs.savedVideoZoom = currentZoom
-                applyAspectAndZoom()
-                showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
-                rebuildToolsGrid()
+                cycleAspectMode()
             },
             ToolItem("Rotate Screen", false) {
                 userRotatedManually = true
@@ -784,6 +775,21 @@ class PlayerActivity : AppCompatActivity() {
                 setOnClickListener { item.onClick() }
             }
             b.toolsGrid.addView(btn)
+        }
+    }
+
+    private fun cycleAspectMode() {
+        val modes = AspectMode.entries
+        currentAspect = modes[(currentAspect.ordinal + 1) % modes.size]
+        currentZoom = 1.0f
+        panX = 0f
+        panY = 0f
+        prefs.savedAspectMode = currentAspect
+        prefs.savedVideoZoom = currentZoom
+        applyAspectAndZoom()
+        showCenterOsd("Aspect: ${currentAspect.label}", "100% Scale")
+        if (b.playerToolsSheet.visibility == View.VISIBLE) {
+            rebuildToolsGrid()
         }
     }
 
