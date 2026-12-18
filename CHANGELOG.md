@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.45
+- **Modernized Folder, Video Pill, Storage Pill & Themes Icons (`ic_folder`, `ic_video`, `ic_storage_chip`, `ic_nav_themes`, `VideoAdapter`)**: Replaced the boxy folder icon with a sleek dual-tone rounded vector (`ic_folder.xml` with recessed back tab + elevated front pocket); updated `ic_video.xml` to a rounded video-frame with centered play triangle; replaced the floppy-disk `ic_storage_chip.xml` with a modern dual-bay SSD/storage drive icon; and modernized `ic_nav_themes.xml` to an outlined palette with crisp swatch dots.
+
 ## v1.21.44
 - **Player-UI Style Liquid-Glass Video Options Popup (`MainActivity`)**: Replaced the default Android `PopupMenu` in `showVideoMenu` with a `24dp` rounded frosted liquid-glass `PopupWindow`, `1px` minimal hairline rim, video title header, and modern pill action rows with icons & ripples matching the Player UI sheets.
 
