@@ -66,7 +66,7 @@ class MkvClusterSeekMap(
 
         for (step in 0 until 8) {
             val timeSpan = (hiTime - loTime).coerceAtLeast(1L)
-            val frac = ((clampedUs - loTime).toDouble() / timeSpan.toDouble()).coerceIn(0.05, 0.95)
+            val frac = ((clampedUs - loTime).toDouble() / timeSpan.toDouble()).coerceIn(0.0, 1.0)
             var est = (loPos + (frac * (hiPos - loPos))).toLong().coerceIn(loPos, hiPos)
             if (lastEst >= 0L && kotlin.math.abs(est - lastEst) < 64 * 1024L) {
                 est = loPos + (hiPos - loPos) / 2L
@@ -77,9 +77,10 @@ class MkvClusterSeekMap(
                 ?: findBestClusterInWindow(est, clampedUs, 8 * 1024 * 1024)
 
             if (found == null) {
-                if (hiPos - loPos <= 2 * 1024 * 1024L) break
-                loPos = (loPos + (hiPos - loPos) / 4L).coerceAtMost(hiPos)
-                hiPos = (hiPos - (hiPos - loPos) / 4L).coerceAtLeast(loPos)
+                // Likely hit an undownloaded 0x00 region in a pre-allocated file: search earlier offsets
+                val nextHi = (est - 4 * 1024 * 1024L).coerceAtLeast(loPos)
+                if (nextHi >= hiPos || hiPos - loPos <= 1024 * 1024L) break
+                hiPos = nextHi
                 continue
             }
 

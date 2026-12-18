@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.23
+- **Ongoing Download Seek Fix (`MkvClusterSeekMap`)**: Removed the `5%` minimum offset clamp (`coerceIn(0.05, 0.95)`) and fixed `found == null` to shrink `hiPos` below `est` instead of advancing `loPos` into undownloaded `0x00` bytes, so seeking within the downloaded portion of pre-allocated MKVs works instead of snapping to `0`.
+
 ## v1.21.22
 - **Ongoing / Partial Download Playback (`PlayerHolder`)**: Fixed `Unexpected IllegalStateException: No valid varint length mask found` when playing ongoing/pre-allocated MKV downloads. Added zero-padded/partial download detection (`FLAG_DISABLE_SEEK_FOR_CUES` to avoid seeking to undownloaded `Cues`) and graceful `RESULT_END_OF_INPUT` / `noCues` fallback in `Extractor.read`.
 
