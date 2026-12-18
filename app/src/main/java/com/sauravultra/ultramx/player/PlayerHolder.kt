@@ -125,6 +125,12 @@ object PlayerHolder {
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setMp4ExtractorFlags(androidx.media3.extractor.mp4.Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
             .setFragmentedMp4ExtractorFlags(androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
+        val noCuesExtractorsFactory = androidx.media3.extractor.DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setConstantBitrateSeekingAlwaysEnabled(true)
+            .setMatroskaExtractorFlags(androidx.media3.extractor.mkv.MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES)
+            .setMp4ExtractorFlags(androidx.media3.extractor.mp4.Mp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
+            .setFragmentedMp4ExtractorFlags(androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_WORKAROUND_IGNORE_EDIT_LISTS)
         val extractorsFactory = object : androidx.media3.extractor.ExtractorsFactory {
             override fun createExtractors(): Array<androidx.media3.extractor.Extractor> =
                 baseExtractorsFactory.createExtractors()
@@ -133,36 +139,77 @@ object PlayerHolder {
                 uri: Uri,
                 responseHeaders: Map<String, List<String>>
             ): Array<androidx.media3.extractor.Extractor> {
-                val base = baseExtractorsFactory.createExtractors(uri, responseHeaders)
                 val localFile = if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
-                    java.io.File(uri.path!!).takeIf { f ->
-                        f.exists() && f.canRead() && (f.extension.equals("mkv", true) || f.extension.equals("webm", true))
-                    }
+                    java.io.File(uri.path!!).takeIf { f -> f.exists() && f.canRead() }
                 } else null
-                if (localFile == null) return base
+                val ongoingDownload = localFile != null && isLikelyOngoingDownload(localFile)
+                val factory = if (ongoingDownload) noCuesExtractorsFactory else baseExtractorsFactory
+                val base = factory.createExtractors(uri, responseHeaders)
+
                 return base.map { ext ->
                     object : androidx.media3.extractor.Extractor {
-                        override fun sniff(input: androidx.media3.extractor.ExtractorInput) = ext.sniff(input)
+                        private var activeExt = ext
+                        private var seekMapEmitted = false
+                        private var wrappedOutput: androidx.media3.extractor.ExtractorOutput? = null
+
+                        override fun sniff(input: androidx.media3.extractor.ExtractorInput) = activeExt.sniff(input)
+
                         override fun init(output: androidx.media3.extractor.ExtractorOutput) {
-                            ext.init(object : androidx.media3.extractor.ExtractorOutput {
+                            val out = object : androidx.media3.extractor.ExtractorOutput {
                                 override fun track(id: Int, type: Int) = output.track(id, type)
                                 override fun endTracks() = output.endTracks()
                                 override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) {
-                                    if (!seekMap.isSeekable && seekMap.durationUs > 0L) {
-                                        output.seekMap(MkvClusterSeekMap(localFile, seekMap.durationUs) { reqMs, resMs, off ->
+                                    seekMapEmitted = true
+                                    val isMkv = localFile != null && (
+                                        localFile.extension.equals("mkv", true) ||
+                                            localFile.extension.equals("webm", true) ||
+                                            activeExt.underlyingImplementation is androidx.media3.extractor.mkv.MatroskaExtractor
+                                        )
+                                    if (isMkv && !seekMap.isSeekable && seekMap.durationUs > 0L) {
+                                        output.seekMap(MkvClusterSeekMap(localFile!!, seekMap.durationUs) { reqMs, resMs, off ->
                                             PlaybackLogger.log(context, "mkvSeek req=$reqMs res=$resMs off=$off")
                                         })
                                     } else {
                                         output.seekMap(seekMap)
                                     }
                                 }
-                            })
+                            }
+                            wrappedOutput = out
+                            activeExt.init(out)
                         }
-                        override fun read(input: androidx.media3.extractor.ExtractorInput, seekPosition: androidx.media3.extractor.PositionHolder): Int =
-                            ext.read(input, seekPosition)
-                        override fun seek(position: Long, timeUs: Long) = ext.seek(position, timeUs)
-                        override fun release() = ext.release()
-                        override fun getUnderlyingImplementation() = ext.underlyingImplementation
+
+                        override fun read(
+                            input: androidx.media3.extractor.ExtractorInput,
+                            seekPosition: androidx.media3.extractor.PositionHolder
+                        ): Int {
+                            return try {
+                                activeExt.read(input, seekPosition)
+                            } catch (e: IllegalStateException) {
+                                if (e.message?.contains("varint", ignoreCase = true) == true) {
+                                    if (!seekMapEmitted &&
+                                        activeExt.underlyingImplementation is androidx.media3.extractor.mkv.MatroskaExtractor
+                                    ) {
+                                        val fallback = noCuesExtractorsFactory.createExtractors(uri, responseHeaders)
+                                            .firstOrNull { it.underlyingImplementation is androidx.media3.extractor.mkv.MatroskaExtractor }
+                                        val out = wrappedOutput
+                                        if (fallback != null && out != null) {
+                                            activeExt.release()
+                                            activeExt = fallback
+                                            activeExt.init(out)
+                                            seekPosition.position = 0L
+                                            return androidx.media3.extractor.Extractor.RESULT_SEEK
+                                        }
+                                    }
+                                    androidx.media3.extractor.Extractor.RESULT_END_OF_INPUT
+                                } else {
+                                    throw e
+                                }
+                            }
+                        }
+
+                        override fun seek(position: Long, timeUs: Long) = activeExt.seek(position, timeUs)
+                        override fun release() = activeExt.release()
+                        override fun getUnderlyingImplementation() = activeExt.underlyingImplementation
                     }
                 }.toTypedArray()
             }
@@ -411,5 +458,22 @@ object PlayerHolder {
         playlist = emptyList()
         currentIndex = 0
         currentUriString = ""
+    }
+
+    private fun isLikelyOngoingDownload(file: File): Boolean {
+        val ext = file.extension.lowercase()
+        if (ext in setOf("part", "tmp", "crdownload", "download", "!ut")) return true
+        val len = file.length()
+        if (len < 4096L) return false
+        return try {
+            val tail = ByteArray(256)
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                raf.seek(len - tail.size)
+                raf.readFully(tail)
+            }
+            tail.all { it == 0.toByte() }
+        } catch (_: Exception) {
+            false
+        }
     }
 }

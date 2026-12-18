@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.22
+- **Ongoing / Partial Download Playback (`PlayerHolder`)**: Fixed `Unexpected IllegalStateException: No valid varint length mask found` when playing ongoing/pre-allocated MKV downloads. Added zero-padded/partial download detection (`FLAG_DISABLE_SEEK_FOR_CUES` to avoid seeking to undownloaded `Cues`) and graceful `RESULT_END_OF_INPUT` / `noCues` fallback in `Extractor.read`.
+
 ## v1.21.21
 - **Fix `SeekMap` Floor Contract (`MkvClusterSeekMap`)**: Fixed the root cause of remaining snap-to-zero seeks (`res > req` causing `PREVIOUS_SYNC` to fall back to `pos=0`). `MkvClusterSeekMap.getSeekPoints` now always returns `floor <= requestedTimeUs` (with optional `ceil >= requestedTimeUs`), satisfying ExoPlayer's `SeekMap` contract.
 
