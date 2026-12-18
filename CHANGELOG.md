@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.41
+- **Restore Carousel Video Thumbnail Border (`VideoAdapter`)**: Restored the original `2.5dp` white (`#B8FFFFFF` in Dark mode) frame on carousel video thumbnails while keeping the minimal `1px` border on the carousel play button and all other glass elements.
+
 ## v1.21.40
 - **Minimal 1px Borders Everywhere (`MainActivity`, `VideoAdapter`, `ThemeEngine`)**: Switched folder tab action chips, `Search` & 3-dot menu pills, `FolderVH` cards/top-lip/icon-badge/metadata-pills, carousel thumbnails & play button, `fabResumePlay`, `bottomNavContainer`, and `frostedGradientDrawable` cards to subtle `1px` hairline borders and flat elevation.
 
