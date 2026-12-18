@@ -963,7 +963,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
                 b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
-                b.aboutContainer.visibility == View.VISIBLE -> b.aboutContainer
+                b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
                 else -> null
             }
         }
@@ -1134,7 +1134,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
                 b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
-                b.aboutContainer.visibility == View.VISIBLE -> b.aboutContainer
+                b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
                 else -> null
             }
         }
