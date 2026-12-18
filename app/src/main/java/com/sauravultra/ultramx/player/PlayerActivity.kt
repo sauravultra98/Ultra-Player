@@ -120,7 +120,7 @@ class PlayerActivity : AppCompatActivity() {
     private var currentVideoSize = VideoSize(16, 9)
     private var subtitlesEnabledByUser = false
     private var scrubPreviewCard: LinearLayout? = null
-    private var scrubPreviewThumb: ImageView? = null
+    private var scrubPreviewThumb: android.widget.ImageView? = null
     private var scrubPreviewTime: TextView? = null
     private val scrubExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var scrubRetriever: android.media.MediaMetadataRetriever? = null
@@ -682,9 +682,9 @@ class PlayerActivity : AppCompatActivity() {
         val thumbW = (156 * d).toInt()
         val thumbH = (88 * d).toInt()
         val thumbRad = 10f * d
-        val thumb = ImageView(this).apply {
+        val thumb = android.widget.ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(thumbW, thumbH)
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = thumbRad
                 setColor(Color.parseColor("#22FFFFFF"))
@@ -713,7 +713,7 @@ class PlayerActivity : AppCompatActivity() {
             bottomToTop = R.id.playerBottomBar
             bottomMargin = (10 * d).toInt()
         }
-        b.rootContainer.addView(card, rootLp)
+        (b.root as android.view.ViewGroup).addView(card, rootLp)
         scrubPreviewCard = card
         scrubPreviewThumb = thumb
         scrubPreviewTime = timeTv
@@ -736,12 +736,12 @@ class PlayerActivity : AppCompatActivity() {
         val loc = IntArray(2)
         sb.getLocationInWindow(loc)
         val rootLoc = IntArray(2)
-        b.rootContainer.getLocationInWindow(rootLoc)
+        b.root.getLocationInWindow(rootLoc)
         val usableW = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
         val thumbX = (loc[0] - rootLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
         val cardW = if (card.width > 0) card.width else (168 * d).toInt()
         val minX = (14 * d)
-        val maxX = (b.rootContainer.width - cardW - 14 * d).coerceAtLeast(minX)
+        val maxX = (b.root.width - cardW - 14 * d).coerceAtLeast(minX)
         card.translationX = (thumbX - cardW * 0.5f).coerceIn(minX, maxX)
 
         requestScrubFrame(targetMs)
@@ -753,7 +753,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         pendingScrubDecodeMs = targetMs
         if (isDecodingScrub) return
-        val uriStr = playlist.getOrNull(currentIndex)?.uriString ?: return
+        val uriStr = videoUriString.takeIf { it.isNotBlank() } ?: return
         isDecodingScrub = true
         scrubExecutor.execute {
             try {
