@@ -1013,12 +1013,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val headerTintTop = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else ColorUtils.setAlphaComponent(Color.WHITE, 76)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 52) else ColorUtils.setAlphaComponent(Color.WHITE, 76)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
         }
         val headerTintBot = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 28) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 16) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
         }
@@ -1808,14 +1808,14 @@ class MainActivity : AppCompatActivity() {
                             backdropSourceProvider = chipSourceProvider,
                             cornerRadiusPx = 999f * d,
                             tintTop = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 52)
                                 else ColorUtils.setAlphaComponent(Color.WHITE, 76)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46)
                                 else ColorUtils.setAlphaComponent(Color.WHITE, 190)
                             },
                             tintBottom = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 16)
                                 else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52)

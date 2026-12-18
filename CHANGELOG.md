@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.42
+- **Idle-State Glass Pills (`FrostedGlassBackdropDrawable`, `MainActivity`)**: Erased capture bitmaps to `Color.TRANSPARENT` and preserved alpha across `fastBoxBlur` so `Search`, the 3-dot menu, and action chips (`Watched`, `My List`, `4K / HD`, `File Explorer`) no longer turn opaque black in the idle unscrolled state; switched Dark mode `aggrGlass` pill tints to a translucent white frost sheen (`52 -> 16` alpha) so the ambient crimson header glow shines through cleanly.
+
 ## v1.21.41
 - **Restore Carousel Video Thumbnail Border (`VideoAdapter`)**: Restored the original `2.5dp` white (`#B8FFFFFF` in Dark mode) frame on carousel video thumbnails while keeping the minimal `1px` border on the carousel play button and all other glass elements.
 

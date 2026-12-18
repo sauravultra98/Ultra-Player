@@ -124,7 +124,7 @@ class FrostedGlassBackdropDrawable(
 
         isCapturing = true
         try {
-            bmp.eraseColor(fallbackBgColor)
+            bmp.eraseColor(Color.TRANSPARENT)
             val cSave = cc.save()
             cc.scale(bw.toFloat() / w.toFloat(), bh.toFloat() / h.toFloat())
             cc.translate(-dx, -dy)
@@ -158,21 +158,24 @@ class FrostedGlassBackdropDrawable(
         // Horizontal pass
         for (y in 0 until h) {
             val row = y * w
+            var aSum = 0
             var rSum = 0
             var gSum = 0
             var bSum = 0
             for (i in -radius..radius) {
                 val px = pixels[row + i.coerceIn(0, w - 1)]
+                aSum += (px ushr 24) and 0xFF
                 rSum += (px shr 16) and 0xFF
                 gSum += (px shr 8) and 0xFF
                 bSum += px and 0xFF
             }
             for (x in 0 until w) {
-                tmp[row + x] = (0xFF shl 24) or ((rSum / div) shl 16) or ((gSum / div) shl 8) or (bSum / div)
+                tmp[row + x] = ((aSum / div) shl 24) or ((rSum / div) shl 16) or ((gSum / div) shl 8) or (bSum / div)
                 val addIdx = (x + radius + 1).coerceAtMost(w - 1)
                 val remIdx = (x - radius).coerceAtLeast(0)
                 val pAdd = pixels[row + addIdx]
                 val pRem = pixels[row + remIdx]
+                aSum += ((pAdd ushr 24) and 0xFF) - ((pRem ushr 24) and 0xFF)
                 rSum += ((pAdd shr 16) and 0xFF) - ((pRem shr 16) and 0xFF)
                 gSum += ((pAdd shr 8) and 0xFF) - ((pRem shr 8) and 0xFF)
                 bSum += (pAdd and 0xFF) - (pRem and 0xFF)
@@ -181,21 +184,24 @@ class FrostedGlassBackdropDrawable(
 
         // Vertical pass
         for (x in 0 until w) {
+            var aSum = 0
             var rSum = 0
             var gSum = 0
             var bSum = 0
             for (i in -radius..radius) {
                 val py = tmp[i.coerceIn(0, h - 1) * w + x]
+                aSum += (py ushr 24) and 0xFF
                 rSum += (py shr 16) and 0xFF
                 gSum += (py shr 8) and 0xFF
                 bSum += py and 0xFF
             }
             for (y in 0 until h) {
-                pixels[y * w + x] = (0xFF shl 24) or ((rSum / div) shl 16) or ((gSum / div) shl 8) or (bSum / div)
+                pixels[y * w + x] = ((aSum / div) shl 24) or ((rSum / div) shl 16) or ((gSum / div) shl 8) or (bSum / div)
                 val addIdx = (y + radius + 1).coerceAtMost(h - 1)
                 val remIdx = (y - radius).coerceAtLeast(0)
                 val pAdd = tmp[addIdx * w + x]
                 val pRem = tmp[remIdx * w + x]
+                aSum += ((pAdd ushr 24) and 0xFF) - ((pRem ushr 24) and 0xFF)
                 rSum += ((pAdd shr 16) and 0xFF) - ((pRem shr 16) and 0xFF)
                 gSum += ((pAdd shr 8) and 0xFF) - ((pRem shr 8) and 0xFF)
                 bSum += (pAdd and 0xFF) - (pRem and 0xFF)
