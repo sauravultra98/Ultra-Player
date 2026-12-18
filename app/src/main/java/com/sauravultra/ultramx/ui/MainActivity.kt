@@ -2825,41 +2825,151 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showVideoMenu(video: VideoItem, anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "Play / Resume")
-        popup.menu.add(0, 2, 1, "Start from Beginning")
-        popup.menu.add(0, 3, 2, if (prefs.isFavorite(video.uriString)) "Remove Favorite" else "Add to Favorites")
-        popup.menu.add(0, 4, 3, "Properties")
-        popup.menu.add(0, 5, 4, "Share")
-        popup.menu.add(0, 6, 5, "Delete")
-        popup.menu.add(0, 7, 6, "Copy to Folder")
-        popup.menu.add(0, 8, 7, "Move to Folder")
-        popup.setOnMenuItemClickListener { item ->
-            val list = currentDisplayedVideos()
-            val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
-            when (item.itemId) {
-                1 -> launchPlayer(list, idx, forceStartOver = false)
-                2 -> launchPlayer(list, idx, forceStartOver = true)
-                3 -> {
-                    prefs.toggleFavorite(video.uriString)
-                    videoAdapter.notifyDataSetChanged()
-                }
-                4 -> showPropertiesDialog(video)
-                5 -> {
-                    val share = Intent(Intent.ACTION_SEND).apply {
-                        type = video.mimeType.ifBlank { "video/*" }
-                        putExtra(Intent.EXTRA_STREAM, Uri.parse(video.uriString))
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    startActivity(Intent.createChooser(share, "Share Video"))
-                }
-                6 -> deleteVideo(video)
-                7 -> showFolderPickerDialog(video, isMove = false)
-                8 -> showFolderPickerDialog(video, isMove = true)
+        val d = resources.displayMetrics.density
+        val cardWidth = (248 * d).toInt()
+        lateinit var popupWin: android.widget.PopupWindow
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            val topCol = ColorUtils.setAlphaComponent(
+                if (palette.isDark) Color.parseColor("#1A1A20") else Color.parseColor("#FFFFFF"),
+                if (palette.isDark) 216 else 232
+            )
+            val botCol = ColorUtils.setAlphaComponent(
+                if (palette.isDark) Color.parseColor("#101014") else Color.parseColor("#F4F6FA"),
+                if (palette.isDark) 204 else 220
+            )
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(topCol, botCol)
+            ).apply {
+                cornerRadius = 24f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 120))
             }
-            true
+            clipToOutline = true
+            elevation = 6f * d
         }
-        popup.show()
+
+        val header = TextView(this).apply {
+            text = video.displayName
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding((4 * d).toInt(), 0, (4 * d).toInt(), (10 * d).toInt())
+        }
+        root.addView(header)
+
+        val isFav = prefs.isFavorite(video.uriString)
+        data class MenuAction(val id: Int, val label: String, val iconRes: Int, val accentTint: Int? = null)
+        val actions = listOf(
+            MenuAction(1, "Play / Resume", R.drawable.ic_play, palette.primary),
+            MenuAction(2, "Start from Beginning", R.drawable.ic_replay_10),
+            MenuAction(3, if (isFav) "Remove Favorite" else "Add to Favorites", R.drawable.ic_video),
+            MenuAction(4, "Properties", R.drawable.ic_storage_chip),
+            MenuAction(5, "Share", R.drawable.ic_forward_10),
+            MenuAction(7, "Copy to Folder", R.drawable.ic_folder),
+            MenuAction(8, "Move to Folder", R.drawable.ic_folder),
+            MenuAction(6, "Delete", R.drawable.ic_delete, Color.parseColor("#F43F5E"))
+        )
+
+        val list = currentDisplayedVideos()
+        val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
+
+        actions.forEachIndexed { index, act ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (index < actions.lastIndex) bottomMargin = (6 * d).toInt()
+                }
+                val rowFill = when (act.id) {
+                    1 -> ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 44 else 28)
+                    6 -> ColorUtils.setAlphaComponent(Color.parseColor("#F43F5E"), if (palette.isDark) 34 else 22)
+                    else -> ColorUtils.setAlphaComponent(
+                        if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"),
+                        if (palette.isDark) 18 else 12
+                    )
+                }
+                val rowStroke = when (act.id) {
+                    1 -> ColorUtils.setAlphaComponent(palette.primary, 110)
+                    6 -> ColorUtils.setAlphaComponent(Color.parseColor("#F43F5E"), 95)
+                    else -> ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 38 else 110)
+                }
+                val bgShape = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14f * d
+                    setColor(rowFill)
+                    setStroke(1, rowStroke)
+                }
+                val mask = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14f * d
+                    setColor(Color.WHITE)
+                }
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(palette.primary, 40)),
+                    bgShape,
+                    mask
+                )
+            }
+            val icon = ImageView(this).apply {
+                setImageResource(act.iconRes)
+                setColorFilter(act.accentTint ?: palette.textPrimary)
+                layoutParams = LinearLayout.LayoutParams((16 * d).toInt(), (16 * d).toInt()).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+            }
+            val label = TextView(this).apply {
+                text = act.label
+                textSize = 13.5f
+                if (act.id == 1 || act.id == 6) setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(act.accentTint ?: palette.textPrimary)
+            }
+            row.addView(icon)
+            row.addView(label)
+            row.setOnClickListener {
+                popupWin.dismiss()
+                when (act.id) {
+                    1 -> launchPlayer(list, idx, forceStartOver = false)
+                    2 -> launchPlayer(list, idx, forceStartOver = true)
+                    3 -> {
+                        prefs.toggleFavorite(video.uriString)
+                        videoAdapter.notifyDataSetChanged()
+                    }
+                    4 -> showPropertiesDialog(video)
+                    5 -> {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = video.mimeType.ifBlank { "video/*" }
+                            putExtra(Intent.EXTRA_STREAM, Uri.parse(video.uriString))
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(share, "Share Video"))
+                    }
+                    6 -> deleteVideo(video)
+                    7 -> showFolderPickerDialog(video, isMove = false)
+                    8 -> showFolderPickerDialog(video, isMove = true)
+                }
+            }
+            root.addView(row)
+        }
+        ThemeEngine.applyFontRecursively(root, prefs.appFontStyle)
+
+        popupWin = android.widget.PopupWindow(
+            root,
+            cardWidth,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            elevation = 12f * d
+            showAsDropDown(anchor, (-cardWidth + anchor.width), (4 * d).toInt())
+        }
     }
 
     private fun showFolderPickerDialog(video: VideoItem, isMove: Boolean) {

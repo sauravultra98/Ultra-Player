@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.44
+- **Player-UI Style Liquid-Glass Video Options Popup (`MainActivity`)**: Replaced the default Android `PopupMenu` in `showVideoMenu` with a `24dp` rounded frosted liquid-glass `PopupWindow`, `1px` minimal hairline rim, video title header, and modern pill action rows with icons & ripples matching the Player UI sheets.
+
 ## v1.21.43
 - **Modern 3D Layered Folder Card Icon (`VideoAdapter`)**: Replaced the flat Material folder vector in `FolderVH` with a modern multi-layered 3D depth drawable (`createModernFolderDrawable`) featuring a recessed back tab, peeking frosted document sheet, gradient front pocket, and top specular highlight tinted with the active theme accent.
 
