@@ -88,6 +88,23 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         requestRender()
     }
 
+    fun setHudBlurRegions(regions: FloatArray, radii: FloatArray, count: Int, strength: Float) {
+        synchronized(renderer.hudLock) {
+            val clampedCount = count.coerceIn(0, 8)
+            renderer.hudRegionCount = clampedCount
+            renderer.hudBlurStrength = strength.coerceIn(0f, 1.5f)
+            for (i in 0 until clampedCount) {
+                val base = i * 4
+                renderer.hudRegions[base] = regions[base]
+                renderer.hudRegions[base + 1] = regions[base + 1]
+                renderer.hudRegions[base + 2] = regions[base + 2]
+                renderer.hudRegions[base + 3] = regions[base + 3]
+                renderer.hudRadii[i] = radii[i]
+            }
+        }
+        requestRender()
+    }
+
     fun captureFrame(callback: (Bitmap?) -> Unit) {
         renderer.pendingScreenshotCallback = callback
         renderer.captureRequested.set(true)
@@ -155,9 +172,21 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uBypassLoc = 0
         private var uFrameAlphaLoc = 0
         private var uBackdropBlurLoc = 0
+        private var uViewSizeLoc = 0
+        private var uHudBlurStrengthLoc = 0
+        private var uHudRegionCountLoc = 0
+        private var uHudRegionsLoc = 0
+        private var uHudRadiiLoc = 0
         @Volatile var backdropBlur: Float = 0f
         @Volatile var frameBlendEnabled: Boolean = false
         @Volatile var needsInitialClear: Boolean = true
+        val hudLock = Any()
+        var hudRegionCount: Int = 0
+        var hudBlurStrength: Float = 0f
+        val hudRegions = FloatArray(8 * 4)
+        val hudRadii = FloatArray(8)
+        private val uploadRegions = FloatArray(8 * 4)
+        private val uploadRadii = FloatArray(8)
 
         private val vertexBuffer: FloatBuffer = ByteBuffer
             .allocateDirect(QUAD_VERTICES.size * 4)
@@ -199,6 +228,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
             uFrameAlphaLoc = GLES20.glGetUniformLocation(programId, "uFrameAlpha")
             uBackdropBlurLoc = GLES20.glGetUniformLocation(programId, "uBackdropBlur")
+            uViewSizeLoc = GLES20.glGetUniformLocation(programId, "uViewSize")
+            uHudBlurStrengthLoc = GLES20.glGetUniformLocation(programId, "uHudBlurStrength")
+            uHudRegionCountLoc = GLES20.glGetUniformLocation(programId, "uHudRegionCount")
+            uHudRegionsLoc = GLES20.glGetUniformLocation(programId, "uHudRegions")
+            uHudRadiiLoc = GLES20.glGetUniformLocation(programId, "uHudRadii")
 
             val textures = IntArray(1)
             GLES20.glGenTextures(1, textures, 0)
@@ -306,6 +340,23 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glUniform1i(uBypassLoc, if (bypassFilter) 1 else 0)
             GLES20.glUniform1f(uFrameAlphaLoc, if (frameBlendEnabled) 0.55f else 1.0f)
             GLES20.glUniform1f(uBackdropBlurLoc, backdropBlur)
+            GLES20.glUniform2f(uViewSizeLoc, viewWidth.toFloat(), viewHeight.toFloat())
+            val countSnap: Int
+            val strengthSnap: Float
+            synchronized(hudLock) {
+                countSnap = hudRegionCount
+                strengthSnap = hudBlurStrength
+                if (countSnap > 0) {
+                    System.arraycopy(hudRegions, 0, uploadRegions, 0, countSnap * 4)
+                    System.arraycopy(hudRadii, 0, uploadRadii, 0, countSnap)
+                }
+            }
+            GLES20.glUniform1f(uHudBlurStrengthLoc, strengthSnap)
+            GLES20.glUniform1i(uHudRegionCountLoc, countSnap)
+            if (countSnap > 0) {
+                GLES20.glUniform4fv(uHudRegionsLoc, countSnap, uploadRegions, 0)
+                GLES20.glUniform1fv(uHudRadiiLoc, countSnap, uploadRadii, 0)
+            }
 
             vertexBuffer.position(0)
             GLES20.glVertexAttribPointer(aPositionLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
@@ -471,21 +522,64 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform int uBypass;
             uniform float uFrameAlpha;
             uniform float uBackdropBlur;
+            uniform vec2 uViewSize;
+            uniform float uHudBlurStrength;
+            uniform int uHudRegionCount;
+            uniform vec4 uHudRegions[8];
+            uniform float uHudRadii[8];
+
+            float sdRoundedBox(vec2 p, vec2 b, float r) {
+                vec2 q = abs(p) - b + vec2(r);
+                return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+            }
+
+            vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
+                vec2 step = max(uTexelSize, vec2(0.0008)) * (22.0 * strength);
+                vec3 acc = baseColor * 0.14;
+                // Inner ring (8 taps)
+                vec2 r1 = step * 0.52;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x, 0.0), 0.0, 1.0)).rgb * 0.075;
+                acc += texture2D(sTexture, clamp(uv + vec2( r1.x, 0.0), 0.0, 1.0)).rgb * 0.075;
+                acc += texture2D(sTexture, clamp(uv + vec2(0.0, -r1.y), 0.0, 1.0)).rgb * 0.075;
+                acc += texture2D(sTexture, clamp(uv + vec2(0.0,  r1.y), 0.0, 1.0)).rgb * 0.075;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x * 0.85, -r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
+                acc += texture2D(sTexture, clamp(uv + vec2( r1.x * 0.85, -r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x * 0.85,  r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
+                acc += texture2D(sTexture, clamp(uv + vec2( r1.x * 0.85,  r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
+                // Outer ring (8 taps)
+                vec2 r2 = step * 1.18;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x, 0.0), 0.0, 1.0)).rgb * 0.045;
+                acc += texture2D(sTexture, clamp(uv + vec2( r2.x, 0.0), 0.0, 1.0)).rgb * 0.045;
+                acc += texture2D(sTexture, clamp(uv + vec2(0.0, -r2.y), 0.0, 1.0)).rgb * 0.045;
+                acc += texture2D(sTexture, clamp(uv + vec2(0.0,  r2.y), 0.0, 1.0)).rgb * 0.045;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x * 0.8, -r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
+                acc += texture2D(sTexture, clamp(uv + vec2( r2.x * 0.8, -r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
+                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x * 0.8,  r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
+                acc += texture2D(sTexture, clamp(uv + vec2( r2.x * 0.8,  r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
+                return acc;
+            }
 
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
+                float hudMask = 0.0;
+                if (uHudBlurStrength > 0.01 && uHudRegionCount > 0 && uViewSize.y > 1.0) {
+                    vec2 viewPx = vec2(gl_FragCoord.x, uViewSize.y - gl_FragCoord.y);
+                    for (int i = 0; i < 8; i++) {
+                        if (i >= uHudRegionCount) break;
+                        vec4 rect = uHudRegions[i];
+                        vec2 center = (rect.xy + rect.zw) * 0.5;
+                        vec2 halfSize = (rect.zw - rect.xy) * 0.5;
+                        if (halfSize.x > 0.5 && halfSize.y > 0.5) {
+                            float d = sdRoundedBox(viewPx - center, halfSize, uHudRadii[i]);
+                            hudMask = max(hudMask, smoothstep(1.5, -1.5, d));
+                        }
+                    }
+                }
                 if (uBackdropBlur > 0.01) {
-                    vec2 step = max(uTexelSize, vec2(0.0008)) * (16.0 * uBackdropBlur);
-                    vec3 acc = color * 0.20;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x, 0.0), 0.0, 1.0)).rgb * 0.12;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x, 0.0), 0.0, 1.0)).rgb * 0.12;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(0.0, -step.y), 0.0, 1.0)).rgb * 0.12;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(0.0,  step.y), 0.0, 1.0)).rgb * 0.12;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x * 1.4, -step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x * 1.4, -step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2(-step.x * 1.4,  step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
-                    acc += texture2D(sTexture, clamp(vTexCoord + vec2( step.x * 1.4,  step.y * 1.4), 0.0, 1.0)).rgb * 0.08;
-                    color = acc;
+                    color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
+                } else if (hudMask > 0.01) {
+                    vec3 blurred = sampleFrostedBlur(vTexCoord, color, uHudBlurStrength);
+                    color = mix(color, blurred, hudMask);
                 }
                 if (uBypass == 1) {
                     gl_FragColor = vec4(color, uFrameAlpha);

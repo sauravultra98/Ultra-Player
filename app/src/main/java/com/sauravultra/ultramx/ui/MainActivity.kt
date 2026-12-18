@@ -2449,6 +2449,9 @@ class MainActivity : AppCompatActivity() {
         addSeekSlider(cardVideo, "Popup Menu Blur", 0, 100, prefs.popupMenuBlur, "%") {
             prefs.popupMenuBlur = it; refreshAll()
         }
+        addToggle(cardVideo, "Liquid Glass Player HUD Blur", prefs.playerLiquidGlassBlur) {
+            prefs.playerLiquidGlassBlur = it; refreshAll()
+        }
 
         // CARD 5: Typography & Display DPI
         val cardFont = createCard("Typography & Display DPI", "Global font family & interface scale")

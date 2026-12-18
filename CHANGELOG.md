@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.25
+- **Concept 8 GPU Liquid-Glass Player HUD & Popup Blur (`VideoGlSurfaceView` + `PlayerActivity`)**: Added per-region SDF 17-tap Gaussian blur in the OpenGL video shader behind the top ribbon, bottom ribbon, outer transport circles, and `86dp` Play halo ring (`64dp` crimson core), upgraded popup backdrop blur, added `10` labels to `ic_replay_10`/`ic_forward_10`, aligned Light/Dark popup frost translucency, and added a `"Liquid Glass Player HUD Blur"` toggle in Themes -> Video Player settings.
+
 ## v1.21.24
 - **Flexible MKV Cluster Header Parsing (`MkvClusterSeekMap`)**: Updated `parseClusterHeader` to skip optional `CRC-32` (`0xBF`), `Void` (`0xEC`), `Position` (`0xA7`), and `PrevSize` (`0xAB`) elements before `Timecode` (`0xE7`) inside MKV Clusters so ongoing/muxed MKVs with those elements can seek cleanly.
 

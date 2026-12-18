@@ -430,7 +430,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun syncRenderSurfaceMode() {
-        val shouldUseGl = !currentFilter.isDefault()
+        val shouldUseGl = prefs.playerLiquidGlassBlur || !currentFilter.isDefault()
         useGlShader = shouldUseGl
         PlaybackLogger.log(
             this,
@@ -1182,11 +1182,19 @@ class PlayerActivity : AppCompatActivity() {
         val stroke = palette.strokeColor
         val d = resources.displayMetrics.density
 
-        val ribbonColors = intArrayOf(
-            ColorUtils.setAlphaComponent(Color.WHITE, 46),
-            ColorUtils.setAlphaComponent(Color.BLACK, 52)
-        )
-        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, 115)
+        val liquidGlass = prefs.playerLiquidGlassBlur
+        val ribbonColors = if (liquidGlass) {
+            intArrayOf(
+                ColorUtils.setAlphaComponent(Color.WHITE, 38),
+                ColorUtils.setAlphaComponent(Color.BLACK, 44)
+            )
+        } else {
+            intArrayOf(
+                ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                ColorUtils.setAlphaComponent(Color.BLACK, 52)
+            )
+        }
+        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 108 else 115)
         b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             ribbonColors
@@ -1220,6 +1228,7 @@ class PlayerActivity : AppCompatActivity() {
         ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, iconGlassStroke, 999f, palette.primary)
         ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, iconGlassStroke, 999f)
 
+        val transportButtons = setOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo)
         listOf(
             b.btnBack, b.btnAudio, b.btnPip,
             b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters, b.btnSubtitles
@@ -1228,12 +1237,22 @@ class PlayerActivity : AppCompatActivity() {
             it.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 56),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 16)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 48 else 56),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 16 else 16)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 155))
+                setStroke(
+                    (1f * d).toInt().coerceAtLeast(1),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 132 else 155)
+                )
+            }
+            if (liquidGlass && it in transportButtons) {
+                val sz = (50 * d).toInt()
+                it.layoutParams = it.layoutParams.apply {
+                    width = sz
+                    height = sz
+                }
             }
             it.setColorFilter(Color.WHITE)
             it.scaleX = 1.0f
@@ -1252,17 +1271,34 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayPause.backgroundTintList = null
         val outerHalo = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(ColorUtils.setAlphaComponent(Color.WHITE, 36))
-            setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 180))
+            setColor(ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 28 else 36))
+            setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 165 else 180))
         }
         val innerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.parseColor("#FFFF4D6D"), Color.parseColor("#FFE11D48"), Color.parseColor("#FFBE123C"))
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 128))
+            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
         }
-        val haloInset = (12 * d).toInt()
+        if (liquidGlass) {
+            val haloSize = (86 * d).toInt()
+            val pad = (27 * d).toInt()
+            b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply {
+                width = haloSize
+                height = haloSize
+            }
+            b.btnPlayPause.setPadding(pad, pad, pad, pad)
+        } else {
+            val defSize = (68 * d).toInt()
+            val pad = (18 * d).toInt()
+            b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply {
+                width = defSize
+                height = defSize
+            }
+            b.btnPlayPause.setPadding(pad, pad, pad, pad)
+        }
+        val haloInset = if (liquidGlass) (11 * d).toInt() else (12 * d).toInt()
         b.btnPlayPause.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
             setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
         }
@@ -1277,25 +1313,46 @@ class PlayerActivity : AppCompatActivity() {
             setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
         }
         b.btnDecoder.setTextColor(Color.WHITE)
-        ThemeEngine.applyPillSurface(
-            b.btnPlayerTools,
-            ColorUtils.setAlphaComponent(Color.WHITE, 42),
-            ColorUtils.setAlphaComponent(Color.WHITE, 98),
-            999f,
-            palette.primary
-        )
+        if (liquidGlass) {
+            b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 44),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 20)
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
+            }
+        } else {
+            ThemeEngine.applyPillSurface(
+                b.btnPlayerTools,
+                ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                ColorUtils.setAlphaComponent(Color.WHITE, 98),
+                999f,
+                palette.primary
+            )
+        }
         b.btnPlayerTools.setTextColor(Color.WHITE)
         b.btnPlayerTools.elevation = 3f * d
 
         val popupBgColorTop = ColorUtils.setAlphaComponent(
-            if (palette.isDark) Color.parseColor("#18181C") else Color.parseColor("#FFFFFF"),
-            if (palette.isDark) 208 else 234
+            if (palette.isDark) Color.parseColor("#16161C") else Color.parseColor("#FFFFFF"),
+            if (liquidGlass) {
+                if (palette.isDark) 184 else 198
+            } else {
+                if (palette.isDark) 208 else 234
+            }
         )
         val popupBgColorBot = ColorUtils.setAlphaComponent(
-            if (palette.isDark) Color.parseColor("#101014") else Color.parseColor("#F1F5F9"),
-            if (palette.isDark) 190 else 220
+            if (palette.isDark) Color.parseColor("#0E0E12") else Color.parseColor("#F1F5F9"),
+            if (liquidGlass) {
+                if (palette.isDark) 168 else 182
+            } else {
+                if (palette.isDark) 190 else 220
+            }
         )
-        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 115 else 245)
+        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 110 else 238)
         listOf(b.playerToolsSheet, b.filterStudioSheet, b.playerSelectorSheet).forEach { sheet ->
             sheet.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1307,7 +1364,7 @@ class PlayerActivity : AppCompatActivity() {
             sheet.clipToOutline = true
             sheet.elevation = 16f * d
         }
-        val uiAlpha = (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
+        val uiAlpha = if (liquidGlass) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
         b.playerTopBar.alpha = uiAlpha
         b.playerBottomBar.alpha = uiAlpha
 
@@ -1338,15 +1395,23 @@ class PlayerActivity : AppCompatActivity() {
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
-            height = (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
+            height = if (liquidGlass) {
+                (54 * d).toInt()
+            } else {
+                (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
+            }
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
-            height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
+            height = if (liquidGlass) {
+                (50 * d).toInt()
+            } else {
+                (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
+            }
         }
 
-        val thicknessDp = prefs.progressThicknessDp
-        val trackInactive = ColorUtils.setAlphaComponent(palette.textSecondary, 68)
+        val thicknessDp = if (liquidGlass) minOf(prefs.progressThicknessDp, 5) else prefs.progressThicknessDp
+        val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
             thicknessDp,
@@ -1377,12 +1442,12 @@ class PlayerActivity : AppCompatActivity() {
                     b.playerSelectorSheet.visibility == View.VISIBLE
                 if (popupOpen != lastPopupOpen) {
                     lastPopupOpen = popupOpen
-                    val targetAlpha = if (popupOpen) 0.22f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
+                    val targetAlpha = if (popupOpen) 0.22f else (if (prefs.playerLiquidGlassBlur) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f))
                     b.playerTopBar.alpha = targetAlpha
                     b.playerBottomBar.alpha = targetAlpha
                     val blurEnabled = popupOpen && prefs.popupMenuBlur > 0
                     b.glSurfaceView.setPopupBlur(
-                        if (blurEnabled) (prefs.popupMenuBlur.coerceIn(25, 100) / 70f).coerceIn(0.65f, 1.4f) else 0f
+                        if (blurEnabled) (prefs.popupMenuBlur.coerceIn(25, 100) / 65f).coerceIn(0.75f, 1.45f) else 0f
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val eff = if (blurEnabled) {
@@ -1396,8 +1461,52 @@ class PlayerActivity : AppCompatActivity() {
                         b.subtitleView.setRenderEffect(eff)
                     }
                 }
+                updateHudBlurRegions()
             }
         }
+        b.controlsOverlay.post { updateHudBlurRegions() }
+    }
+
+    private fun updateHudBlurRegions() {
+        val popupOpen = b.filterStudioSheet.visibility == View.VISIBLE ||
+            b.playerToolsSheet.visibility == View.VISIBLE ||
+            b.playerSelectorSheet.visibility == View.VISIBLE
+        if (!prefs.playerLiquidGlassBlur || !isControlsVisible || popupOpen || b.glSurfaceView.visibility != View.VISIBLE) {
+            b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
+            return
+        }
+        val glLoc = IntArray(2)
+        val vLoc = IntArray(2)
+        b.glSurfaceView.getLocationInWindow(glLoc)
+        val targets = listOf(
+            b.playerTopBar,
+            b.playerBottomBar,
+            b.btnPrevVideo,
+            b.btnRew10,
+            b.btnPlayPause,
+            b.btnFwd10,
+            b.btnNextVideo
+        )
+        val regions = FloatArray(8 * 4)
+        val radii = FloatArray(8)
+        var count = 0
+        for (v in targets) {
+            if (v.visibility == View.VISIBLE && v.width > 0 && v.height > 0 && count < 8) {
+                v.getLocationInWindow(vLoc)
+                val left = (vLoc[0] - glLoc[0]).toFloat()
+                val top = (vLoc[1] - glLoc[1]).toFloat()
+                val right = left + v.width.toFloat()
+                val bottom = top + v.height.toFloat()
+                val base = count * 4
+                regions[base] = left
+                regions[base + 1] = top
+                regions[base + 2] = right
+                regions[base + 3] = bottom
+                radii[count] = minOf(v.width, v.height) * 0.5f
+                count++
+            }
+        }
+        b.glSurfaceView.setHudBlurRegions(regions, radii, count, 1.15f)
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
@@ -1965,8 +2074,13 @@ class PlayerActivity : AppCompatActivity() {
     private fun setControlsVisible(visible: Boolean) {
         isControlsVisible = visible
         b.controlsOverlay.visibility = if (visible) View.VISIBLE else View.GONE
-        if (visible) scheduleHideControls()
-        else handler.removeCallbacks(hideControlsRunnable)
+        if (visible) {
+            b.controlsOverlay.post { updateHudBlurRegions() }
+            scheduleHideControls()
+        } else {
+            updateHudBlurRegions()
+            handler.removeCallbacks(hideControlsRunnable)
+        }
     }
 
     private fun scheduleHideControls() {
