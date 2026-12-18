@@ -723,8 +723,18 @@ class FolderAdapter(
                 )
             }
             ThemeEngine.attachSpringTouch(cardRoot, palette.isFluid || isColorful)
-            ivFolder.setImageResource(iconRes)
-            ivFolder.setColorFilter(if (prefs.acrylicFolderCardsEnabled) Color.parseColor("#BE123C") else folderAccent)
+            if (iconRes == R.drawable.ic_folder) {
+                ivFolder.clearColorFilter()
+                ivFolder.setImageDrawable(
+                    createModernFolderDrawable(
+                        if (prefs.acrylicFolderCardsEnabled) palette.primary else folderAccent,
+                        cardRoot.resources.displayMetrics.density
+                    )
+                )
+            } else {
+                ivFolder.setImageResource(iconRes)
+                ivFolder.setColorFilter(folderAccent)
+            }
             ThemeEngine.applyIconBadgeShape(
                 iconBadge,
                 ivFolder,
@@ -750,6 +760,46 @@ class FolderAdapter(
             cardRoot.setOnLongClickListener {
                 onFolderLongClick(folder, it)
                 true
+            }
+        }
+
+        private fun createModernFolderDrawable(accent: Int, d: Float): android.graphics.drawable.Drawable {
+            val backDark = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.BLACK, 0.28f)
+            val backMid = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.BLACK, 0.16f)
+            val frontTop = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.28f)
+            val frontBot = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.BLACK, 0.14f)
+
+            val backTab = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(backMid, backDark)
+            ).apply {
+                cornerRadii = floatArrayOf(3f * d, 3f * d, 3f * d, 3f * d, 0f, 0f, 0f, 0f)
+            }
+            val backBody = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(backMid, backDark)
+            ).apply {
+                cornerRadius = 3.5f * d
+            }
+            val innerSheet = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#F2FFFFFF"), Color.parseColor("#CCFFFFFF"))
+            ).apply {
+                cornerRadius = 2f * d
+            }
+            val frontPocket = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(frontTop, accent, frontBot)
+            ).apply {
+                cornerRadius = 3.5f * d
+                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 120))
+            }
+
+            return android.graphics.drawable.LayerDrawable(arrayOf(backTab, backBody, innerSheet, frontPocket)).apply {
+                setLayerInset(0, 0, (1.5f * d).toInt(), (10f * d).toInt(), (13f * d).toInt())
+                setLayerInset(1, 0, (3f * d).toInt(), 0, (1.5f * d).toInt())
+                setLayerInset(2, (2f * d).toInt(), (4.5f * d).toInt(), (2f * d).toInt(), (8f * d).toInt())
+                setLayerInset(3, 0, (6.5f * d).toInt(), 0, (1.5f * d).toInt())
             }
         }
     }

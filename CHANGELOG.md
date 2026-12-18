@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.43
+- **Modern 3D Layered Folder Card Icon (`VideoAdapter`)**: Replaced the flat Material folder vector in `FolderVH` with a modern multi-layered 3D depth drawable (`createModernFolderDrawable`) featuring a recessed back tab, peeking frosted document sheet, gradient front pocket, and top specular highlight tinted with the active theme accent.
+
 ## v1.21.42
 - **Idle-State Glass Pills (`FrostedGlassBackdropDrawable`, `MainActivity`)**: Erased capture bitmaps to `Color.TRANSPARENT` and preserved alpha across `fastBoxBlur` so `Search`, the 3-dot menu, and action chips (`Watched`, `My List`, `4K / HD`, `File Explorer`) no longer turn opaque black in the idle unscrolled state; switched Dark mode `aggrGlass` pill tints to a translucent white frost sheen (`52 -> 16` alpha) so the ambient crimson header glow shines through cleanly.
 
