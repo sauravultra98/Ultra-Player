@@ -34,6 +34,9 @@ class FrostedGlassBackdropDrawable(
 
     private var scaledBitmap: Bitmap? = null
     private var captureCanvas: Canvas? = null
+    private var blurPixels: IntArray? = null
+    private var blurTmp: IntArray? = null
+    private var lastCaptureMs = 0L
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -109,11 +112,15 @@ class FrostedGlassBackdropDrawable(
         // Skip capture if target doesn't overlap the source view vertically
         if (dy + h <= 0f || dy >= source.height.toFloat()) return null
 
-        val scale = 0.25f
-        val bw = (w * scale).toInt().coerceIn(16, 320)
-        val bh = (h * scale).toInt().coerceIn(12, 160)
+        val scale = 0.125f
+        val bw = (w * scale).toInt().coerceIn(12, 160)
+        val bh = (h * scale).toInt().coerceIn(8, 80)
 
         var bmp = scaledBitmap
+        val now = android.os.SystemClock.uptimeMillis()
+        if (bmp != null && bmp.width == bw && bmp.height == bh && (now - lastCaptureMs) < 24L) {
+            return bmp
+        }
         if (bmp == null || bmp.width != bw || bmp.height != bh) {
             bmp?.recycle()
             bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
@@ -131,13 +138,12 @@ class FrostedGlassBackdropDrawable(
             source.draw(cc)
             cc.restoreToCount(cSave)
             if (aggressive) {
-                fastBoxBlur(bmp, radius = 4)
-                fastBoxBlur(bmp, radius = 4)
-                fastBoxBlur(bmp, radius = 3)
-            } else {
                 fastBoxBlur(bmp, radius = 3)
                 fastBoxBlur(bmp, radius = 2)
+            } else {
+                fastBoxBlur(bmp, radius = 2)
             }
+            lastCaptureMs = now
         } catch (_: Exception) {
             return null
         } finally {
@@ -150,8 +156,9 @@ class FrostedGlassBackdropDrawable(
         val w = bmp.width
         val h = bmp.height
         if (w <= 2 || h <= 2 || radius <= 0) return
-        val pixels = IntArray(w * h)
-        val tmp = IntArray(w * h)
+        val len = w * h
+        val pixels = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
+        val tmp = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
         bmp.getPixels(pixels, 0, w, 0, 0, w, h)
         val div = radius * 2 + 1
 

@@ -645,11 +645,16 @@ class PlayerActivity : AppCompatActivity() {
                 val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
                 val prog = sb?.progress ?: 0
                 val target = (dur * prog) / 1000L
+                if (scrubRetrieverUri != videoUriString) {
+                    scrubPreviewThumb?.setImageDrawable(null)
+                    lastScrubDecodeMs = -10_000L
+                }
                 updateScrubPreview(target, prog)
             }
 
             override fun onStopTrackingTouch(sb: SeekBar?) {
                 isUserSeeking = false
+                pendingScrubDecodeMs = -1L
                 scrubPreviewCard?.visibility = View.GONE
                 val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
                 val target = (dur * (sb?.progress ?: 0)) / 1000L
@@ -705,15 +710,16 @@ class PlayerActivity : AppCompatActivity() {
         }
         card.addView(thumb)
         card.addView(timeTv)
+        val overlayParent = b.playerBottomBar.parent as android.view.ViewGroup
         val rootLp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
             androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT,
             androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT
         ).apply {
             startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
             bottomToTop = R.id.playerBottomBar
-            bottomMargin = (10 * d).toInt()
+            bottomMargin = (8 * d).toInt()
         }
-        (b.root as android.view.ViewGroup).addView(card, rootLp)
+        overlayParent.addView(card, rootLp)
         scrubPreviewCard = card
         scrubPreviewThumb = thumb
         scrubPreviewTime = timeTv
@@ -733,22 +739,23 @@ class PlayerActivity : AppCompatActivity() {
         card.visibility = View.VISIBLE
 
         val sb = b.seekBar
+        val overlayParent = b.playerBottomBar.parent as android.view.ViewGroup
         val loc = IntArray(2)
         sb.getLocationInWindow(loc)
-        val rootLoc = IntArray(2)
-        b.root.getLocationInWindow(rootLoc)
+        val parentLoc = IntArray(2)
+        overlayParent.getLocationInWindow(parentLoc)
         val usableW = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
-        val thumbX = (loc[0] - rootLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
+        val thumbX = (loc[0] - parentLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
         val cardW = if (card.width > 0) card.width else (168 * d).toInt()
         val minX = (14 * d)
-        val maxX = (b.root.width - cardW - 14 * d).coerceAtLeast(minX)
+        val maxX = (overlayParent.width - cardW - 14 * d).coerceAtLeast(minX)
         card.translationX = (thumbX - cardW * 0.5f).coerceIn(minX, maxX)
 
         requestScrubFrame(targetMs)
     }
 
     private fun requestScrubFrame(targetMs: Long) {
-        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 800L && scrubPreviewThumb?.drawable != null) {
+        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 1500L && scrubPreviewThumb?.drawable != null) {
             return
         }
         pendingScrubDecodeMs = targetMs
@@ -759,7 +766,7 @@ class PlayerActivity : AppCompatActivity() {
             try {
                 while (true) {
                     val msToDecode = pendingScrubDecodeMs
-                    if (msToDecode < 0L) break
+                    if (msToDecode < 0L || !isUserSeeking) break
                     pendingScrubDecodeMs = -1L
                     if (scrubRetrieverUri != uriStr || scrubRetriever == null) {
                         runCatching { scrubRetriever?.release() }
@@ -784,14 +791,16 @@ class PlayerActivity : AppCompatActivity() {
                         }
                     }.getOrNull()
                     lastScrubDecodeMs = msToDecode
-                    if (bmp != null) {
+                    if (bmp != null && pendingScrubDecodeMs < 0L && isUserSeeking) {
                         runOnUiThread {
                             if (!isFinishing && !isDestroyed && isUserSeeking) {
                                 scrubPreviewThumb?.setImageBitmap(bmp)
                             }
                         }
+                    } else {
+                        bmp?.recycle()
                     }
-                    if (pendingScrubDecodeMs < 0L) break
+                    if (pendingScrubDecodeMs < 0L || !isUserSeeking) break
                 }
             } catch (_: Exception) {
             } finally {

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.47
+- **Light Mode Folder Halo, Scrub Preview Placement & 165Hz Smoothness (`VideoAdapter`, `PlayerActivity`, `FrostedGlassBackdropDrawable`, `MainActivity`)**: Made the `FolderVH` outer glass halo clearly visible in Light Mode (`#64748B` -> `#475569` slate glass with `1px` rim); attached `scrubPreviewCard` to `controlsOverlay` so it anchors directly above the seekbar instead of the top of the screen and drops stale async frames; and optimized `FrostedGlassBackdropDrawable` (`1/8` downsample, reusable `IntArray` buffers, `24ms` capture throttle) + `RecyclerView` caching (`10` views) for buttery 165Hz scrolling.
+
 ## v1.21.46
 - **Glass-Halo Folder Icon & YouTube-Style Seekbar Scrub Preview (`VideoAdapter`, `PlayerActivity`)**: Styled `FolderVH`'s `iconBadge` to match the double-layered glass halo + solid accent inner circle of the Play FAB with a crisp white minimal folder icon; and added a YouTube-style live thumbnail + timestamp/delta seconds preview card (`scrubPreviewCard` via background `MediaMetadataRetriever`) that tracks the seekBar thumb while scrubbing.
 

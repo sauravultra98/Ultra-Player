@@ -213,14 +213,15 @@ class FolderAdapter(
                             androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 42),
                             androidx.core.graphics.ColorUtils.setAlphaComponent(Color.BLACK, 48)
                         ) else intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 175),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#E8EEF6"), 145)
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 42),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#475569"), 62)
                         )
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
                             1,
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 78 else 160)
+                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 78)
+                            else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#334155"), 88)
                         )
                     }
                     val accentDark = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.BLACK, 0.14f)

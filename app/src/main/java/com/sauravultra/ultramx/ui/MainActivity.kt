@@ -1253,6 +1253,7 @@ class MainActivity : AppCompatActivity() {
         b.bottomNavContainer.elevation = 2f * d
         if (b.recyclerView.tag != "glass_scroll_hooked") {
             b.recyclerView.tag = "glass_scroll_hooked"
+            b.recyclerView.setItemViewCacheSize(10)
             val invalidateGlass: () -> Unit = {
                 b.bottomNavContainer.invalidate()
                 b.topSearchPill.invalidate()
@@ -1264,11 +1265,13 @@ class MainActivity : AppCompatActivity() {
             }
             b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                    invalidateGlass()
+                    if (dy != 0) invalidateGlass()
                 }
             })
             b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
-                invalidateGlass()
+                if (b.swipeRefresh.visibility != View.VISIBLE) {
+                    invalidateGlass()
+                }
             }
         }
         b.headerContainer.elevation = 16f * d
