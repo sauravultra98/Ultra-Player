@@ -51,7 +51,15 @@ class OtaBottomSheet(
                 .toInt()
                 .coerceAtMost((440 * d).toInt())
             setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
-            ThemeEngine.styleDialogWindow(this, palette)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            val lp = attributes
+            lp.dimAmount = if (palette.isDark) 0.48f else 0.34f
+            val prefs = UltraMxApp.instance.prefs
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && prefs.popupMenuBlur > 0) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                lp.blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(28, 64)
+            }
+            attributes = lp
         }
 
         val topBg = ColorUtils.setAlphaComponent(
