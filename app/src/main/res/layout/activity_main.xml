@@ -759,7 +759,7 @@
                 android:id="@+id/ivNavFolders"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_folder" />
+                android:src="@drawable/ic_nav_folders" />
 
             <TextView
                 android:id="@+id/tvNavFolders"
@@ -784,7 +784,7 @@
                 android:id="@+id/ivNavVideos"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_video" />
+                android:src="@drawable/ic_nav_videos" />
 
             <TextView
                 android:id="@+id/tvNavVideos"
@@ -809,7 +809,7 @@
                 android:id="@+id/ivNavStreams"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_palette" />
+                android:src="@drawable/ic_nav_themes" />
 
             <TextView
                 android:id="@+id/tvNavStreams"

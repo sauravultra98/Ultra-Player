@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.31
+- **Full Header & Filter Chip Live Blur, Frosted Card/TopLip Sheen, Halo FAB Blur & Modern Dock Icons (`MainActivity`, `VideoAdapter`, `activity_main.xml`)**: Enabled scrolling behind `headerContainer` on Folders & Videos tabs so `topSearchPill`, `headerMenuPill`, and filter chips blur live on scroll; added `FrostedGlassBackdropDrawable` to `fabResumePlay` outer halo and unselected filter chips; added frosted glass sheen to folder `topLip` and `cardFrostSheen` behind the carousel; and replaced bottom dock icons with modern rounded vectors (`ic_nav_folders`, `ic_nav_videos`, `ic_nav_themes`).
+
 ## v1.21.30
 - **Restore Folder Notch/Carousel, Glass Halo FAB & Confined Neutral Popup UI (`VideoAdapter`, `MainActivity`, `PlayerActivity`, `ThemeEngine`)**: Reverted folder notch and carousel sizing/clipping while keeping improved metadata pills; styled `fabResumePlay` with the player UI double-layered glass halo; confined player popup blur strictly to the open popup sheet rect (no full-screen blur beside the popup); removed blue tint from popup sheets/tracks; unified popup SeekBars with the player UI seekbar; upgraded popup radio buttons to modern glass pill rows; and made the brightness/volume OSD a full circular stadium pill (`999f`).
 

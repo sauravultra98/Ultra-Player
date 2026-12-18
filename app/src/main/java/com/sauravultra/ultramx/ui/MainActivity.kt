@@ -1097,14 +1097,24 @@ class MainActivity : AppCompatActivity() {
         b.tvEmptyBody.setTextColor(palette.textSecondary)
         b.btnEmptyPrimary.setBackgroundColor(palette.primary)
 
-        val fabOuterHalo = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 34 else 22))
-            setStroke(
-                (1.2f * d).toInt().coerceAtLeast(1),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 170 else 235)
-            )
+        val fabSourceProvider: () -> View? = {
+            when {
+                b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
+                else -> null
+            }
         }
+        val fabOuterHalo = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = b.fabResumePlay,
+            backdropSourceProvider = fabSourceProvider,
+            cornerRadiusPx = 999f * d,
+            tintTop = ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.WHITE, if (palette.isDark) 42 else 170),
+            tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 48 else 140),
+            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 170 else 235),
+            strokeWidthPx = 1.2f * d,
+            fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4")
+        )
         val fabInnerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
@@ -1121,6 +1131,7 @@ class MainActivity : AppCompatActivity() {
         b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
             setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
         }
+        b.fabResumePlay.clipToOutline = true
         val fabPad = (18 * d).toInt()
         b.fabResumePlay.setPadding(fabPad, fabPad, fabPad, fabPad)
         b.fabResumePlay.elevation = 10f * d
@@ -1178,17 +1189,22 @@ class MainActivity : AppCompatActivity() {
         b.bottomNavContainer.elevation = if (palette.isDark) 12f * d else 14f * d
         if (b.recyclerView.tag != "glass_scroll_hooked") {
             b.recyclerView.tag = "glass_scroll_hooked"
-            b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                    b.bottomNavContainer.invalidate()
-                    b.topSearchPill.invalidate()
-                    b.headerMenuPill.invalidate()
-                }
-            })
-            b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
+            val invalidateGlass: () -> Unit = {
                 b.bottomNavContainer.invalidate()
                 b.topSearchPill.invalidate()
                 b.headerMenuPill.invalidate()
+                b.fabResumePlay.invalidate()
+                for (i in 0 until b.kmFilterChipsRow.childCount) {
+                    b.kmFilterChipsRow.getChildAt(i)?.invalidate()
+                }
+            }
+            b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                    invalidateGlass()
+                }
+            })
+            b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
+                invalidateGlass()
             }
         }
         b.headerContainer.elevation = 16f * d
@@ -1539,18 +1555,26 @@ class MainActivity : AppCompatActivity() {
     private fun updateTopScrollLayout() {
         val d = resources.displayMetrics.density
         val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-        val allowTopScroll = prefs.cinematicUiEnabled && prefs.cinematicScrollTopBar && (currentTab == Tab.VIDEOS || activeFolder != null)
+        val allowTopScroll = prefs.cinematicUiEnabled
         if (allowTopScroll) {
             swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
             val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (156 * d).toInt()
             b.recyclerView.clipToPadding = false
             b.recyclerView.setPadding(0, topPad, 0, (110 * d).toInt())
+            if (b.headerContainer.bottom <= 0) {
+                b.headerContainer.post {
+                    val h = b.headerContainer.bottom
+                    if (h > 0 && b.recyclerView.paddingTop != h) {
+                        b.recyclerView.setPadding(0, h, 0, (110 * d).toInt())
+                    }
+                }
+            }
         } else {
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToBottom = R.id.headerContainer
             b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, if (prefs.cinematicUiEnabled) (4 * d).toInt() else 0, 0, (110 * d).toInt())
+            b.recyclerView.setPadding(0, 0, 0, (110 * d).toInt())
         }
         b.swipeRefresh.layoutParams = swipeLp
     }
@@ -1680,11 +1704,25 @@ class MainActivity : AppCompatActivity() {
                             cherry
                         )
                     } else {
-                        background = android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
-                            setColor(inactiveFill)
-                            setStroke((1f * d).toInt().coerceAtLeast(1), inactiveStroke)
+                        val chipSourceProvider: () -> View? = {
+                            when {
+                                b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                                b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                                b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
+                                else -> null
+                            }
                         }
+                        background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                            targetView = this,
+                            backdropSourceProvider = chipSourceProvider,
+                            cornerRadiusPx = 999f * d,
+                            tintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 165) else ColorUtils.setAlphaComponent(Color.WHITE, 210),
+                            tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 185) else ColorUtils.setAlphaComponent(Color.parseColor("#EDF2F8"), 190),
+                            strokeColor = inactiveStroke,
+                            strokeWidthPx = 1f * d,
+                            fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
+                        )
+                        clipToOutline = true
                     }
                     setTextColor(if (selected) Color.WHITE else if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
                     setOnClickListener {

@@ -1312,9 +1312,11 @@ class PlayerActivity : AppCompatActivity() {
             setColor(ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 28 else 36))
             setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 165 else 180))
         }
+        val accentLight = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f)
+        val accentDark = ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.15f)
         val innerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.parseColor("#FFFF4D6D"), Color.parseColor("#FFE11D48"), Color.parseColor("#FFBE123C"))
+            intArrayOf(accentLight, palette.primary, accentDark)
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
@@ -1345,7 +1347,7 @@ class PlayerActivity : AppCompatActivity() {
 
         b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48"))
+            intArrayOf(accentLight, palette.primary)
         ).apply {
             cornerRadius = 999f * d
             setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))

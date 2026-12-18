@@ -110,20 +110,38 @@ class FolderAdapter(
                     cornerRadius = 22f * d
                     setStroke((1.1f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
+                val cardFrostSheen = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (palette.isDark) intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 26),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 6),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 14)
+                    ) else intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 140),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 40),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 16)
+                    )
+                ).apply { cornerRadius = 22f * d }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    if (palette.isDark) intArrayOf(Color.parseColor("#EC1F2028"), Color.parseColor("#CC14141A"))
-                    else intArrayOf(Color.parseColor("#DDE4EE"), Color.parseColor("#EFF3F8"))
+                    if (palette.isDark) intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 54),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 20)
+                    ) else intArrayOf(
+                        Color.parseColor("#EEF2F8"),
+                        Color.parseColor("#DCE4F0")
+                    )
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68) else Color.parseColor("#C5CFDD")
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.parseColor("#C5CFDD")
                     )
                 }
-                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
+                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape, cardFrostSheen)).apply {
                     setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (4 * d).toInt())
-                    setLayerInset(1, 0, (5 * d).toInt(), 0, 0)
+                    setLayerInset(1, 0, (4 * d).toInt(), 0, 0)
+                    setLayerInset(2, 0, (4 * d).toInt(), 0, 0)
                 }
                 cardRoot.elevation = if (palette.isDark) 10f * d else 7f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
