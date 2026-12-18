@@ -79,8 +79,6 @@ class FrostedGlassBackdropDrawable(
             srcRect.set(0, 0, bmp.width, bmp.height)
             dstRect.set(boundsF)
             canvas.drawBitmap(bmp, srcRect, dstRect, paint)
-        } else {
-            canvas.drawColor(fallbackBgColor)
         }
 
         canvas.drawRoundRect(boundsF, r, r, tintPaint)

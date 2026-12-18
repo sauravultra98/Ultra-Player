@@ -1294,6 +1294,23 @@ class PlayerActivity : AppCompatActivity() {
             }
             b.osdVerticalLabel.setTextColor(Color.WHITE)
             b.osdVerticalIcon.setColorFilter(Color.WHITE)
+            val osdIconSize = (34 * d).toInt()
+            val osdIconPad = (7 * d).toInt()
+            b.osdVerticalIcon.layoutParams = b.osdVerticalIcon.layoutParams.apply {
+                width = osdIconSize
+                height = osdIconSize
+            }
+            b.osdVerticalIcon.setPadding(osdIconPad, osdIconPad, osdIconPad, osdIconPad)
+            b.osdVerticalIcon.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 52),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 135))
+            }
             b.osdCenterTitle.setTextColor(Color.WHITE)
             b.osdCenterSubtitle.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 210))
         } else {

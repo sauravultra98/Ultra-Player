@@ -967,10 +967,10 @@ class MainActivity : AppCompatActivity() {
                 else -> null
             }
         }
-        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 165) else ColorUtils.setAlphaComponent(Color.WHITE, 215)
-        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 185) else ColorUtils.setAlphaComponent(Color.parseColor("#EDF2F8"), 195)
-        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#CBD5E1")
-        val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#F4F6FA")
+        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
+        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
+        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE
+        val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
         b.topSearchPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.topSearchPill,
             backdropSourceProvider = headerSourceProvider,
@@ -1716,9 +1716,9 @@ class MainActivity : AppCompatActivity() {
                             targetView = this,
                             backdropSourceProvider = chipSourceProvider,
                             cornerRadiusPx = 999f * d,
-                            tintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 165) else ColorUtils.setAlphaComponent(Color.WHITE, 210),
-                            tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 185) else ColorUtils.setAlphaComponent(Color.parseColor("#EDF2F8"), 190),
-                            strokeColor = inactiveStroke,
+                            tintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190),
+                            tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150),
+                            strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE,
                             strokeWidthPx = 1f * d,
                             fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
                         )

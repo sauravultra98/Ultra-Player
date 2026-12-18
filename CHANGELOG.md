@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.32
+- **Top-Aligned Carousel with Frosted Header Overlay, Player OSD Icon Glass Pill & Luminous Header/Chip Glass (`VideoAdapter`, `PlayerActivity`, `MainActivity`, `FrostedGlassBackdropDrawable`)**: Extended folder `coverflow_deck` up to touch the top of the card with `headerRow` (icon, title, metadata pills) floating on top over a frosted gradient scrim; added a circular frosted glass pill behind the brightness/volume icon (`osdVerticalIcon`); and matched `topSearchPill`, `headerMenuPill`, and unselected filter chips to the luminous Player UI title bar glass recipe without opaque fallback fills.
+
 ## v1.21.31
 - **Full Header & Filter Chip Live Blur, Frosted Card/TopLip Sheen, Halo FAB Blur & Modern Dock Icons (`MainActivity`, `VideoAdapter`, `activity_main.xml`)**: Enabled scrolling behind `headerContainer` on Folders & Videos tabs so `topSearchPill`, `headerMenuPill`, and filter chips blur live on scroll; added `FrostedGlassBackdropDrawable` to `fabResumePlay` outer halo and unselected filter chips; added frosted glass sheen to folder `topLip` and `cardFrostSheen` behind the carousel; and replaced bottom dock icons with modern rounded vectors (`ic_nav_folders`, `ic_nav_videos`, `ic_nav_themes`).
 
