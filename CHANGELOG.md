@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.33
+- **Restore Non-Stretched Carousel, Frosted OSD Icon Circle & Rounded Progress Bar End-Caps (`VideoAdapter`, `PlayerActivity`, `ThemeEngine`)**: Reverted folder `coverflow_deck` and `headerRow` back to the non-stretched `v1.21.31` layout; added richer frosted glass sheen to the brightness/volume OSD icon circle (`osdVerticalIcon`); and switched `ThemeEngine.createProgressDrawable` from `ClipDrawable` to `ScaleDrawable` so the red progress bar keeps rounded circular end-caps at every fill level.
+
 ## v1.21.32
 - **Top-Aligned Carousel with Frosted Header Overlay, Player OSD Icon Glass Pill & Luminous Header/Chip Glass (`VideoAdapter`, `PlayerActivity`, `MainActivity`, `FrostedGlassBackdropDrawable`)**: Extended folder `coverflow_deck` up to touch the top of the card with `headerRow` (icon, title, metadata pills) floating on top over a frosted gradient scrim; added a circular frosted glass pill behind the brightness/volume icon (`osdVerticalIcon`); and matched `topSearchPill`, `headerMenuPill`, and unselected filter chips to the luminous Player UI title bar glass recipe without opaque fallback fills.
 

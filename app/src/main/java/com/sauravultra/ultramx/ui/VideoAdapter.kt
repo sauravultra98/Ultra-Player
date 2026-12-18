@@ -364,27 +364,16 @@ class FolderAdapter(
                         notch.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 170)
                     }
                     notch.visibility = View.VISIBLE
-                    headerRow.elevation = 16f * d
-                    headerRow.translationZ = 16f * d
-                    headerRow.setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (10 * d).toInt())
-                    headerRow.background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        if (palette.isDark) intArrayOf(
-                            Color.parseColor("#D9141418"),
-                            Color.parseColor("#99141418"),
-                            Color.TRANSPARENT
-                        ) else intArrayOf(
-                            Color.parseColor("#EBFFFFFF"),
-                            Color.parseColor("#A6FFFFFF"),
-                            Color.TRANSPARENT
-                        )
-                    ).apply { cornerRadius = 18f * d }
+                    headerRow.elevation = 0f
+                    headerRow.translationZ = 0f
+                    headerRow.setPadding(0, 0, 0, 0)
+                    headerRow.background = null
                     vg.findViewWithTag<View>("coverflow_pager")?.visibility = View.GONE
                     val largeCarousel = prefs.acrylicFolderRows == 3
-                    val deckH = if (largeCarousel) 148 else 114
-                    val heroH = if (largeCarousel) 140 else 106
+                    val deckH = if (largeCarousel) 120 else 84
+                    val heroH = if (largeCarousel) 112 else 78
                     val flankW = if (largeCarousel) 122 else 108
-                    val flankH = if (largeCarousel) 114 else 88
+                    val flankH = if (largeCarousel) 94 else 66
                     val playSz = if (largeCarousel) 42 else 36
                     val scrimH = if (largeCarousel) 42 else 34
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
@@ -395,7 +384,7 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 (deckH * d).toInt()
                             ).apply {
-                                topMargin = (-36 * d).toInt()
+                                topMargin = (5 * d).toInt()
                             }
                             setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
                             clipChildren = false
@@ -405,7 +394,7 @@ class FolderAdapter(
                     } else {
                         (deck.layoutParams as? android.widget.LinearLayout.LayoutParams)?.apply {
                             height = (deckH * d).toInt()
-                            topMargin = (-36 * d).toInt()
+                            topMargin = (5 * d).toInt()
                         }
                         deck.clipChildren = false
                         deck.clipToPadding = false
@@ -524,7 +513,6 @@ class FolderAdapter(
                         }
                         val playCircleContainer = android.widget.FrameLayout(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams((playSz * d).toInt(), (playSz * d).toInt(), android.view.Gravity.CENTER)
-                            translationY = 12f * d
                             elevation = 13f * d
                             clipToOutline = true
                             outlineProvider = ovalOutline

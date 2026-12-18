@@ -1304,13 +1304,14 @@ class PlayerActivity : AppCompatActivity() {
             b.osdVerticalIcon.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 52),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 78),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 30)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 135))
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 165))
             }
+            b.osdVerticalIcon.elevation = 3f * d
             b.osdCenterTitle.setTextColor(Color.WHITE)
             b.osdCenterSubtitle.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 210))
         } else {

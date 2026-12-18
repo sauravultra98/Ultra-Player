@@ -818,9 +818,9 @@ object ThemeEngine {
             cornerRadius = radiusPx
             setColor(primaryColor)
         }
-        val clip = ClipDrawable(fg, Gravity.START, ClipDrawable.HORIZONTAL)
+        val scaledFg = android.graphics.drawable.ScaleDrawable(fg, Gravity.START, 1f, -1f)
         val heightPx = (thicknessDp.coerceIn(2, 16) * density).toInt().coerceAtLeast(3)
-        return LayerDrawable(arrayOf(bg, clip)).apply {
+        return LayerDrawable(arrayOf(bg, scaledFg)).apply {
             setId(0, android.R.id.background)
             setId(1, android.R.id.progress)
             setLayerHeight(0, heightPx)
