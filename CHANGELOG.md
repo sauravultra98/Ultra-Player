@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.37
+- **Minimal OSD Border & Deep Creamy Aggressive Glass Blur Everywhere (`PlayerActivity`, `MainActivity`, `ThemeEngine`, `VideoAdapter`)**: Reduced the brightness/volume OSD card & icon border to a minimal `1px` hairline; enabled `Themes` and `About` tabs to scroll behind `headerContainer` and `bottomNavContainer` when `Aggressive Glassified Blur` is active; added `themesTabContainer` to live glass backdrop providers (`headerSourceProvider`, `dockSourceProvider`, `chipSourceProvider`); and tuned `frostedGradientDrawable`, `FolderVH`, `headerContainer` pills, unselected filter chips, and the floating bottom dock to match the deep creamy live-blur look in both Light and Dark modes.
+
 ## v1.21.36
 - **Revert 10s Seek Icons & Aggressive Glassified Blur Across All Tabs (`MainActivity`, `ThemeEngine`, `VideoAdapter`, `FrostedGlassBackdropDrawable`, `PreferencesManager`)**: Reverted `ic_replay_10` / `ic_forward_10` to `v1.21.33` icons; added an **"Aggressive Glassified Blur (All Tabs)"** toggle (`aggressiveGlassBlur`) that enables a 3-pass creamy backdrop blur, ambient glowing canvas behind all 4 tabs (`Folders`, `Videos`, `Themes`, `About`), and translucent frosted glass surfaces across folder cards, video cards, Themes cards, and About cards.
 

@@ -93,9 +93,9 @@ class FolderAdapter(
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
                 val aggr = prefs.aggressiveGlassBlur
                 val baseBg = if (palette.isDark) {
-                    Color.parseColor(if (aggr) "#B8141418" else "#E4141418")
+                    Color.parseColor(if (aggr) "#9E141418" else "#E4141418")
                 } else {
-                    Color.parseColor(if (aggr) "#D4FFFFFF" else "#F2FFFFFF")
+                    Color.parseColor(if (aggr) "#A8FFFFFF" else "#F2FFFFFF")
                 }
                 val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
                     baseBg,

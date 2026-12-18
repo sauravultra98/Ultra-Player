@@ -258,7 +258,7 @@ object ThemeEngine {
         val topAlpha = if (opacityPct != null) {
             (225f * opacityPct.coerceIn(10, 100) / 100f).toInt().coerceIn(40, 225)
         } else if (aggressive) {
-            if (palette.isDark) (if (elevated) 152 else 128) else (if (elevated) 196 else 174)
+            if (palette.isDark) (if (elevated) 118 else 96) else (if (elevated) 148 else 128)
         } else if (palette.isDark) {
             if (elevated) 190 else 155
         } else {
@@ -267,7 +267,7 @@ object ThemeEngine {
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 18).coerceAtLeast(30)
         } else if (aggressive) {
-            (topAlpha - 24).coerceAtLeast(96)
+            (topAlpha - 24).coerceAtLeast(72)
         } else if (palette.isDark) {
             if (elevated) 165 else 132
         } else {

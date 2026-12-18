@@ -991,13 +991,22 @@ class MainActivity : AppCompatActivity() {
         val headerSourceProvider: () -> View? = {
             when {
                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                b.themesTabContainer.visibility == View.VISIBLE -> b.themesTabContainer
                 b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
                 b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
                 else -> null
             }
         }
-        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
-        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
+        val headerTintTop = if (aggrGlass) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34) else ColorUtils.setAlphaComponent(Color.WHITE, 122)
+        } else {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
+        }
+        val headerTintBot = if (aggrGlass) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 38) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 94)
+        } else {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
+        }
         val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE
         val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
         b.topSearchPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
@@ -1187,12 +1196,18 @@ class MainActivity : AppCompatActivity() {
             (68 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 18 / 100)).coerceIn(68, 88)
         }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
-        val dockTintTop = if (palette.isDark) {
+        val dockTintTop = if (aggrGlass) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1C1C24"), 132)
+            else ColorUtils.setAlphaComponent(Color.WHITE, 128)
+        } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#20202A"), alphaByte)
         } else {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
-        val dockTintBot = if (palette.isDark) {
+        val dockTintBot = if (aggrGlass) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#0E0E14"), 148)
+            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 104)
+        } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(238))
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
@@ -1203,6 +1218,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
                 b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                b.themesTabContainer.visibility == View.VISIBLE -> b.themesTabContainer
                 b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
                 else -> null
             }
@@ -1589,10 +1605,10 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
         val allowTopScroll = prefs.cinematicUiEnabled
+        val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (156 * d).toInt()
         if (allowTopScroll) {
             swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (156 * d).toInt()
             b.recyclerView.clipToPadding = false
             b.recyclerView.setPadding(0, topPad, 0, (110 * d).toInt())
             if (b.headerContainer.bottom <= 0) {
@@ -1600,6 +1616,13 @@ class MainActivity : AppCompatActivity() {
                     val h = b.headerContainer.bottom
                     if (h > 0 && b.recyclerView.paddingTop != h) {
                         b.recyclerView.setPadding(0, h, 0, (110 * d).toInt())
+                    }
+                    if (h > 0 && prefs.cinematicUiEnabled && prefs.aggressiveGlassBlur) {
+                        listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
+                            if (sv.paddingTop != h) {
+                                sv.setPadding(sv.paddingLeft, h, sv.paddingRight, (110 * d).toInt())
+                            }
+                        }
                     }
                 }
             }
@@ -1610,6 +1633,23 @@ class MainActivity : AppCompatActivity() {
             b.recyclerView.setPadding(0, 0, 0, (110 * d).toInt())
         }
         b.swipeRefresh.layoutParams = swipeLp
+
+        val allowTabTopScroll = allowTopScroll && prefs.aggressiveGlassBlur
+        listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
+            val lp = sv.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (allowTabTopScroll) {
+                lp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+                lp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                sv.clipToPadding = false
+                sv.setPadding(sv.paddingLeft, topPad, sv.paddingRight, (110 * d).toInt())
+            } else {
+                lp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+                lp?.topToBottom = R.id.headerContainer
+                sv.clipToPadding = false
+                sv.setPadding(sv.paddingLeft, (8 * d).toInt(), sv.paddingRight, (110 * d).toInt())
+            }
+            sv.layoutParams = lp
+        }
     }
 
     private fun renderCurrentView() {
@@ -1741,20 +1781,34 @@ class MainActivity : AppCompatActivity() {
                             when {
                                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
                                 b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                                b.themesTabContainer.visibility == View.VISIBLE -> b.themesTabContainer
                                 b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
                                 else -> null
                             }
                         }
+                        val aggr = prefs.aggressiveGlassBlur
                         background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                             targetView = this,
                             backdropSourceProvider = chipSourceProvider,
                             cornerRadiusPx = 999f * d,
-                            tintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190),
-                            tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150),
+                            tintTop = if (aggr) {
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34)
+                                else ColorUtils.setAlphaComponent(Color.WHITE, 122)
+                            } else {
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46)
+                                else ColorUtils.setAlphaComponent(Color.WHITE, 190)
+                            },
+                            tintBottom = if (aggr) {
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 38)
+                                else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 94)
+                            } else {
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52)
+                                else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
+                            },
                             strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE,
                             strokeWidthPx = 1f * d,
                             fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4"),
-                            aggressive = prefs.aggressiveGlassBlur
+                            aggressive = aggr
                         )
                         clipToOutline = true
                     }

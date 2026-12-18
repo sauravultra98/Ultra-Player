@@ -1280,7 +1280,7 @@ class PlayerActivity : AppCompatActivity() {
                 )
             ).apply {
                 cornerRadius = 999f * d
-                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 85))
             }
             b.osdCenterCard.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1290,7 +1290,7 @@ class PlayerActivity : AppCompatActivity() {
                 )
             ).apply {
                 cornerRadius = 20f * d
-                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 95))
             }
             b.osdVerticalLabel.setTextColor(Color.WHITE)
             b.osdVerticalIcon.setColorFilter(Color.WHITE)
@@ -1304,12 +1304,12 @@ class PlayerActivity : AppCompatActivity() {
             b.osdVerticalIcon.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 78),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 30)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 64),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 22)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 165))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 85))
             }
             b.osdVerticalIcon.elevation = 3f * d
             b.osdCenterTitle.setTextColor(Color.WHITE)
