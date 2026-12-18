@@ -183,21 +183,42 @@ class MkvClusterSeekMap(
         if (sizeVintLen <= 0 || idx + sizeVintLen + 2 >= buf.size) return null
         idx += sizeVintLen
 
-        // First child inside Cluster should be Timecode (0xE7)
-        if ((buf[idx].toInt() and 0xFF) != 0xE7) return null
-        idx++
-        val tcSizeByte = buf[idx].toInt() and 0xFF
-        val tcSizeLen = vintLength(tcSizeByte)
-        if (tcSizeLen != 1) return null
-        val dataLen = tcSizeByte and 0x7F
-        if (dataLen !in 1..8 || idx + 1 + dataLen > buf.size) return null
-        idx++
+        // Walk up to 4 child elements in case CRC-32 (0xBF), Void (0xEC), Position (0xA7), or PrevSize (0xAB) precedes Timecode (0xE7)
+        for (attempt in 0 until 4) {
+            if (idx + 2 >= buf.size) return null
+            val childId = buf[idx].toInt() and 0xFF
+            if (childId == 0xE7) {
+                idx++
+                val tcSizeByte = buf[idx].toInt() and 0xFF
+                val tcSizeLen = vintLength(tcSizeByte)
+                if (tcSizeLen != 1) return null
+                val dataLen = tcSizeByte and 0x7F
+                if (dataLen !in 1..8 || idx + 1 + dataLen > buf.size) return null
+                idx++
 
-        var tc = 0L
-        for (b in 0 until dataLen) {
-            tc = (tc shl 8) or (buf[idx + b].toInt() and 0xFF).toLong()
+                var tc = 0L
+                for (b in 0 until dataLen) {
+                    tc = (tc shl 8) or (buf[idx + b].toInt() and 0xFF).toLong()
+                }
+                return tc
+            }
+            if (childId == 0xBF || childId == 0xEC || childId == 0xA7 || childId == 0xAB) {
+                idx++
+                val szFirst = buf[idx].toInt() and 0xFF
+                val szLen = vintLength(szFirst)
+                if (szLen <= 0 || idx + szLen > buf.size) return null
+                val mask = 0xFF ushr szLen
+                var childSize = (szFirst and mask).toLong()
+                for (b in 1 until szLen) {
+                    childSize = (childSize shl 8) or (buf[idx + b].toInt() and 0xFF).toLong()
+                }
+                if (childSize < 0L || childSize > 4096L || idx + szLen + childSize.toInt() > buf.size) return null
+                idx += szLen + childSize.toInt()
+            } else {
+                return null
+            }
         }
-        return tc
+        return null
     }
 
     private fun readTimecodeScaleNs(): Long {

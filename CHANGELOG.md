@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.24
+- **Flexible MKV Cluster Header Parsing (`MkvClusterSeekMap`)**: Updated `parseClusterHeader` to skip optional `CRC-32` (`0xBF`), `Void` (`0xEC`), `Position` (`0xA7`), and `PrevSize` (`0xAB`) elements before `Timecode` (`0xE7`) inside MKV Clusters so ongoing/muxed MKVs with those elements can seek cleanly.
+
 ## v1.21.23
 - **Ongoing Download Seek Fix (`MkvClusterSeekMap`)**: Removed the `5%` minimum offset clamp (`coerceIn(0.05, 0.95)`) and fixed `found == null` to shrink `hiPos` below `est` instead of advancing `loPos` into undownloaded `0x00` bytes, so seeking within the downloaded portion of pre-allocated MKVs works instead of snapping to `0`.
 
