@@ -104,16 +104,16 @@ class FolderAdapter(
                 )
                 val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 135 else 74)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 58 else 74)
                 } else {
-                    if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 235) else Color.parseColor("#CFD8E4")
+                    if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 145) else Color.parseColor("#CFD8E4")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 22f * d
-                    setStroke(((if (aggr) 1.25f else 1.1f) * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke(1, acrylicStroke)
                 }
                 val cardFrostSheen = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -139,9 +139,9 @@ class FolderAdapter(
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
-                        (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82)
-                        else if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 220)
+                        1,
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 48)
+                        else if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 125)
                         else Color.parseColor("#C5CFDD")
                     )
                 }
@@ -228,15 +228,15 @@ class FolderAdapter(
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
-                            (1.2f * d).toInt().coerceAtLeast(1),
-                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 140) else Color.WHITE
+                            1,
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 160)
                         )
                     }
                     iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeGlow, badgeCore)).apply {
                         val gPad = (2 * d).toInt()
                         setLayerInset(1, gPad, gPad, gPad, gPad)
                     }
-                    iconBadge.elevation = 3f * d
+                    iconBadge.elevation = 0f
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                         iconBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 90)
                         iconBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 50)
@@ -312,7 +312,11 @@ class FolderAdapter(
                                 pillColors
                             ).apply {
                                 cornerRadius = 999f * d
-                                setStroke((1f * d).toInt().coerceAtLeast(1), pillStrokeColor)
+                                setStroke(
+                                    1,
+                                    if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 55)
+                                    else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#94A3B8"), 110)
+                                )
                             }
                             val glossBand = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -437,7 +441,7 @@ class FolderAdapter(
                                 foreground = android.graphics.drawable.GradientDrawable().apply {
                                     cornerRadius = cRad
                                     setColor(Color.TRANSPARENT)
-                                    setStroke((2.5f * d).toInt().coerceAtLeast(2), if (palette.isDark) Color.parseColor("#B8FFFFFF") else Color.WHITE)
+                                    setStroke((1f * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 110 else 185))
                                 }
                                 clipToOutline = true
                                 outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -536,7 +540,7 @@ class FolderAdapter(
                                 intArrayOf(Color.parseColor("#78FFFFFF"), Color.parseColor("#30FFFFFF"))
                             ).apply {
                                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 90))
                             }
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                                 setRenderEffect(
@@ -556,7 +560,7 @@ class FolderAdapter(
                             background = android.graphics.drawable.GradientDrawable().apply {
                                 shape = android.graphics.drawable.GradientDrawable.OVAL
                                 setColor(Color.TRANSPARENT)
-                                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.parseColor("#E6FFFFFF"))
+                                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 110))
                             }
                         }
                         val playIcon = ImageView(vg.context).apply {

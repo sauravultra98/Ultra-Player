@@ -1022,7 +1022,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
         }
-        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE
+        val headerStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145)
         val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
         b.topSearchPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.topSearchPill,
@@ -1031,7 +1031,7 @@ class MainActivity : AppCompatActivity() {
             tintTop = headerTintTop,
             tintBottom = headerTintBot,
             strokeColor = headerStroke,
-            strokeWidthPx = 1.2f * dHeader,
+            strokeWidthPx = 1f,
             fallbackBgColor = headerFallback,
             aggressive = aggrGlass
         )
@@ -1042,14 +1042,14 @@ class MainActivity : AppCompatActivity() {
             tintTop = headerTintTop,
             tintBottom = headerTintBot,
             strokeColor = headerStroke,
-            strokeWidthPx = 1.2f * dHeader,
+            strokeWidthPx = 1f,
             fallbackBgColor = headerFallback,
             aggressive = aggrGlass
         )
         b.topSearchPill.clipToOutline = true
         b.headerMenuPill.clipToOutline = true
-        b.topSearchPill.elevation = 4f * dHeader
-        b.headerMenuPill.elevation = 4f * dHeader
+        b.topSearchPill.elevation = 0f
+        b.headerMenuPill.elevation = 0f
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
@@ -1166,8 +1166,8 @@ class MainActivity : AppCompatActivity() {
             cornerRadiusPx = 999f * d,
             tintTop = ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.WHITE, if (palette.isDark) 42 else 170),
             tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 48 else 140),
-            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 170 else 235),
-            strokeWidthPx = 1.2f * d,
+            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
+            strokeWidthPx = 1f,
             fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
             aggressive = aggrGlass
         )
@@ -1180,7 +1180,7 @@ class MainActivity : AppCompatActivity() {
             )
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
         }
         val fabHaloInset = (6 * d).toInt()
         b.fabResumePlay.backgroundTintList = null
@@ -1190,7 +1190,7 @@ class MainActivity : AppCompatActivity() {
         b.fabResumePlay.clipToOutline = true
         val fabPad = (18 * d).toInt()
         b.fabResumePlay.setPadding(fabPad, fabPad, fabPad, fabPad)
-        b.fabResumePlay.elevation = 10f * d
+        b.fabResumePlay.elevation = 2f * d
         ThemeEngine.attachSpringTouch(b.fabResumePlay, palette.isFluid)
 
         ThemeEngine.applyBottomBarStyle(
@@ -1227,7 +1227,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.parseColor("#CBD5E1")
+        val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 55 else 145)
         val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
@@ -1245,12 +1245,12 @@ class MainActivity : AppCompatActivity() {
             tintTop = dockTintTop,
             tintBottom = dockTintBot,
             strokeColor = dockStroke,
-            strokeWidthPx = 1.4f * d,
+            strokeWidthPx = 1f,
             fallbackBgColor = dockFallback,
             aggressive = aggrGlass
         )
         b.bottomNavContainer.clipToOutline = true
-        b.bottomNavContainer.elevation = if (palette.isDark) 12f * d else 14f * d
+        b.bottomNavContainer.elevation = 2f * d
         if (b.recyclerView.tag != "glass_scroll_hooked") {
             b.recyclerView.tag = "glass_scroll_hooked"
             val invalidateGlass: () -> Unit = {
@@ -1784,13 +1784,14 @@ class MainActivity : AppCompatActivity() {
                         (34 * d).toInt()
                     ).apply { marginEnd = (8 * d).toInt() }
                     if (selected) {
-                        ThemeEngine.applyPillSurface(
-                            this,
-                            cherry,
-                            ColorUtils.setAlphaComponent(Color.WHITE, 60),
-                            999f,
-                            cherry
-                        )
+                        backgroundTintList = null
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                            cornerRadius = 999f * d
+                            setColor(cherry)
+                            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 65))
+                        }
+                        elevation = 0f
                     } else {
                         val chipSourceProvider: () -> View? = {
                             when {
@@ -1820,8 +1821,8 @@ class MainActivity : AppCompatActivity() {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52)
                                 else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
                             },
-                            strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE,
-                            strokeWidthPx = 1f * d,
+                            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145),
+                            strokeWidthPx = 1f,
                             fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4"),
                             aggressive = aggr
                         )

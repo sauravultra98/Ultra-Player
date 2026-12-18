@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.40
+- **Minimal 1px Borders Everywhere (`MainActivity`, `VideoAdapter`, `ThemeEngine`)**: Switched folder tab action chips, `Search` & 3-dot menu pills, `FolderVH` cards/top-lip/icon-badge/metadata-pills, carousel thumbnails & play button, `fabResumePlay`, `bottomNavContainer`, and `frostedGradientDrawable` cards to subtle `1px` hairline borders and flat elevation.
+
 ## v1.21.39
 - **Minimal 1px Borders Across Player UI (`PlayerActivity`)**: Replaced thick `1dp–1.2dp` borders and heavy `3dp–16dp` 3D elevations on `playerTopBar`, `playerBottomBar`, transport & floating buttons, `btnPlayPause` halo/core, `btnDecoder`, `btnPlayerTools`, `pill2xSpeed`, and popup sheets (`playerToolsSheet`, `filterStudioSheet`, `playerSelectorSheet`) with subtle `1px` hairline borders and flat-glass elevation.
 

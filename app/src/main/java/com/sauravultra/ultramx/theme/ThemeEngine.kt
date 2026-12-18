@@ -284,16 +284,15 @@ object ThemeEngine {
             ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), botAlpha)
         }
         val borderStrokeColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 132 else 96)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 58 else 72)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 235 else 230)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 145 else 185)
         }
         return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             if (showBorder) {
-                val strokePx = ((if (aggressive) 1.25f else 1.15f) * density).toInt().coerceAtLeast(1)
-                setStroke(strokePx, borderStrokeColor)
+                setStroke(1, borderStrokeColor)
             }
         }
     }
