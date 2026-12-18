@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.29
+- **Fix Light Mode Depth, Notch Cut, Pill Contrast & Floating Dock Blur (`MainActivity`, `VideoAdapter`, `FrostedGlassBackdropDrawable`)**: Tuned Light Mode canvas to `#EAEEF4` so white folder cards, stepped `topLip` back-tabs, and cool-slate hairlines pop with real 3D depth; seated the top-left crimson notch flush in its recessed groove; softened `iconBadge` to blush glass; clipped `coverflow_deck` flanking thumbnails cleanly inside card bounds; and upgraded `FrostedGlassBackdropDrawable` to `1/4` scale with overlap bounds checks to eliminate smear artifacts on the floating bottom dock.
+
 ## v1.21.28
 - **Title Bar Screen Aspect Ratio Toggle (`PlayerActivity`, `activity_player.xml`)**: Replaced the title bar floating-window (PiP) button with a quick Screen Aspect Ratio toggle (`ic_aspect` / `cycleAspectMode()`).
 

@@ -101,28 +101,28 @@ class FolderAdapter(
                 val acrylicStroke = if (palette.isDark) {
                     androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 74)
                 } else {
-                    Color.WHITE
+                    Color.parseColor("#CFD8E4")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 22f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke((1.1f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     if (palette.isDark) intArrayOf(Color.parseColor("#EC1F2028"), Color.parseColor("#CC14141A"))
-                    else intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8E8EEF6"))
+                    else intArrayOf(Color.parseColor("#DDE4EE"), Color.parseColor("#EFF3F8"))
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68) else Color.WHITE
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68) else Color.parseColor("#C5CFDD")
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
-                    setLayerInset(0, (10 * d).toInt(), 0, (10 * d).toInt(), (4 * d).toInt())
+                    setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (4 * d).toInt())
                     setLayerInset(1, 0, (5 * d).toInt(), 0, 0)
                 }
                 cardRoot.elevation = if (palette.isDark) 10f * d else 7f * d
@@ -185,36 +185,36 @@ class FolderAdapter(
                     val badgeGlow = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
-                        gradientRadius = 28f * d
+                        gradientRadius = 26f * d
                         colors = intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 105 else 78),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (palette.isDark) 90 else 44),
                             Color.TRANSPARENT
                         )
                     }
                     val badgeCore = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         if (palette.isDark) intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52),
                             androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 16)
                         ) else intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 22)
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.14f),
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.22f)
                         )
                     ).apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setStroke(
                             (1.2f * d).toInt().coerceAtLeast(1),
-                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 150) else Color.WHITE
+                            if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 140) else Color.WHITE
                         )
                     }
                     iconBadge.background = android.graphics.drawable.LayerDrawable(arrayOf(badgeGlow, badgeCore)).apply {
-                        val gPad = (3 * d).toInt().coerceAtLeast(2)
+                        val gPad = (2 * d).toInt()
                         setLayerInset(1, gPad, gPad, gPad, gPad)
                     }
-                    iconBadge.elevation = 6f * d
+                    iconBadge.elevation = 3f * d
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                        iconBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 150)
-                        iconBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 110)
+                        iconBadge.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 90)
+                        iconBadge.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 50)
                     }
                     ivFolder.setColorFilter(accent)
                     tvNewBadge.background = android.graphics.drawable.GradientDrawable(
@@ -256,7 +256,7 @@ class FolderAdapter(
                             Color.parseColor("#E8EEF5FB")
                         )
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#CBD5E1")
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
                     val pillIconTint = if (palette.isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
                     val iconSz = (11 * d).toInt()
@@ -316,17 +316,19 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((40 * d).toInt(), (8 * d).toInt()).apply {
-                                marginStart = (12 * d).toInt()
-                                bottomMargin = (-8 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((42 * d).toInt(), (9 * d).toInt()).apply {
+                                marginStart = (14 * d).toInt()
+                                bottomMargin = (-9 * d).toInt()
                             }
-                            translationY = -12f * d
+                            translationY = -7f * d
                         }
                         vg.addView(notch, 0)
+                    } else {
+                        notch.translationY = -7f * d
                     }
                     val groove = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(if (palette.isDark) Color.parseColor("#CC0A0A0D") else Color.parseColor("#FFD2D6DF"), Color.TRANSPARENT)
+                        intArrayOf(if (palette.isDark) Color.parseColor("#E608080B") else Color.parseColor("#FFC5CFDD"), Color.TRANSPARENT)
                     ).apply { cornerRadius = 999f * d }
                     val accentNotch = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
@@ -348,8 +350,8 @@ class FolderAdapter(
                     val largeCarousel = prefs.acrylicFolderRows == 3
                     val deckH = if (largeCarousel) 120 else 84
                     val heroH = if (largeCarousel) 112 else 78
-                    val flankW = if (largeCarousel) 122 else 108
-                    val flankH = if (largeCarousel) 94 else 66
+                    val flankW = if (largeCarousel) 104 else 88
+                    val flankH = if (largeCarousel) 92 else 66
                     val playSz = if (largeCarousel) 42 else 36
                     val scrimH = if (largeCarousel) 42 else 34
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
@@ -363,12 +365,14 @@ class FolderAdapter(
                                 topMargin = (5 * d).toInt()
                             }
                             setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
-                            clipChildren = false
-                            clipToPadding = false
+                            clipChildren = true
+                            clipToPadding = true
                         }
                         vg.addView(deck)
                     } else {
                         deck.layoutParams = deck.layoutParams.apply { height = (deckH * d).toInt() }
+                        deck.clipChildren = true
+                        deck.clipToPadding = true
                     }
                     if (validVideos.isEmpty()) {
                         deck.visibility = View.GONE
@@ -385,12 +389,12 @@ class FolderAdapter(
                                     gravity
                                 ).apply {
                                     if (wDp == 0) {
-                                        marginStart = (48 * d).toInt()
-                                        marginEnd = (48 * d).toInt()
+                                        marginStart = (52 * d).toInt()
+                                        marginEnd = (52 * d).toInt()
                                     } else if (gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
-                                        marginStart = (6 * d).toInt()
+                                        marginStart = (4 * d).toInt()
                                     } else {
-                                        marginEnd = (6 * d).toInt()
+                                        marginEnd = (4 * d).toInt()
                                     }
                                 }
                                 val cRad = if (wDp == 0) 12f * d else 10f * d

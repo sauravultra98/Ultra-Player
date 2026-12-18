@@ -914,8 +914,8 @@ class MainActivity : AppCompatActivity() {
                 b.rootContainer.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     intArrayOf(
-                        ColorUtils.blendARGB(Color.parseColor("#FAFAFA"), palette.primary, 0.06f),
-                        Color.parseColor("#FAFAFA")
+                        ColorUtils.blendARGB(Color.parseColor("#EAEEF4"), palette.primary, 0.05f),
+                        Color.parseColor("#EAEEF4")
                     )
                 )
             }
@@ -950,7 +950,7 @@ class MainActivity : AppCompatActivity() {
                 if (palette.isDark) {
                     intArrayOf(Color.parseColor("#E6000000"), ColorUtils.setAlphaComponent(cherry, 64), Color.TRANSPARENT)
                 } else {
-                    intArrayOf(Color.parseColor("#F0FAFAFA"), ColorUtils.setAlphaComponent(cherry, 36), Color.TRANSPARENT)
+                    intArrayOf(Color.parseColor("#EBEEF4"), ColorUtils.setAlphaComponent(cherry, 24), Color.TRANSPARENT)
                 }
             )
         } else {
@@ -967,10 +967,10 @@ class MainActivity : AppCompatActivity() {
                 else -> null
             }
         }
-        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 155) else ColorUtils.setAlphaComponent(Color.WHITE, 195)
-        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 175) else ColorUtils.setAlphaComponent(Color.parseColor("#F1F5FA"), 175)
-        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
-        val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EFF1F5")
+        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 165) else ColorUtils.setAlphaComponent(Color.WHITE, 215)
+        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 185) else ColorUtils.setAlphaComponent(Color.parseColor("#EDF2F8"), 195)
+        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#CBD5E1")
+        val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#F4F6FA")
         b.topSearchPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.topSearchPill,
             backdropSourceProvider = headerSourceProvider,
@@ -1113,23 +1113,23 @@ class MainActivity : AppCompatActivity() {
         )
 
         val alphaPct = if (palette.isDark) {
-            (48 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 32 / 100)).coerceIn(48, 82)
+            (58 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 26 / 100)).coerceIn(58, 86)
         } else {
-            (58 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 22 / 100)).coerceIn(58, 82)
+            (68 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 18 / 100)).coerceIn(68, 88)
         }
-        val alphaByte = (alphaPct * 255 / 100).coerceIn(110, 215)
+        val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
         val dockTintTop = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#20202A"), alphaByte)
         } else {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
         val dockTintBot = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(235))
+            ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(238))
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), (alphaByte - 12).coerceAtLeast(100))
+            ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.WHITE
-        val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EFF1F5")
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.parseColor("#CBD5E1")
+        val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
                 b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh

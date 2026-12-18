@@ -102,9 +102,17 @@ class FrostedGlassBackdropDrawable(
     }
 
     private fun captureAndBlur(source: View, w: Int, h: Int): Bitmap? {
-        val scale = 0.125f
-        val bw = (w * scale).toInt().coerceIn(8, 240)
-        val bh = (h * scale).toInt().coerceIn(8, 120)
+        targetView.getLocationInWindow(targetLoc)
+        source.getLocationInWindow(sourceLoc)
+        val dx = (targetLoc[0] - sourceLoc[0]).toFloat()
+        val dy = (targetLoc[1] - sourceLoc[1]).toFloat()
+
+        // Skip capture if target doesn't overlap the source view vertically
+        if (dy + h <= 0f || dy >= source.height.toFloat()) return null
+
+        val scale = 0.25f
+        val bw = (w * scale).toInt().coerceIn(16, 320)
+        val bh = (h * scale).toInt().coerceIn(12, 160)
 
         var bmp = scaledBitmap
         if (bmp == null || bmp.width != bw || bmp.height != bh) {
@@ -115,11 +123,6 @@ class FrostedGlassBackdropDrawable(
         }
         val cc = captureCanvas ?: return null
 
-        targetView.getLocationInWindow(targetLoc)
-        source.getLocationInWindow(sourceLoc)
-        val dx = (targetLoc[0] - sourceLoc[0]).toFloat()
-        val dy = (targetLoc[1] - sourceLoc[1]).toFloat()
-
         isCapturing = true
         try {
             bmp.eraseColor(fallbackBgColor)
@@ -128,8 +131,8 @@ class FrostedGlassBackdropDrawable(
             cc.translate(-dx, -dy)
             source.draw(cc)
             cc.restoreToCount(cSave)
-            fastBoxBlur(bmp, radius = 4)
             fastBoxBlur(bmp, radius = 3)
+            fastBoxBlur(bmp, radius = 2)
         } catch (_: Exception) {
             return null
         } finally {
