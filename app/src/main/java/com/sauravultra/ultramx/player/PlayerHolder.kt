@@ -149,7 +149,9 @@ object PlayerHolder {
                                 override fun endTracks() = output.endTracks()
                                 override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) {
                                     if (!seekMap.isSeekable && seekMap.durationUs > 0L) {
-                                        output.seekMap(MkvClusterSeekMap(localFile, seekMap.durationUs))
+                                        output.seekMap(MkvClusterSeekMap(localFile, seekMap.durationUs) { reqMs, resMs, off ->
+                                            PlaybackLogger.log(context, "mkvSeek req=$reqMs res=$resMs off=$off")
+                                        })
                                     } else {
                                         output.seekMap(seekMap)
                                     }

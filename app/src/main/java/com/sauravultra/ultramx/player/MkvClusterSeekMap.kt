@@ -13,7 +13,8 @@ import java.util.TreeMap
  */
 class MkvClusterSeekMap(
     private val file: File,
-    private val durationUsVal: Long
+    private val durationUsVal: Long,
+    private val onSeekResolved: ((requestedMs: Long, resolvedMs: Long, offset: Long) -> Unit)? = null
 ) : SeekMap {
 
     private val fileLen: Long = file.length()
@@ -27,63 +28,124 @@ class MkvClusterSeekMap(
     override fun getSeekPoints(timeUs: Long): SeekMap.SeekPoints {
         if (!isSeekable) return SeekMap.SeekPoints(SeekPoint.START)
         val clampedUs = timeUs.coerceIn(0L, durationUsVal)
-        if (clampedUs < 1500_000L) {
-            findFirstCluster()?.let { return SeekMap.SeekPoints(it) }
-            return SeekMap.SeekPoints(SeekPoint.START)
+        if (clampedUs < 1_500_000L) {
+            val first = findFirstCluster() ?: SeekPoint.START
+            onSeekResolved?.invoke(clampedUs / 1000L, first.timeUs / 1000L, first.position)
+            return SeekMap.SeekPoints(first)
         }
 
         synchronized(clusterCache) {
             clusterCache.floorEntry(clampedUs)?.let { floor ->
-                if (clampedUs - floor.key <= 8_000_000L) {
-                    return SeekMap.SeekPoints(SeekPoint(floor.key, floor.value))
+                if (clampedUs - floor.key <= 5_000_000L) {
+                    val pt = SeekPoint(floor.key, floor.value)
+                    onSeekResolved?.invoke(clampedUs / 1000L, pt.timeUs / 1000L, pt.position)
+                    return SeekMap.SeekPoints(pt)
                 }
             }
         }
 
-        var lo = 0L
-        var hi = (fileLen - 16L).coerceAtLeast(0L)
-        var est = ((clampedUs.toDouble() / durationUsVal.toDouble()) * fileLen).toLong().coerceIn(lo, hi)
-        var bestPoint: SeekPoint? = null
+        var loPos = 0L
+        var loTime = 0L
+        var hiPos = (fileLen - 16L).coerceAtLeast(0L)
+        var hiTime = durationUsVal
 
-        repeat(6) {
-            val found = findClusterNear(est, 2 * 1024 * 1024)
-                ?: findClusterNear(est, 8 * 1024 * 1024)
-                ?: return@repeat
-            synchronized(clusterCache) { clusterCache[found.timeUs] = found.position }
+        synchronized(clusterCache) {
+            clusterCache.floorEntry(clampedUs)?.let {
+                loTime = it.key
+                loPos = it.value
+            }
+            clusterCache.ceilingEntry(clampedUs)?.let {
+                if (it.value > loPos) {
+                    hiTime = it.key
+                    hiPos = it.value
+                }
+            }
+        }
+
+        var bestPoint: SeekPoint? = null
+        var lastEst = -1L
+
+        for (step in 0 until 8) {
+            val timeSpan = (hiTime - loTime).coerceAtLeast(1L)
+            val frac = ((clampedUs - loTime).toDouble() / timeSpan.toDouble()).coerceIn(0.05, 0.95)
+            var est = (loPos + (frac * (hiPos - loPos))).toLong().coerceIn(loPos, hiPos)
+            if (lastEst >= 0L && kotlin.math.abs(est - lastEst) < 64 * 1024L) {
+                est = loPos + (hiPos - loPos) / 2L
+            }
+            lastEst = est
+
+            val found = findBestClusterInWindow(est, clampedUs, 2 * 1024 * 1024)
+                ?: findBestClusterInWindow(est, clampedUs, 8 * 1024 * 1024)
+
+            if (found == null) {
+                // Shrink toward the center if this window had no cluster headers
+                if (hiPos - loPos <= 2 * 1024 * 1024L) break
+                loPos = (loPos + (hiPos - loPos) / 4L).coerceAtMost(hiPos)
+                hiPos = (hiPos - (hiPos - loPos) / 4L).coerceAtLeast(loPos)
+                continue
+            }
+
             if (bestPoint == null ||
                 kotlin.math.abs(found.timeUs - clampedUs) < kotlin.math.abs(bestPoint!!.timeUs - clampedUs)
             ) {
                 bestPoint = found
             }
+
             val diff = found.timeUs - clampedUs
-            if (kotlin.math.abs(diff) <= 6_000_000L) {
+            if (kotlin.math.abs(diff) <= 5_000_000L) {
+                onSeekResolved?.invoke(clampedUs / 1000L, found.timeUs / 1000L, found.position)
                 return SeekMap.SeekPoints(found)
             }
+
             if (diff < 0L) {
-                lo = (found.position + 1024L).coerceAtMost(hi)
+                if (found.position >= loPos) {
+                    loPos = (found.position + 1024L).coerceAtMost(hiPos)
+                    loTime = found.timeUs
+                } else {
+                    break
+                }
             } else {
-                hi = (found.position - 1024L).coerceAtLeast(lo)
+                if (found.position <= hiPos) {
+                    hiPos = (found.position - 1024L).coerceAtLeast(loPos)
+                    hiTime = found.timeUs
+                } else {
+                    break
+                }
             }
-            if (lo >= hi) return@repeat
-            est = lo + (hi - lo) / 2L
+            if (loPos >= hiPos) break
         }
 
-        if (bestPoint != null) {
-            return SeekMap.SeekPoints(bestPoint!!)
-        }
-        synchronized(clusterCache) {
-            clusterCache.floorEntry(clampedUs)?.let {
-                return SeekMap.SeekPoints(SeekPoint(it.key, it.value))
+        val resolved = bestPoint ?: synchronized(clusterCache) {
+            val floor = clusterCache.floorEntry(clampedUs)
+            val ceil = clusterCache.ceilingEntry(clampedUs)
+            when {
+                floor != null && ceil != null -> {
+                    if (clampedUs - floor.key <= ceil.key - clampedUs) {
+                        SeekPoint(floor.key, floor.value)
+                    } else {
+                        SeekPoint(ceil.key, ceil.value)
+                    }
+                }
+                floor != null -> SeekPoint(floor.key, floor.value)
+                ceil != null -> SeekPoint(ceil.key, ceil.value)
+                else -> null
             }
-        }
-        return findFirstCluster()?.let { SeekMap.SeekPoints(it) } ?: SeekMap.SeekPoints(SeekPoint.START)
+        } ?: findFirstCluster() ?: SeekPoint.START
+
+        onSeekResolved?.invoke(clampedUs / 1000L, resolved.timeUs / 1000L, resolved.position)
+        return SeekMap.SeekPoints(resolved)
     }
 
-    private fun findFirstCluster(): SeekPoint? = findClusterNear(0L, maxWindowBytes = 512 * 1024)
+    private fun findFirstCluster(): SeekPoint? =
+        findBestClusterInWindow(0L, 0L, maxWindowBytes = 512 * 1024)
 
-    private fun findClusterNear(approxOffset: Long, maxWindowBytes: Int = 2 * 1024 * 1024): SeekPoint? {
+    private fun findBestClusterInWindow(
+        approxOffset: Long,
+        targetUs: Long,
+        maxWindowBytes: Int = 2 * 1024 * 1024
+    ): SeekPoint? {
         if (fileLen < 16L) return null
-        val start = (approxOffset - maxWindowBytes / 4L).coerceIn(0L, fileLen - 16L)
+        val start = (approxOffset - maxWindowBytes / 2L).coerceIn(0L, fileLen - 16L)
         val len = minOf(maxWindowBytes.toLong(), fileLen - start).toInt()
         if (len < 16) return null
 
@@ -97,6 +159,8 @@ class MkvClusterSeekMap(
             return null
         }
 
+        var bestInWindow: SeekPoint? = null
+        var bestDiff = Long.MAX_VALUE
         var i = 0
         while (i <= len - 12) {
             if (buf[i] == 0x1F.toByte() &&
@@ -108,13 +172,19 @@ class MkvClusterSeekMap(
                 if (parsed != null) {
                     val timeUs = (parsed * timecodeScaleNs) / 1000L
                     if (timeUs in 0L..(durationUsVal + 60_000_000L)) {
-                        return SeekPoint(timeUs, start + i)
+                        val pos = start + i
+                        synchronized(clusterCache) { clusterCache[timeUs] = pos }
+                        val diff = kotlin.math.abs(timeUs - targetUs)
+                        if (diff < bestDiff) {
+                            bestDiff = diff
+                            bestInWindow = SeekPoint(timeUs, pos)
+                        }
                     }
                 }
             }
             i++
         }
-        return null
+        return bestInWindow
     }
 
     private fun parseClusterHeader(buf: ByteArray, offset: Int): Long? {

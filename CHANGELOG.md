@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.20
+- **Bracketed Interpolation & Full-Window Cluster Caching (`MkvClusterSeekMap`)**: Upgraded `MkvClusterSeekMap` to cache all Clusters discovered in each scan window, bracket `loPos`/`hiPos` from `clusterCache` using linear interpolation instead of resetting to `0..fileLen`, pick the closest Cluster to the target timestamp, and log `mkvSeek` resolutions for diagnostics.
+
 ## v1.21.19
 - **Wider 8MB Cluster Scan Fallback (`MkvClusterSeekMap`)**: Added an `8MB` window fallback when a `2MB` scan misses a large Cluster, plus `clusterCache.floorEntry` fallback before returning `SeekPoint.START`, eliminating intermittent snap-to-zero seeks on large MKV clusters.
 
