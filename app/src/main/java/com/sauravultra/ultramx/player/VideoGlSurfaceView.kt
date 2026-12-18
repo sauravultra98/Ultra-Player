@@ -534,29 +534,21 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             }
 
             vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
-                vec2 step = max(uTexelSize, vec2(0.0008)) * (22.0 * strength);
-                vec3 acc = baseColor * 0.14;
-                // Inner ring (8 taps)
-                vec2 r1 = step * 0.52;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x, 0.0), 0.0, 1.0)).rgb * 0.075;
-                acc += texture2D(sTexture, clamp(uv + vec2( r1.x, 0.0), 0.0, 1.0)).rgb * 0.075;
-                acc += texture2D(sTexture, clamp(uv + vec2(0.0, -r1.y), 0.0, 1.0)).rgb * 0.075;
-                acc += texture2D(sTexture, clamp(uv + vec2(0.0,  r1.y), 0.0, 1.0)).rgb * 0.075;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x * 0.85, -r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
-                acc += texture2D(sTexture, clamp(uv + vec2( r1.x * 0.85, -r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r1.x * 0.85,  r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
-                acc += texture2D(sTexture, clamp(uv + vec2( r1.x * 0.85,  r1.y * 0.85), 0.0, 1.0)).rgb * 0.06;
-                // Outer ring (8 taps)
-                vec2 r2 = step * 1.18;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x, 0.0), 0.0, 1.0)).rgb * 0.045;
-                acc += texture2D(sTexture, clamp(uv + vec2( r2.x, 0.0), 0.0, 1.0)).rgb * 0.045;
-                acc += texture2D(sTexture, clamp(uv + vec2(0.0, -r2.y), 0.0, 1.0)).rgb * 0.045;
-                acc += texture2D(sTexture, clamp(uv + vec2(0.0,  r2.y), 0.0, 1.0)).rgb * 0.045;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x * 0.8, -r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
-                acc += texture2D(sTexture, clamp(uv + vec2( r2.x * 0.8, -r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
-                acc += texture2D(sTexture, clamp(uv + vec2(-r2.x * 0.8,  r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
-                acc += texture2D(sTexture, clamp(uv + vec2( r2.x * 0.8,  r2.y * 0.8), 0.0, 1.0)).rgb * 0.035;
-                return acc;
+                vec2 rad = max(uTexelSize, vec2(0.0009)) * (20.0 * strength);
+                vec3 acc = baseColor;
+                float total = 1.0;
+                // 24-tap golden-angle spiral for smooth Gaussian blur without ring/dot artifacts
+                float angleStep = 2.3999632;
+                for (int i = 1; i <= 24; i++) {
+                    float fi = float(i);
+                    float r = sqrt(fi / 24.0);
+                    float a = fi * angleStep;
+                    float w = exp(-2.2 * r * r);
+                    vec2 offset = vec2(cos(a), sin(a)) * rad * r;
+                    acc += texture2D(sTexture, clamp(uv + offset, 0.0, 1.0)).rgb * w;
+                    total += w;
+                }
+                return acc / total;
             }
 
             void main() {
@@ -579,7 +571,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
                 } else if (hudMask > 0.01) {
                     vec3 blurred = sampleFrostedBlur(vTexCoord, color, uHudBlurStrength);
-                    color = mix(color, blurred, hudMask);
+                    vec3 frosted = mix(blurred, vec3(0.96), 0.06);
+                    color = mix(color, frosted, hudMask);
                 }
                 if (uBypass == 1) {
                     gl_FragColor = vec4(color, uFrameAlpha);

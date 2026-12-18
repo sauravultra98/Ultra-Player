@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.26
+- **Eliminate Dual-Tone Glass Pills & Upgrade 25-Tap Spiral Blur (`ThemeEngine`, `VideoGlSurfaceView`, `PlayerActivity`)**: Fixed `ThemeEngine.applyPillSurface` so translucent glass fills (`alpha < 120`) stay true translucent glass instead of blending opaque white/gray dual-tone gradients; upgraded `sampleFrostedBlur` to a smooth 25-tap golden-angle spiral Gaussian blur with frosted luminance scatter (eliminating stipple/ring artifacts); and restored Themes-controlled `progressThicknessDp`, `playerTopBarHeightDp`, and `playerBottomBarHeightDp`.
+
 ## v1.21.25
 - **Concept 8 GPU Liquid-Glass Player HUD & Popup Blur (`VideoGlSurfaceView` + `PlayerActivity`)**: Added per-region SDF 17-tap Gaussian blur in the OpenGL video shader behind the top ribbon, bottom ribbon, outer transport circles, and `86dp` Play halo ring (`64dp` crimson core), upgraded popup backdrop blur, added `10` labels to `ic_replay_10`/`ic_forward_10`, aligned Light/Dark popup frost translucency, and added a `"Liquid Glass Player HUD Blur"` toggle in Themes -> Video Player settings.
 

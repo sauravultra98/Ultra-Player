@@ -345,21 +345,35 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val isLightFill = ColorUtils.calculateLuminance(fillColor) > 0.45
-        val topColor = if (isLightFill) {
-            ColorUtils.blendARGB(fillColor, Color.WHITE, 0.72f)
+        val alpha = Color.alpha(fillColor)
+        val isTranslucent = alpha < 120
+        val isLightFill = !isTranslucent && ColorUtils.calculateLuminance(fillColor) > 0.45
+        val bgDrawable = if (isTranslucent) {
+            val topAlpha = (alpha + 24).coerceAtMost(255)
+            val botAlpha = (alpha - 10).coerceAtLeast(8)
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(fillColor, topAlpha),
+                    ColorUtils.setAlphaComponent(fillColor, botAlpha)
+                )
+            )
         } else {
-            ColorUtils.blendARGB(fillColor, Color.WHITE, 0.14f)
-        }
-        val botColor = if (isLightFill) {
-            ColorUtils.blendARGB(fillColor, Color.parseColor("#E8EEF6"), 0.25f)
-        } else {
-            ColorUtils.blendARGB(fillColor, Color.BLACK, 0.16f)
-        }
-        val bgDrawable = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(topColor, fillColor, botColor)
-        ).apply {
+            val topColor = if (isLightFill) {
+                ColorUtils.blendARGB(fillColor, Color.WHITE, 0.72f)
+            } else {
+                ColorUtils.blendARGB(fillColor, Color.WHITE, 0.14f)
+            }
+            val botColor = if (isLightFill) {
+                ColorUtils.blendARGB(fillColor, Color.parseColor("#E8EEF6"), 0.25f)
+            } else {
+                ColorUtils.blendARGB(fillColor, Color.BLACK, 0.16f)
+            }
+            GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(topColor, fillColor, botColor)
+            )
+        }.apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             setStroke((1.1f * density).toInt().coerceAtLeast(1), strokeColor)
@@ -374,7 +388,7 @@ object ThemeEngine {
             bgDrawable,
             mask
         )
-        view.elevation = if (isLightFill) 1.5f * density else 5f * density
+        view.elevation = if (isTranslucent) 0f else if (isLightFill) 1.5f * density else 5f * density
         view.clipToOutline = true
     }
 

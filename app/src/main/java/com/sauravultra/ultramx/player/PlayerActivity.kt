@@ -769,9 +769,17 @@ class PlayerActivity : AppCompatActivity() {
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 }
-                val fill = if (item.active) palette.primary else ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 24 else 14)
-                val stroke = if (item.active) palette.primary else palette.strokeColor
-                ThemeEngine.applyPillSurface(this, fill, stroke, 16f, palette.primary)
+                val fill = if (item.active) {
+                    palette.primary
+                } else {
+                    ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 28 else 16)
+                }
+                val stroke = if (item.active) {
+                    palette.primary
+                } else {
+                    ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 85 else 34)
+                }
+                ThemeEngine.applyPillSurface(this, fill, stroke, 999f, palette.primary)
                 setOnClickListener { item.onClick() }
             }
             b.toolsGrid.addView(btn)
@@ -1395,22 +1403,14 @@ class PlayerActivity : AppCompatActivity() {
 
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
-            height = if (liquidGlass) {
-                (54 * d).toInt()
-            } else {
-                (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
-            }
+            height = (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
-            height = if (liquidGlass) {
-                (50 * d).toInt()
-            } else {
-                (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
-            }
+            height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
         }
 
-        val thicknessDp = if (liquidGlass) minOf(prefs.progressThicknessDp, 5) else prefs.progressThicknessDp
+        val thicknessDp = prefs.progressThicknessDp
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d,
