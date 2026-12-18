@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.35
+- **Centered Liquid-Glass OTA Update Popup (`OtaBottomSheet`)**: Converted the OTA updater from a bottom sheet into a centered floating liquid-glass popup dialog (`styleDialogWindow`, `24dp` frosted card, circular accent icon medallion, scrollable changelog box, rounded `ScaleDrawable` download progress bar, and cancel-lock during active download).
+
 ## v1.21.34
 - **Modern Rounded 10s Seek Icons (`ic_forward_10.xml`, `ic_replay_10.xml`)**: Replaced the outdated blocky 10s rewind/forward icons with sleek rounded-stroke circular arc and geometric `10` vectors.
 

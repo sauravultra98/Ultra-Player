@@ -1,11 +1,19 @@
 package com.sauravultra.ultramx.ui
 
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.sauravultra.ultramx.BuildConfig
 import com.sauravultra.ultramx.UltraMxApp
 import com.sauravultra.ultramx.data.MediaScanner
@@ -20,28 +28,104 @@ import java.io.File
 class OtaBottomSheet(
     private val hostActivity: androidx.appcompat.app.AppCompatActivity,
     private val preloadedRelease: OtaReleaseInfo? = null
-) : BottomSheetDialog(hostActivity) {
+) : Dialog(hostActivity) {
 
     private lateinit var binding: BottomSheetOtaBinding
     private var availableRelease: OtaReleaseInfo? = preloadedRelease
     private var downloadedApk: File? = null
+    private var isDownloading: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
         binding = BottomSheetOtaBinding.inflate(LayoutInflater.from(context))
         setContentView(binding.root)
 
+        val d = context.resources.displayMetrics.density
         val palette = ThemeEngine.resolvePalette(context, UltraMxApp.instance.prefs)
-        ThemeEngine.applyCardSurface(binding.otaSheetRoot, palette, cornerDp = 24f, elevated = true, clickableRipple = false)
+
+        window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setGravity(Gravity.CENTER)
+            val widthPx = (context.resources.displayMetrics.widthPixels * 0.90f)
+                .toInt()
+                .coerceAtMost((440 * d).toInt())
+            setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+            ThemeEngine.styleDialogWindow(this, palette)
+        }
+
+        val topBg = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#181818") else Color.WHITE,
+            if (palette.isDark) 222 else 238
+        )
+        val botBg = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#101010") else Color.parseColor("#F5F5F5"),
+            if (palette.isDark) 212 else 228
+        )
+        val rim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 105 else 240)
+        binding.otaSheetRoot.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(topBg, botBg)
+        ).apply {
+            cornerRadius = 24f * d
+            setStroke((1.2f * d).toInt().coerceAtLeast(1), rim)
+        }
+        binding.otaSheetRoot.clipToOutline = true
+        binding.otaSheetRoot.elevation = 18f * d
+
+        binding.ivOtaIcon.apply {
+            val sz = (40 * d).toInt()
+            val pad = (9 * d).toInt()
+            layoutParams = layoutParams.apply {
+                width = sz
+                height = sz
+            }
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 44 else 26))
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(palette.primary, 130))
+            }
+            setColorFilter(palette.primary)
+        }
+
         binding.tvOtaTitle.setTextColor(palette.textPrimary)
         binding.tvOtaMeta.setTextColor(palette.textSecondary)
-        binding.tvOtaChangelog.setTextColor(palette.textPrimary)
+        binding.tvOtaChangelog.apply {
+            setTextColor(palette.textPrimary)
+            movementMethod = ScrollingMovementMethod()
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = 14f * d
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 14 else 8))
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 28 else 16))
+            }
+        }
         binding.tvOtaProgressLabel.setTextColor(palette.textSecondary)
-        binding.ivOtaIcon.setColorFilter(palette.primary)
-        binding.btnOtaAction.setBackgroundColor(palette.primary)
-        binding.btnOtaAction.setTextColor(android.graphics.Color.WHITE)
 
-        binding.btnOtaClose.setOnClickListener { dismiss() }
+        val trackColor = ColorUtils.setAlphaComponent(palette.textPrimary, 42)
+        binding.progressOta.progressDrawable = ThemeEngine.createProgressDrawable(
+            d,
+            8,
+            palette.primary,
+            trackColor
+        )
+        binding.progressOta.indeterminateTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+
+        binding.btnOtaClose.apply {
+            setTextColor(palette.textSecondary)
+            cornerRadius = (999 * d).toInt()
+        }
+        binding.btnOtaAction.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+            setTextColor(Color.WHITE)
+            cornerRadius = (999 * d).toInt()
+            elevation = 4f * d
+        }
+
+        binding.btnOtaClose.setOnClickListener {
+            if (!isDownloading) dismiss()
+        }
         binding.btnOtaAction.setOnClickListener {
             val apk = downloadedApk
             val rel = availableRelease
@@ -91,21 +175,26 @@ class OtaBottomSheet(
     private fun showUpdateAvailable(release: OtaReleaseInfo) {
         availableRelease = release
         binding.progressOta.visibility = View.GONE
-        binding.tvOtaTitle.text = "Update Ready: v${release.versionName}"
+        binding.tvOtaTitle.text = "Update Available: v${release.versionName}"
         binding.tvOtaMeta.text = "${release.apkName} • ${release.publishedAt.take(10)}"
         binding.tvOtaChangelog.text = release.changelog.ifBlank { "Bug fixes and improvements." }
         binding.btnOtaAction.visibility = View.VISIBLE
-        binding.btnOtaAction.text = "Download APK"
+        binding.btnOtaAction.text = "Download Update"
         binding.btnOtaAction.isEnabled = true
     }
 
     private fun startDownload(release: OtaReleaseInfo) {
+        isDownloading = true
+        setCancelable(false)
+        setCanceledOnTouchOutside(false)
+        binding.btnOtaClose.isEnabled = false
         binding.btnOtaAction.isEnabled = false
         binding.btnOtaAction.text = "Downloading…"
         binding.progressOta.visibility = View.VISIBLE
         binding.progressOta.isIndeterminate = false
         binding.progressOta.progress = 0
         binding.tvOtaProgressLabel.visibility = View.VISIBLE
+        binding.tvOtaProgressLabel.text = "Starting download…"
 
         hostActivity.lifecycleScope.launch {
             val result = OtaUpdateManager.downloadApk(context, release) { downloaded, total ->
@@ -115,15 +204,21 @@ class OtaBottomSheet(
                 val totalText = if (total > 0) MediaScanner.formatSize(total) else "?"
                 binding.tvOtaProgressLabel.text = "$dlText / $totalText ($pct%)"
             }
+            isDownloading = false
+            setCancelable(true)
+            setCanceledOnTouchOutside(true)
+            binding.btnOtaClose.isEnabled = true
+
             result.onSuccess { file ->
                 downloadedApk = file
                 binding.progressOta.progress = 100
-                binding.tvOtaProgressLabel.text = "Downloaded ${file.name}"
-                binding.btnOtaAction.text = "Install APK"
+                binding.tvOtaProgressLabel.text = "Ready: ${file.name}"
+                binding.btnOtaAction.text = "Install Now"
                 binding.btnOtaAction.isEnabled = true
                 triggerInstall(file)
             }.onFailure { err ->
                 binding.progressOta.visibility = View.GONE
+                binding.tvOtaProgressLabel.text = "Download failed"
                 binding.btnOtaAction.text = "Retry Download"
                 binding.btnOtaAction.isEnabled = true
                 Toast.makeText(context, err.localizedMessage ?: "Download failed", Toast.LENGTH_LONG).show()
@@ -133,7 +228,7 @@ class OtaBottomSheet(
 
     private fun triggerInstall(apkFile: File) {
         if (!OtaUpdateManager.canRequestPackageInstalls(context)) {
-            Toast.makeText(context, "Allow installing unknown apps for UltraMx Player, then tap Install again.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Allow installing unknown apps for UltraMx Player, then tap Install Now.", Toast.LENGTH_LONG).show()
             context.startActivity(OtaUpdateManager.buildInstallPermissionIntent(context))
             return
         }
