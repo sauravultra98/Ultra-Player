@@ -258,7 +258,7 @@ object ThemeEngine {
         val topAlpha = if (opacityPct != null) {
             (225f * opacityPct.coerceIn(10, 100) / 100f).toInt().coerceIn(40, 225)
         } else if (aggressive) {
-            if (palette.isDark) (if (elevated) 118 else 96) else (if (elevated) 148 else 128)
+            if (palette.isDark) (if (elevated) 74 else 58) else (if (elevated) 96 else 78)
         } else if (palette.isDark) {
             if (elevated) 190 else 155
         } else {
@@ -267,32 +267,32 @@ object ThemeEngine {
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 18).coerceAtLeast(30)
         } else if (aggressive) {
-            (topAlpha - 24).coerceAtLeast(72)
+            (topAlpha - 22).coerceAtLeast(36)
         } else if (palette.isDark) {
             if (elevated) 165 else 132
         } else {
             if (elevated) 194 else 170
         }
         val topColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#18181C"), topAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor(if (aggressive) "#242632" else "#18181C"), topAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), topAlpha)
         }
         val bottomColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.parseColor("#101014"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor(if (aggressive) "#12131A" else "#101014"), botAlpha)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), botAlpha)
         }
         val borderStrokeColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 108 else 96)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 132 else 96)
         } else {
-            if (aggressive) Color.parseColor("#CFD8E4") else ColorUtils.setAlphaComponent(Color.WHITE, 230)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 235 else 230)
         }
         return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radiusPx
             if (showBorder) {
-                val strokePx = (1.15f * density).toInt().coerceAtLeast(1)
+                val strokePx = ((if (aggressive) 1.25f else 1.15f) * density).toInt().coerceAtLeast(1)
                 setStroke(strokePx, borderStrokeColor)
             }
         }
@@ -335,7 +335,9 @@ object ThemeEngine {
             view.background = bgDrawable
         }
 
-        view.elevation = if (palette.isDark) {
+        view.elevation = if (aggressive) {
+            0f
+        } else if (palette.isDark) {
             if (elevated) 8f * density else 3f * density
         } else {
             if (elevated) 2f * density else 1f * density

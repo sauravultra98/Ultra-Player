@@ -93,54 +93,56 @@ class FolderAdapter(
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
                 val aggr = prefs.aggressiveGlassBlur
                 val baseBg = if (palette.isDark) {
-                    Color.parseColor(if (aggr) "#9E141418" else "#E4141418")
+                    Color.parseColor(if (aggr) "#4A1E202B" else "#E4141418")
                 } else {
-                    Color.parseColor(if (aggr) "#A8FFFFFF" else "#F2FFFFFF")
+                    Color.parseColor(if (aggr) "#5CFFFFFF" else "#F2FFFFFF")
                 }
                 val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
                     baseBg,
                     accent,
-                    if (palette.isDark) (if (aggr) 0.11f else 0.07f) else (if (aggr) 0.08f else 0.05f)
+                    if (palette.isDark) (if (aggr) 0.14f else 0.07f) else (if (aggr) 0.10f else 0.05f)
                 )
                 val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 92 else 74)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 135 else 74)
                 } else {
-                    Color.parseColor("#CFD8E4")
+                    if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 235) else Color.parseColor("#CFD8E4")
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 22f * d
-                    setStroke((1.1f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke(((if (aggr) 1.25f else 1.1f) * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
                 val cardFrostSheen = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     if (palette.isDark) intArrayOf(
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 40 else 26),
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 10 else 6),
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (aggr) 24 else 14)
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 44 else 26),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 12 else 6),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (aggr) 28 else 14)
                     ) else intArrayOf(
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 175 else 140),
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 58 else 40),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 135 else 140),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 36 else 40),
                         androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (aggr) 24 else 16)
                     )
                 ).apply { cornerRadius = 22f * d }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     if (palette.isDark) intArrayOf(
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 54),
-                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 20)
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 68 else 54),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (aggr) 24 else 20)
                     ) else intArrayOf(
-                        Color.parseColor("#EEF2F8"),
-                        Color.parseColor("#DCE4F0")
+                        if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 165) else Color.parseColor("#EEF2F8"),
+                        if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#DCE4F0"), 130) else Color.parseColor("#DCE4F0")
                     )
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.parseColor("#C5CFDD")
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82)
+                        else if (aggr) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 220)
+                        else Color.parseColor("#C5CFDD")
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape, cardFrostSheen)).apply {
@@ -148,7 +150,7 @@ class FolderAdapter(
                     setLayerInset(1, 0, (4 * d).toInt(), 0, 0)
                     setLayerInset(2, 0, (4 * d).toInt(), 0, 0)
                 }
-                cardRoot.elevation = if (palette.isDark) 10f * d else 7f * d
+                cardRoot.elevation = if (aggr) 0f else if (palette.isDark) 10f * d else 7f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     cardRoot.outlineSpotShadowColor = if (palette.isDark) {
                         androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 72)

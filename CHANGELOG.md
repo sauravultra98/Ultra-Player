@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.38
+- **True Translucent Glass Cards, Rich Ambient Mesh & Transparent Header/Chip/Dock Blur (`ThemeEngine`, `VideoAdapter`, `MainActivity`)**: Added a 3-orb ambient mesh canvas behind all tabs when `Aggressive Glassified Blur` is active; dropped card surface opacity to genuinely translucent glass (`#5CFFFFFF` / `78–96` alpha Light, `#4A1E202B` / `58–74` alpha Dark) with crisp white specular rims and `0dp` elevation so Android drop-shadows don't muddy translucent cards; made `headerContainer` backdrop translucent; and lowered `Search`, filter chips, and floating dock tint alphas (`76/52` Light, `28/28` Dark) so live blurred content pops through clearly.
+
 ## v1.21.37
 - **Minimal OSD Border & Deep Creamy Aggressive Glass Blur Everywhere (`PlayerActivity`, `MainActivity`, `ThemeEngine`, `VideoAdapter`)**: Reduced the brightness/volume OSD card & icon border to a minimal `1px` hairline; enabled `Themes` and `About` tabs to scroll behind `headerContainer` and `bottomNavContainer` when `Aggressive Glassified Blur` is active; added `themesTabContainer` to live glass backdrop providers (`headerSourceProvider`, `dockSourceProvider`, `chipSourceProvider`); and tuned `frostedGradientDrawable`, `FolderVH`, `headerContainer` pills, unselected filter chips, and the floating bottom dock to match the deep creamy live-blur look in both Light and Dark modes.
 

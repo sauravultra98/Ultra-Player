@@ -911,32 +911,41 @@ class MainActivity : AppCompatActivity() {
         if (prefs.cinematicUiEnabled) {
             if (aggrGlass) {
                 val baseBg = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     if (palette.isDark) {
-                        intArrayOf(Color.parseColor("#06060A"), Color.parseColor("#040407"))
+                        intArrayOf(Color.parseColor("#08080E"), Color.parseColor("#040407"))
                     } else {
-                        intArrayOf(Color.parseColor("#E3E9F2"), Color.parseColor("#E9EEF5"))
+                        intArrayOf(Color.parseColor("#DCE4F2"), Color.parseColor("#E8ECF6"))
                     }
                 )
                 val glow1 = android.graphics.drawable.GradientDrawable().apply {
                     gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
                     gradientRadius = 560f * resources.displayMetrics.density
-                    setGradientCenter(0.18f, 0.22f)
+                    setGradientCenter(0.15f, 0.18f)
                     colors = intArrayOf(
-                        ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 58 else 38),
+                        ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 108 else 82),
                         Color.TRANSPARENT
                     )
                 }
                 val glow2 = android.graphics.drawable.GradientDrawable().apply {
                     gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
                     gradientRadius = 520f * resources.displayMetrics.density
-                    setGradientCenter(0.84f, 0.72f)
+                    setGradientCenter(0.86f, 0.62f)
                     colors = intArrayOf(
-                        ColorUtils.setAlphaComponent(palette.secondary, if (palette.isDark) 46 else 32),
+                        ColorUtils.setAlphaComponent(palette.secondary, if (palette.isDark) 92 else 70),
                         Color.TRANSPARENT
                     )
                 }
-                b.rootContainer.background = android.graphics.drawable.LayerDrawable(arrayOf(baseBg, glow1, glow2))
+                val glow3 = android.graphics.drawable.GradientDrawable().apply {
+                    gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                    gradientRadius = 460f * resources.displayMetrics.density
+                    setGradientCenter(0.28f, 0.88f)
+                    colors = intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.parseColor("#38BDF8"), if (palette.isDark) 68 else 54),
+                        Color.TRANSPARENT
+                    )
+                }
+                b.rootContainer.background = android.graphics.drawable.LayerDrawable(arrayOf(baseBg, glow1, glow2, glow3))
             } else if (palette.isDark) {
                 b.rootContainer.setBackgroundColor(Color.BLACK)
             } else {
@@ -976,7 +985,13 @@ class MainActivity : AppCompatActivity() {
             ThemeEngine.applyPillSurface(b.fabResumePlay, cherry, Color.WHITE, 999f)
             b.headerContainer.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (palette.isDark) {
+                if (aggrGlass) {
+                    if (palette.isDark) {
+                        intArrayOf(Color.parseColor("#66000000"), ColorUtils.setAlphaComponent(cherry, 28), Color.TRANSPARENT)
+                    } else {
+                        intArrayOf(Color.parseColor("#70EBEEF4"), ColorUtils.setAlphaComponent(cherry, 16), Color.TRANSPARENT)
+                    }
+                } else if (palette.isDark) {
                     intArrayOf(Color.parseColor("#E6000000"), ColorUtils.setAlphaComponent(cherry, 64), Color.TRANSPARENT)
                 } else {
                     intArrayOf(Color.parseColor("#EBEEF4"), ColorUtils.setAlphaComponent(cherry, 24), Color.TRANSPARENT)
@@ -998,12 +1013,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val headerTintTop = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34) else ColorUtils.setAlphaComponent(Color.WHITE, 122)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else ColorUtils.setAlphaComponent(Color.WHITE, 76)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
         }
         val headerTintBot = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 38) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 94)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 28) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
         }
@@ -1197,16 +1212,16 @@ class MainActivity : AppCompatActivity() {
         }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
         val dockTintTop = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1C1C24"), 132)
-            else ColorUtils.setAlphaComponent(Color.WHITE, 128)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#222430"), 82)
+            else ColorUtils.setAlphaComponent(Color.WHITE, 84)
         } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#20202A"), alphaByte)
         } else {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
         val dockTintBot = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#0E0E14"), 148)
-            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 104)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 96)
+            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 62)
         } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(238))
         } else {
@@ -1792,15 +1807,15 @@ class MainActivity : AppCompatActivity() {
                             backdropSourceProvider = chipSourceProvider,
                             cornerRadiusPx = 999f * d,
                             tintTop = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34)
-                                else ColorUtils.setAlphaComponent(Color.WHITE, 122)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28)
+                                else ColorUtils.setAlphaComponent(Color.WHITE, 76)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46)
                                 else ColorUtils.setAlphaComponent(Color.WHITE, 190)
                             },
                             tintBottom = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 38)
-                                else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 94)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                                else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52)
                                 else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
