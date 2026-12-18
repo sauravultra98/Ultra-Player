@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.21
+- **Fix `SeekMap` Floor Contract (`MkvClusterSeekMap`)**: Fixed the root cause of remaining snap-to-zero seeks (`res > req` causing `PREVIOUS_SYNC` to fall back to `pos=0`). `MkvClusterSeekMap.getSeekPoints` now always returns `floor <= requestedTimeUs` (with optional `ceil >= requestedTimeUs`), satisfying ExoPlayer's `SeekMap` contract.
+
 ## v1.21.20
 - **Bracketed Interpolation & Full-Window Cluster Caching (`MkvClusterSeekMap`)**: Upgraded `MkvClusterSeekMap` to cache all Clusters discovered in each scan window, bracket `loPos`/`hiPos` from `clusterCache` using linear interpolation instead of resetting to `0..fileLen`, pick the closest Cluster to the target timestamp, and log `mkvSeek` resolutions for diagnostics.
 

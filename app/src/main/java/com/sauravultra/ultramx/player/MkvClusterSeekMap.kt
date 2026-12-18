@@ -62,7 +62,6 @@ class MkvClusterSeekMap(
             }
         }
 
-        var bestPoint: SeekPoint? = null
         var lastEst = -1L
 
         for (step in 0 until 8) {
@@ -78,25 +77,19 @@ class MkvClusterSeekMap(
                 ?: findBestClusterInWindow(est, clampedUs, 8 * 1024 * 1024)
 
             if (found == null) {
-                // Shrink toward the center if this window had no cluster headers
                 if (hiPos - loPos <= 2 * 1024 * 1024L) break
                 loPos = (loPos + (hiPos - loPos) / 4L).coerceAtMost(hiPos)
                 hiPos = (hiPos - (hiPos - loPos) / 4L).coerceAtLeast(loPos)
                 continue
             }
 
-            if (bestPoint == null ||
-                kotlin.math.abs(found.timeUs - clampedUs) < kotlin.math.abs(bestPoint!!.timeUs - clampedUs)
-            ) {
-                bestPoint = found
+            // Check if we now have a cached floor <= clampedUs within 10s
+            val cachedFloor = synchronized(clusterCache) { clusterCache.floorEntry(clampedUs) }
+            if (cachedFloor != null && clampedUs - cachedFloor.key <= 10_000_000L) {
+                break
             }
 
             val diff = found.timeUs - clampedUs
-            if (kotlin.math.abs(diff) <= 5_000_000L) {
-                onSeekResolved?.invoke(clampedUs / 1000L, found.timeUs / 1000L, found.position)
-                return SeekMap.SeekPoints(found)
-            }
-
             if (diff < 0L) {
                 if (found.position >= loPos) {
                     loPos = (found.position + 1024L).coerceAtMost(hiPos)
@@ -115,25 +108,20 @@ class MkvClusterSeekMap(
             if (loPos >= hiPos) break
         }
 
-        val resolved = bestPoint ?: synchronized(clusterCache) {
-            val floor = clusterCache.floorEntry(clampedUs)
-            val ceil = clusterCache.ceilingEntry(clampedUs)
-            when {
-                floor != null && ceil != null -> {
-                    if (clampedUs - floor.key <= ceil.key - clampedUs) {
-                        SeekPoint(floor.key, floor.value)
-                    } else {
-                        SeekPoint(ceil.key, ceil.value)
-                    }
-                }
-                floor != null -> SeekPoint(floor.key, floor.value)
-                ceil != null -> SeekPoint(ceil.key, ceil.value)
-                else -> null
-            }
-        } ?: findFirstCluster() ?: SeekPoint.START
+        val (floorPt, ceilPt) = synchronized(clusterCache) {
+            val floor = clusterCache.floorEntry(clampedUs)?.let { SeekPoint(it.key, it.value) }
+            val ceil = clusterCache.ceilingEntry(clampedUs)?.let { SeekPoint(it.key, it.value) }
+            floor to ceil
+        }
 
-        onSeekResolved?.invoke(clampedUs / 1000L, resolved.timeUs / 1000L, resolved.position)
-        return SeekMap.SeekPoints(resolved)
+        val firstPt = floorPt ?: findFirstCluster() ?: SeekPoint.START
+        val secondPt = ceilPt ?: firstPt
+        onSeekResolved?.invoke(clampedUs / 1000L, firstPt.timeUs / 1000L, firstPt.position)
+        return if (secondPt.timeUs != firstPt.timeUs) {
+            SeekMap.SeekPoints(firstPt, secondPt)
+        } else {
+            SeekMap.SeekPoints(firstPt)
+        }
     }
 
     private fun findFirstCluster(): SeekPoint? =
