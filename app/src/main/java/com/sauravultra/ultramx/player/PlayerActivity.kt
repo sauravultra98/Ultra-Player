@@ -1170,11 +1170,7 @@ class PlayerActivity : AppCompatActivity() {
         val seek = SeekBar(this).apply {
             max = maxVal - minVal
             progress = (initialVal - minVal).coerceIn(0, max)
-            progressDrawable = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thick_pill)
-            thumb = ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
-            splitTrack = false
-            progressTintList = ColorStateList.valueOf(palette.primary)
-            thumbTintList = ColorStateList.valueOf(palette.secondary)
+            ThemeEngine.styleThemedSeekBar(this, palette, prefs.progressThicknessDp)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -1276,7 +1272,17 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         if (liquidGlass) {
-            val osdBg = android.graphics.drawable.GradientDrawable(
+            b.osdVerticalCard.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 48)
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+            }
+            b.osdCenterCard.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
                     ColorUtils.setAlphaComponent(Color.WHITE, 42),
@@ -1286,14 +1292,12 @@ class PlayerActivity : AppCompatActivity() {
                 cornerRadius = 20f * d
                 setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
             }
-            b.osdVerticalCard.background = osdBg
-            b.osdCenterCard.background = osdBg.constantState?.newDrawable()?.mutate()
             b.osdVerticalLabel.setTextColor(Color.WHITE)
             b.osdVerticalIcon.setColorFilter(Color.WHITE)
             b.osdCenterTitle.setTextColor(Color.WHITE)
             b.osdCenterSubtitle.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 210))
         } else {
-            b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+            b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 999f, elevated = true, opacityPct = prefs.popupMenuOpacity)
             b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
             b.osdVerticalLabel.setTextColor(palette.textPrimary)
             b.osdVerticalIcon.setColorFilter(palette.textPrimary)
@@ -1371,17 +1375,17 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayerTools.elevation = 3f * d
 
         val popupBgColorTop = ColorUtils.setAlphaComponent(
-            if (palette.isDark) Color.parseColor("#16161C") else Color.parseColor("#FFFFFF"),
+            if (palette.isDark) Color.parseColor("#181818") else Color.parseColor("#FFFFFF"),
             if (liquidGlass) {
-                if (palette.isDark) 184 else 198
+                if (palette.isDark) 188 else 204
             } else {
                 if (palette.isDark) 208 else 234
             }
         )
         val popupBgColorBot = ColorUtils.setAlphaComponent(
-            if (palette.isDark) Color.parseColor("#0E0E12") else Color.parseColor("#F1F5F9"),
+            if (palette.isDark) Color.parseColor("#101010") else Color.parseColor("#F5F5F5"),
             if (liquidGlass) {
-                if (palette.isDark) 168 else 182
+                if (palette.isDark) 172 else 186
             } else {
                 if (palette.isDark) 190 else 220
             }
@@ -1471,20 +1475,11 @@ class PlayerActivity : AppCompatActivity() {
                     val targetAlpha = if (popupOpen) 0.22f else (if (prefs.playerLiquidGlassBlur) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f))
                     b.playerTopBar.alpha = targetAlpha
                     b.playerBottomBar.alpha = targetAlpha
-                    val blurEnabled = popupOpen && prefs.popupMenuBlur > 0
-                    b.glSurfaceView.setPopupBlur(
-                        if (blurEnabled) (prefs.popupMenuBlur.coerceIn(25, 100) / 65f).coerceIn(0.75f, 1.45f) else 0f
-                    )
+                    b.glSurfaceView.setPopupBlur(0f)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        val eff = if (blurEnabled) {
-                            val r = (prefs.popupMenuBlur.coerceIn(25, 100) * 0.72f).coerceIn(24f, 72f)
-                            android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP)
-                        } else {
-                            null
-                        }
-                        b.directSurfaceView.setRenderEffect(eff)
-                        b.aspectFrame.setRenderEffect(eff)
-                        b.subtitleView.setRenderEffect(eff)
+                        b.directSurfaceView.setRenderEffect(null)
+                        b.aspectFrame.setRenderEffect(null)
+                        b.subtitleView.setRenderEffect(null)
                     }
                 }
                 updateHudBlurRegions()
@@ -1494,11 +1489,14 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun updateHudBlurRegions() {
-        val popupOpen = b.filterStudioSheet.visibility == View.VISIBLE ||
-            b.playerToolsSheet.visibility == View.VISIBLE ||
-            b.playerSelectorSheet.visibility == View.VISIBLE
+        val openSheet = when {
+            b.filterStudioSheet.visibility == View.VISIBLE -> b.filterStudioSheet
+            b.playerToolsSheet.visibility == View.VISIBLE -> b.playerToolsSheet
+            b.playerSelectorSheet.visibility == View.VISIBLE -> b.playerSelectorSheet
+            else -> null
+        }
         val osdVisible = b.osdVerticalCard.visibility == View.VISIBLE || b.osdCenterCard.visibility == View.VISIBLE
-        if (!prefs.playerLiquidGlassBlur || (!isControlsVisible && !osdVisible) || popupOpen || b.glSurfaceView.visibility != View.VISIBLE) {
+        if (!prefs.playerLiquidGlassBlur || (!isControlsVisible && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
             b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
             return
         }
@@ -1507,7 +1505,9 @@ class PlayerActivity : AppCompatActivity() {
         val vLoc = IntArray(2)
         b.glSurfaceView.getLocationInWindow(glLoc)
         val targets = mutableListOf<Pair<View, Float>>()
-        if (isControlsVisible) {
+        if (openSheet != null) {
+            targets.add(openSheet to 24f * d)
+        } else if (isControlsVisible) {
             listOf(
                 b.playerTopBar,
                 b.playerBottomBar,
@@ -1519,7 +1519,7 @@ class PlayerActivity : AppCompatActivity() {
             ).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
         }
         if (b.osdVerticalCard.visibility == View.VISIBLE) {
-            targets.add(b.osdVerticalCard to 20f * d)
+            targets.add(b.osdVerticalCard to minOf(b.osdVerticalCard.width, b.osdVerticalCard.height) * 0.5f)
         }
         if (b.osdCenterCard.visibility == View.VISIBLE) {
             targets.add(b.osdCenterCard to 20f * d)
@@ -1543,7 +1543,12 @@ class PlayerActivity : AppCompatActivity() {
                 count++
             }
         }
-        b.glSurfaceView.setHudBlurRegions(regions, radii, count, 1.15f)
+        val blurStrength = if (openSheet != null) {
+            (prefs.popupMenuBlur.coerceIn(25, 100) / 68f).coerceIn(0.85f, 1.45f)
+        } else {
+            1.15f
+        }
+        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength)
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
@@ -1583,30 +1588,93 @@ class PlayerActivity : AppCompatActivity() {
     private fun makeRadioGroupRow(
         options: List<Pair<String, Boolean>>,
         onSelectIndex: (Int) -> Unit
-    ): android.widget.RadioGroup {
+    ): android.widget.LinearLayout {
         val d = resources.displayMetrics.density
-        val rg = android.widget.RadioGroup(this).apply {
-            orientation = android.widget.RadioGroup.VERTICAL
+        val list = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
         }
-        val tint = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(palette.primary, Color.parseColor("#94A3B8"))
-        )
-        options.forEachIndexed { index, (label, isSelected) ->
-            val rb = android.widget.RadioButton(this).apply {
-                id = View.generateViewId()
+        var selectedIdx = options.indexOfFirst { it.second }.coerceAtLeast(0)
+        val rows = mutableListOf<Triple<android.widget.LinearLayout, View, TextView>>()
+
+        fun refreshRowStates() {
+            rows.forEachIndexed { i, (row, dot, tv) ->
+                val checked = i == selectedIdx
+                row.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 14f * d
+                    setColor(
+                        if (checked) {
+                            ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 52 else 28)
+                        } else {
+                            ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 18 else 10)
+                        }
+                    )
+                    setStroke(
+                        (1.1f * d).toInt().coerceAtLeast(1),
+                        if (checked) {
+                            palette.primary
+                        } else {
+                            ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 40 else 22)
+                        }
+                    )
+                }
+                dot.background = if (checked) {
+                    val outer = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke((2f * d).toInt().coerceAtLeast(2), palette.primary)
+                    }
+                    val inner = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(palette.primary)
+                    }
+                    android.graphics.drawable.LayerDrawable(arrayOf(outer, inner)).apply {
+                        val inset = (4 * d).toInt()
+                        setLayerInset(1, inset, inset, inset, inset)
+                    }
+                } else {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(Color.TRANSPARENT)
+                        setStroke((1.5f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(palette.textPrimary, 95))
+                    }
+                }
+                tv.setTextColor(if (checked && palette.isDark) Color.WHITE else palette.textPrimary)
+            }
+        }
+
+        options.forEachIndexed { index, (label, _) ->
+            val dot = View(this).apply {
+                layoutParams = android.widget.LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()).apply {
+                    marginEnd = (12 * d).toInt()
+                }
+            }
+            val tv = TextView(this).apply {
                 text = label
                 textSize = 13.5f
-                setTextColor(palette.textPrimary)
                 setTypeface(null, Typeface.BOLD)
-                buttonTintList = tint
-                setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
-                isChecked = isSelected
-                setOnClickListener { onSelectIndex(index) }
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            rg.addView(rb)
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+                addView(dot)
+                addView(tv)
+                setOnClickListener {
+                    selectedIdx = index
+                    refreshRowStates()
+                    onSelectIndex(index)
+                }
+            }
+            rows.add(Triple(row, dot, tv))
+            list.addView(row)
         }
-        return rg
+        refreshRowStates()
+        return list
     }
 
     private fun showDecoderDialog() {

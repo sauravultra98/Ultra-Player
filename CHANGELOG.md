@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.30
+- **Restore Folder Notch/Carousel, Glass Halo FAB & Confined Neutral Popup UI (`VideoAdapter`, `MainActivity`, `PlayerActivity`, `ThemeEngine`)**: Reverted folder notch and carousel sizing/clipping while keeping improved metadata pills; styled `fabResumePlay` with the player UI double-layered glass halo; confined player popup blur strictly to the open popup sheet rect (no full-screen blur beside the popup); removed blue tint from popup sheets/tracks; unified popup SeekBars with the player UI seekbar; upgraded popup radio buttons to modern glass pill rows; and made the brightness/volume OSD a full circular stadium pill (`999f`).
+
 ## v1.21.29
 - **Fix Light Mode Depth, Notch Cut, Pill Contrast & Floating Dock Blur (`MainActivity`, `VideoAdapter`, `FrostedGlassBackdropDrawable`)**: Tuned Light Mode canvas to `#EAEEF4` so white folder cards, stepped `topLip` back-tabs, and cool-slate hairlines pop with real 3D depth; seated the top-left crimson notch flush in its recessed groove; softened `iconBadge` to blush glass; clipped `coverflow_deck` flanking thumbnails cleanly inside card bounds; and upgraded `FrostedGlassBackdropDrawable` to `1/4` scale with overlap bounds checks to eliminate smear artifacts on the floating bottom dock.
 

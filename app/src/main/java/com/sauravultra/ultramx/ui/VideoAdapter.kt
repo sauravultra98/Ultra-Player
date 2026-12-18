@@ -316,19 +316,19 @@ class FolderAdapter(
                     if (notch == null) {
                         notch = View(vg.context).apply {
                             tag = "acrylic_top_notch"
-                            layoutParams = android.widget.LinearLayout.LayoutParams((42 * d).toInt(), (9 * d).toInt()).apply {
-                                marginStart = (14 * d).toInt()
-                                bottomMargin = (-9 * d).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams((40 * d).toInt(), (8 * d).toInt()).apply {
+                                marginStart = (12 * d).toInt()
+                                bottomMargin = (-8 * d).toInt()
                             }
-                            translationY = -7f * d
+                            translationY = -12f * d
                         }
                         vg.addView(notch, 0)
                     } else {
-                        notch.translationY = -7f * d
+                        notch.translationY = -12f * d
                     }
                     val groove = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(if (palette.isDark) Color.parseColor("#E608080B") else Color.parseColor("#FFC5CFDD"), Color.TRANSPARENT)
+                        intArrayOf(if (palette.isDark) Color.parseColor("#CC0A0A0D") else Color.parseColor("#FFD2D6DF"), Color.TRANSPARENT)
                     ).apply { cornerRadius = 999f * d }
                     val accentNotch = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
@@ -350,8 +350,8 @@ class FolderAdapter(
                     val largeCarousel = prefs.acrylicFolderRows == 3
                     val deckH = if (largeCarousel) 120 else 84
                     val heroH = if (largeCarousel) 112 else 78
-                    val flankW = if (largeCarousel) 104 else 88
-                    val flankH = if (largeCarousel) 92 else 66
+                    val flankW = if (largeCarousel) 122 else 108
+                    val flankH = if (largeCarousel) 94 else 66
                     val playSz = if (largeCarousel) 42 else 36
                     val scrimH = if (largeCarousel) 42 else 34
                     var deck = vg.findViewWithTag<android.widget.FrameLayout>("coverflow_deck")
@@ -365,14 +365,14 @@ class FolderAdapter(
                                 topMargin = (5 * d).toInt()
                             }
                             setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
-                            clipChildren = true
-                            clipToPadding = true
+                            clipChildren = false
+                            clipToPadding = false
                         }
                         vg.addView(deck)
                     } else {
                         deck.layoutParams = deck.layoutParams.apply { height = (deckH * d).toInt() }
-                        deck.clipChildren = true
-                        deck.clipToPadding = true
+                        deck.clipChildren = false
+                        deck.clipToPadding = false
                     }
                     if (validVideos.isEmpty()) {
                         deck.visibility = View.GONE
@@ -389,12 +389,12 @@ class FolderAdapter(
                                     gravity
                                 ).apply {
                                     if (wDp == 0) {
-                                        marginStart = (52 * d).toInt()
-                                        marginEnd = (52 * d).toInt()
+                                        marginStart = (48 * d).toInt()
+                                        marginEnd = (48 * d).toInt()
                                     } else if (gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
-                                        marginStart = (4 * d).toInt()
+                                        marginStart = (6 * d).toInt()
                                     } else {
-                                        marginEnd = (4 * d).toInt()
+                                        marginEnd = (6 * d).toInt()
                                     }
                                 }
                                 val cRad = if (wDp == 0) 12f * d else 10f * d

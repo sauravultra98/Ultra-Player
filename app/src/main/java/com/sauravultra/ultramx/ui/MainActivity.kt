@@ -1097,7 +1097,33 @@ class MainActivity : AppCompatActivity() {
         b.tvEmptyBody.setTextColor(palette.textSecondary)
         b.btnEmptyPrimary.setBackgroundColor(palette.primary)
 
-        ThemeEngine.applyPillSurface(b.fabResumePlay, palette.primary, Color.WHITE, 999f)
+        val fabOuterHalo = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 34 else 22))
+            setStroke(
+                (1.2f * d).toInt().coerceAtLeast(1),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 170 else 235)
+            )
+        }
+        val fabInnerCore = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.22f),
+                palette.primary,
+                ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.16f)
+            )
+        ).apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
+        }
+        val fabHaloInset = (6 * d).toInt()
+        b.fabResumePlay.backgroundTintList = null
+        b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
+            setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
+        }
+        val fabPad = (18 * d).toInt()
+        b.fabResumePlay.setPadding(fabPad, fabPad, fabPad, fabPad)
+        b.fabResumePlay.elevation = 10f * d
         ThemeEngine.attachSpringTouch(b.fabResumePlay, palette.isFluid)
 
         ThemeEngine.applyBottomBarStyle(
