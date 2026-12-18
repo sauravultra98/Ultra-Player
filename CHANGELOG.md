@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.34
+- **Modern Rounded 10s Seek Icons (`ic_forward_10.xml`, `ic_replay_10.xml`)**: Replaced the outdated blocky 10s rewind/forward icons with sleek rounded-stroke circular arc and geometric `10` vectors.
+
 ## v1.21.33
 - **Restore Non-Stretched Carousel, Frosted OSD Icon Circle & Rounded Progress Bar End-Caps (`VideoAdapter`, `PlayerActivity`, `ThemeEngine`)**: Reverted folder `coverflow_deck` and `headerRow` back to the non-stretched `v1.21.31` layout; added richer frosted glass sheen to the brightness/volume OSD icon circle (`osdVerticalIcon`); and switched `ThemeEngine.createProgressDrawable` from `ClipDrawable` to `ScaleDrawable` so the red progress bar keeps rounded circular end-caps at every fill level.
 
