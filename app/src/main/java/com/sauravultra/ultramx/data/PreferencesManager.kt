@@ -397,6 +397,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_PLAYER_LIQUID_GLASS_BLUR, true)
         set(value) = prefs.edit().putBoolean(KEY_PLAYER_LIQUID_GLASS_BLUR, value).apply()
 
+    var aggressiveGlassBlur: Boolean
+        get() = prefs.getBoolean(KEY_AGGRESSIVE_GLASS_BLUR, true)
+        set(value) = prefs.edit().putBoolean(KEY_AGGRESSIVE_GLASS_BLUR, value).apply()
+
     var showHiddenFolders: Boolean
         get() = prefs.getBoolean(KEY_SHOW_HIDDEN_FOLDERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_HIDDEN_FOLDERS, value).apply()
@@ -447,6 +451,7 @@ class PreferencesManager(context: Context) {
         private const val KEY_POPUP_MENU_OPACITY = "popup_menu_opacity"
         private const val KEY_POPUP_MENU_BLUR = "popup_menu_blur"
         private const val KEY_PLAYER_LIQUID_GLASS_BLUR = "player_liquid_glass_blur"
+        private const val KEY_AGGRESSIVE_GLASS_BLUR = "aggressive_glass_blur"
         private const val KEY_APP_FONT = "app_font_style"
         private const val KEY_APP_DPI_SCALE = "app_dpi_scale"
         private const val KEY_APP_DISPLAY_DENSITY_SCALE = "app_display_density_scale"

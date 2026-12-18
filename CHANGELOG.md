@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.36
+- **Revert 10s Seek Icons & Aggressive Glassified Blur Across All Tabs (`MainActivity`, `ThemeEngine`, `VideoAdapter`, `FrostedGlassBackdropDrawable`, `PreferencesManager`)**: Reverted `ic_replay_10` / `ic_forward_10` to `v1.21.33` icons; added an **"Aggressive Glassified Blur (All Tabs)"** toggle (`aggressiveGlassBlur`) that enables a 3-pass creamy backdrop blur, ambient glowing canvas behind all 4 tabs (`Folders`, `Videos`, `Themes`, `About`), and translucent frosted glass surfaces across folder cards, video cards, Themes cards, and About cards.
+
 ## v1.21.35
 - **Centered Liquid-Glass OTA Update Popup (`OtaBottomSheet`)**: Converted the OTA updater from a bottom sheet into a centered floating liquid-glass popup dialog (`styleDialogWindow`, `24dp` frosted card, circular accent icon medallion, scrollable changelog box, rounded `ScaleDrawable` download progress bar, and cancel-lock during active download).
 

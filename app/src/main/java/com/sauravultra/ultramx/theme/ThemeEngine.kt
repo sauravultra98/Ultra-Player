@@ -254,8 +254,11 @@ object ThemeEngine {
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
+        val aggressive = runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
         val topAlpha = if (opacityPct != null) {
             (225f * opacityPct.coerceIn(10, 100) / 100f).toInt().coerceIn(40, 225)
+        } else if (aggressive) {
+            if (palette.isDark) (if (elevated) 152 else 128) else (if (elevated) 196 else 174)
         } else if (palette.isDark) {
             if (elevated) 190 else 155
         } else {
@@ -263,6 +266,8 @@ object ThemeEngine {
         }
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 18).coerceAtLeast(30)
+        } else if (aggressive) {
+            (topAlpha - 24).coerceAtLeast(96)
         } else if (palette.isDark) {
             if (elevated) 165 else 132
         } else {
@@ -276,12 +281,12 @@ object ThemeEngine {
         val bottomColor = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#101014"), botAlpha)
         } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#F1F5F9"), botAlpha)
+            ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), botAlpha)
         }
         val borderStrokeColor = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, 96)
+            ColorUtils.setAlphaComponent(Color.WHITE, if (aggressive) 108 else 96)
         } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, 230)
+            if (aggressive) Color.parseColor("#CFD8E4") else ColorUtils.setAlphaComponent(Color.WHITE, 230)
         }
         return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(topColor, bottomColor)).apply {
             shape = GradientDrawable.RECTANGLE
@@ -303,7 +308,8 @@ object ThemeEngine {
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val bgDrawable = if (palette.isFluid) {
+        val aggressive = runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
+        val bgDrawable = if (palette.isFluid || aggressive) {
             frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder)
         } else {
             GradientDrawable().apply {

@@ -28,7 +28,8 @@ class FrostedGlassBackdropDrawable(
     private val tintBottom: Int,
     private val strokeColor: Int,
     private val strokeWidthPx: Float,
-    private val fallbackBgColor: Int
+    private val fallbackBgColor: Int,
+    private val aggressive: Boolean = false
 ) : Drawable() {
 
     private var scaledBitmap: Bitmap? = null
@@ -129,8 +130,14 @@ class FrostedGlassBackdropDrawable(
             cc.translate(-dx, -dy)
             source.draw(cc)
             cc.restoreToCount(cSave)
-            fastBoxBlur(bmp, radius = 3)
-            fastBoxBlur(bmp, radius = 2)
+            if (aggressive) {
+                fastBoxBlur(bmp, radius = 4)
+                fastBoxBlur(bmp, radius = 4)
+                fastBoxBlur(bmp, radius = 3)
+            } else {
+                fastBoxBlur(bmp, radius = 3)
+                fastBoxBlur(bmp, radius = 2)
+            }
         } catch (_: Exception) {
             return null
         } finally {

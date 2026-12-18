@@ -907,8 +907,37 @@ class MainActivity : AppCompatActivity() {
         } else {
             if (palette.isDark) Color.parseColor("#2D313C") else Color.parseColor("#D8E2EE")
         }
+        val aggrGlass = prefs.aggressiveGlassBlur
         if (prefs.cinematicUiEnabled) {
-            if (palette.isDark) {
+            if (aggrGlass) {
+                val baseBg = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (palette.isDark) {
+                        intArrayOf(Color.parseColor("#06060A"), Color.parseColor("#040407"))
+                    } else {
+                        intArrayOf(Color.parseColor("#E3E9F2"), Color.parseColor("#E9EEF5"))
+                    }
+                )
+                val glow1 = android.graphics.drawable.GradientDrawable().apply {
+                    gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                    gradientRadius = 560f * resources.displayMetrics.density
+                    setGradientCenter(0.18f, 0.22f)
+                    colors = intArrayOf(
+                        ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 58 else 38),
+                        Color.TRANSPARENT
+                    )
+                }
+                val glow2 = android.graphics.drawable.GradientDrawable().apply {
+                    gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                    gradientRadius = 520f * resources.displayMetrics.density
+                    setGradientCenter(0.84f, 0.72f)
+                    colors = intArrayOf(
+                        ColorUtils.setAlphaComponent(palette.secondary, if (palette.isDark) 46 else 32),
+                        Color.TRANSPARENT
+                    )
+                }
+                b.rootContainer.background = android.graphics.drawable.LayerDrawable(arrayOf(baseBg, glow1, glow2))
+            } else if (palette.isDark) {
                 b.rootContainer.setBackgroundColor(Color.BLACK)
             } else {
                 b.rootContainer.background = android.graphics.drawable.GradientDrawable(
@@ -979,7 +1008,8 @@ class MainActivity : AppCompatActivity() {
             tintBottom = headerTintBot,
             strokeColor = headerStroke,
             strokeWidthPx = 1.2f * dHeader,
-            fallbackBgColor = headerFallback
+            fallbackBgColor = headerFallback,
+            aggressive = aggrGlass
         )
         b.headerMenuPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.headerMenuPill,
@@ -989,7 +1019,8 @@ class MainActivity : AppCompatActivity() {
             tintBottom = headerTintBot,
             strokeColor = headerStroke,
             strokeWidthPx = 1.2f * dHeader,
-            fallbackBgColor = headerFallback
+            fallbackBgColor = headerFallback,
+            aggressive = aggrGlass
         )
         b.topSearchPill.clipToOutline = true
         b.headerMenuPill.clipToOutline = true
@@ -1113,7 +1144,8 @@ class MainActivity : AppCompatActivity() {
             tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 48 else 140),
             strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 170 else 235),
             strokeWidthPx = 1.2f * d,
-            fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4")
+            fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
+            aggressive = aggrGlass
         )
         val fabInnerCore = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1183,7 +1215,8 @@ class MainActivity : AppCompatActivity() {
             tintBottom = dockTintBot,
             strokeColor = dockStroke,
             strokeWidthPx = 1.4f * d,
-            fallbackBgColor = dockFallback
+            fallbackBgColor = dockFallback,
+            aggressive = aggrGlass
         )
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = if (palette.isDark) 12f * d else 14f * d
@@ -1720,7 +1753,8 @@ class MainActivity : AppCompatActivity() {
                             tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150),
                             strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 118) else Color.WHITE,
                             strokeWidthPx = 1f * d,
-                            fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4")
+                            fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4"),
+                            aggressive = prefs.aggressiveGlassBlur
                         )
                         clipToOutline = true
                     }
@@ -1879,20 +1913,25 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (12 * d).toInt() }
             }
-            val glassColors = if (palette.isDark) {
-                intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
+            if (prefs.aggressiveGlassBlur) {
+                card.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
+                card.elevation = if (palette.isDark) 0f else 6f * d
             } else {
-                intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
+                val glassColors = if (palette.isDark) {
+                    intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
+                } else {
+                    intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
+                }
+                val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                card.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    glassColors
+                ).apply {
+                    cornerRadius = 22f * d
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), glassStroke)
+                }
+                card.elevation = if (palette.isDark) 0f else 8f * d
             }
-            val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
-            card.background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                glassColors
-            ).apply {
-                cornerRadius = 22f * d
-                setStroke((1.2f * d).toInt().coerceAtLeast(1), glassStroke)
-            }
-            card.elevation = if (palette.isDark) 0f else 8f * d
 
             val contentContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -2569,6 +2608,9 @@ class MainActivity : AppCompatActivity() {
         }
         addToggle(cardVideo, "Liquid Glass Player HUD Blur", prefs.playerLiquidGlassBlur) {
             prefs.playerLiquidGlassBlur = it; refreshAll()
+        }
+        addToggle(cardVideo, "Aggressive Glassified Blur (All Tabs)", prefs.aggressiveGlassBlur) {
+            prefs.aggressiveGlassBlur = it; refreshAll()
         }
 
         // CARD 5: Typography & Display DPI
