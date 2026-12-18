@@ -1205,13 +1205,13 @@ class PlayerActivity : AppCompatActivity() {
                 ColorUtils.setAlphaComponent(Color.BLACK, 52)
             )
         }
-        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 108 else 115)
+        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, 55)
         b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             ribbonColors
         ).apply {
             cornerRadius = 999f * d
-            setStroke((1f * d).toInt().coerceAtLeast(1), ribbonStroke)
+            setStroke(1, ribbonStroke)
         }
         (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
             val mH = (20 * d).toInt()
@@ -1224,7 +1224,7 @@ class PlayerActivity : AppCompatActivity() {
             ribbonColors
         ).apply {
             cornerRadius = 999f * d
-            setStroke((1f * d).toInt().coerceAtLeast(1), ribbonStroke)
+            setStroke(1, ribbonStroke)
         }
         (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
             val mH = (20 * d).toInt()
@@ -1233,11 +1233,18 @@ class PlayerActivity : AppCompatActivity() {
             b.playerBottomBar.layoutParams = this
         }
 
-        val iconPillFill = ColorUtils.setAlphaComponent(Color.WHITE, 42)
-        val iconGlassStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
-        ThemeEngine.applyPillSurface(b.btnFloatRotate, iconPillFill, iconGlassStroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.btnFloatColor, iconPillFill, iconGlassStroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.btnUnlockCorner, iconPillFill, iconGlassStroke, 999f)
+        val iconPillFill = ColorUtils.setAlphaComponent(Color.WHITE, 38)
+        val iconGlassStroke = ColorUtils.setAlphaComponent(Color.WHITE, 55)
+        listOf(b.btnFloatRotate, b.btnFloatColor, b.btnUnlockCorner).forEach { pillBtn ->
+            pillBtn.backgroundTintList = null
+            pillBtn.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 999f * d
+                setColor(iconPillFill)
+                setStroke(1, iconGlassStroke)
+            }
+            pillBtn.elevation = 0f
+        }
 
         val transportButtons = setOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo)
         listOf(
@@ -1248,15 +1255,12 @@ class PlayerActivity : AppCompatActivity() {
             it.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 48 else 56),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 16 else 16)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 42 else 48),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 14)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(
-                    (1f * d).toInt().coerceAtLeast(1),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 132 else 155)
-                )
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
             }
             if (liquidGlass && it in transportButtons) {
                 val sz = (50 * d).toInt()
@@ -1268,7 +1272,7 @@ class PlayerActivity : AppCompatActivity() {
             it.setColorFilter(Color.WHITE)
             it.scaleX = 1.0f
             it.scaleY = 1.0f
-            it.elevation = 3f * d
+            it.elevation = 0f
         }
 
         if (liquidGlass) {
@@ -1323,12 +1327,18 @@ class PlayerActivity : AppCompatActivity() {
             b.osdCenterSubtitle.setTextColor(palette.textSecondary)
         }
 
-        ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
+        b.pill2xSpeed.backgroundTintList = null
+        b.pill2xSpeed.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = 999f * d
+            setColor(palette.primary)
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 75))
+        }
         b.btnPlayPause.backgroundTintList = null
         val outerHalo = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setColor(ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 28 else 36))
-            setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 165 else 180))
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 82))
         }
         val accentLight = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f)
         val accentDark = ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.15f)
@@ -1337,7 +1347,7 @@ class PlayerActivity : AppCompatActivity() {
             intArrayOf(accentLight, palette.primary, accentDark)
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
         }
         if (liquidGlass) {
             val haloSize = (86 * d).toInt()
@@ -1361,38 +1371,29 @@ class PlayerActivity : AppCompatActivity() {
             setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
         }
         b.btnPlayPause.setColorFilter(Color.WHITE)
-        b.btnPlayPause.elevation = 10f * d
+        b.btnPlayPause.elevation = 2f * d
 
         b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(accentLight, palette.primary)
         ).apply {
             cornerRadius = 999f * d
-            setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 55))
         }
         b.btnDecoder.setTextColor(Color.WHITE)
-        if (liquidGlass) {
-            b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 44),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 20)
-                )
-            ).apply {
-                cornerRadius = 999f * d
-                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
-            }
-        } else {
-            ThemeEngine.applyPillSurface(
-                b.btnPlayerTools,
+        b.btnPlayerTools.backgroundTintList = null
+        b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
                 ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                ColorUtils.setAlphaComponent(Color.WHITE, 98),
-                999f,
-                palette.primary
+                ColorUtils.setAlphaComponent(Color.WHITE, 18)
             )
+        ).apply {
+            cornerRadius = 999f * d
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
         }
         b.btnPlayerTools.setTextColor(Color.WHITE)
-        b.btnPlayerTools.elevation = 3f * d
+        b.btnPlayerTools.elevation = 0f
 
         val popupBgColorTop = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#181818") else Color.parseColor("#FFFFFF"),
@@ -1410,17 +1411,17 @@ class PlayerActivity : AppCompatActivity() {
                 if (palette.isDark) 190 else 220
             }
         )
-        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 110 else 238)
+        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 110)
         listOf(b.playerToolsSheet, b.filterStudioSheet, b.playerSelectorSheet).forEach { sheet ->
             sheet.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(popupBgColorTop, popupBgColorBot)
             ).apply {
                 cornerRadius = 24f * d
-                setStroke((1.2f * d).toInt().coerceAtLeast(1), popupRim)
+                setStroke(1, popupRim)
             }
             sheet.clipToOutline = true
-            sheet.elevation = 16f * d
+            sheet.elevation = 6f * d
         }
         val uiAlpha = if (liquidGlass) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f)
         b.playerTopBar.alpha = uiAlpha

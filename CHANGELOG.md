@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.39
+- **Minimal 1px Borders Across Player UI (`PlayerActivity`)**: Replaced thick `1dp–1.2dp` borders and heavy `3dp–16dp` 3D elevations on `playerTopBar`, `playerBottomBar`, transport & floating buttons, `btnPlayPause` halo/core, `btnDecoder`, `btnPlayerTools`, `pill2xSpeed`, and popup sheets (`playerToolsSheet`, `filterStudioSheet`, `playerSelectorSheet`) with subtle `1px` hairline borders and flat-glass elevation.
+
 ## v1.21.38
 - **True Translucent Glass Cards, Rich Ambient Mesh & Transparent Header/Chip/Dock Blur (`ThemeEngine`, `VideoAdapter`, `MainActivity`)**: Added a 3-orb ambient mesh canvas behind all tabs when `Aggressive Glassified Blur` is active; dropped card surface opacity to genuinely translucent glass (`#5CFFFFFF` / `78–96` alpha Light, `#4A1E202B` / `58–74` alpha Dark) with crisp white specular rims and `0dp` elevation so Android drop-shadows don't muddy translucent cards; made `headerContainer` backdrop translucent; and lowered `Search`, filter chips, and floating dock tint alphas (`76/52` Light, `28/28` Dark) so live blurred content pops through clearly.
 
