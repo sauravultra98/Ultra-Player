@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.27
+- **Live Frosted Backdrop Blur on Floating Dock, Header Pills & Player Brightness/Audio OSD (`FrostedGlassBackdropDrawable`, `MainActivity`, `VideoAdapter`, `PlayerActivity`)**: Added `FrostedGlassBackdropDrawable` for true live frosted backdrop blur behind `bottomNavContainer`, `topSearchPill`, and `headerMenuPill` in both Light and Dark mode; matched Light/Dark folder card white specular rims, stepped back-tabs, and glossy white-rimmed metadata pills/shadows; and extended GPU liquid-glass blur + translucent styling to the player brightness, volume, and seek OSD cards (`osdVerticalCard`, `osdCenterCard`).
+
 ## v1.21.26
 - **Eliminate Dual-Tone Glass Pills & Upgrade 25-Tap Spiral Blur (`ThemeEngine`, `VideoGlSurfaceView`, `PlayerActivity`)**: Fixed `ThemeEngine.applyPillSurface` so translucent glass fills (`alpha < 120`) stay true translucent glass instead of blending opaque white/gray dual-tone gradients; upgraded `sampleFrostedBlur` to a smooth 25-tap golden-angle spiral Gaussian blur with frosted luminance scatter (eliminating stipple/ring artifacts); and restored Themes-controlled `progressThicknessDp`, `playerTopBarHeightDp`, and `playerBottomBarHeightDp`.
 

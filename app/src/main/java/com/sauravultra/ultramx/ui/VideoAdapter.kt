@@ -91,44 +91,52 @@ class FolderAdapter(
                 val d = cardRoot.resources.displayMetrics.density
                 val accent = palette.primary
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
-                val baseBg = if (palette.isDark) Color.parseColor("#CC141418") else Color.parseColor("#EAFFFFFF")
+                val baseBg = if (palette.isDark) Color.parseColor("#E4141418") else Color.parseColor("#F2FFFFFF")
                 val topLeftAccentBg = androidx.core.graphics.ColorUtils.blendARGB(
                     baseBg,
                     accent,
-                    if (palette.isDark) 0.06f else 0.07f
+                    if (palette.isDark) 0.07f else 0.05f
                 )
                 val acrylicColors = intArrayOf(topLeftAccentBg, baseBg, baseBg)
                 val acrylicStroke = if (palette.isDark) {
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 74)
                 } else {
-                    Color.parseColor("#240F172A")
+                    Color.WHITE
                 }
                 val cardShape = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                     acrylicColors
                 ).apply {
                     cornerRadius = 22f * d
-                    setStroke((1f * d).toInt().coerceAtLeast(1), acrylicStroke)
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), acrylicStroke)
                 }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    if (palette.isDark) intArrayOf(Color.parseColor("#241C1C22"), Color.parseColor("#10141418"))
-                    else intArrayOf(Color.parseColor("#B8FFFFFF"), Color.parseColor("#66E8EEF5"))
+                    if (palette.isDark) intArrayOf(Color.parseColor("#EC1F2028"), Color.parseColor("#CC14141A"))
+                    else intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8E8EEF6"))
                 ).apply {
                     cornerRadius = 20f * d
                     setStroke(
                         (1f * d).toInt().coerceAtLeast(1),
-                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.WHITE
+                        if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68) else Color.WHITE
                     )
                 }
                 cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape)).apply {
                     setLayerInset(0, (10 * d).toInt(), 0, (10 * d).toInt(), (4 * d).toInt())
                     setLayerInset(1, 0, (5 * d).toInt(), 0, 0)
                 }
-                cardRoot.elevation = if (palette.isDark) 9f * d else 6f * d
+                cardRoot.elevation = if (palette.isDark) 10f * d else 7f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                    cardRoot.outlineSpotShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 64)
-                    cardRoot.outlineAmbientShadowColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 38)
+                    cardRoot.outlineSpotShadowColor = if (palette.isDark) {
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 72)
+                    } else {
+                        Color.parseColor("#2A0F172A")
+                    }
+                    cardRoot.outlineAmbientShadowColor = if (palette.isDark) {
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 42)
+                    } else {
+                        Color.parseColor("#180F172A")
+                    }
                 }
 
                 val vg = cardRoot as? android.widget.LinearLayout
@@ -239,16 +247,16 @@ class FolderAdapter(
                     metaPillsRow.removeAllViews()
                     val pillColors = if (palette.isDark) {
                         intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52),
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46),
                             androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 18)
                         )
                     } else {
                         intArrayOf(
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 235),
-                            androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#FFE4E8F0"), 215)
+                            Color.parseColor("#FAFFFFFF"),
+                            Color.parseColor("#E8EEF5FB")
                         )
                     }
-                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#2E0F172A")
+                    val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
                     val pillIconTint = if (palette.isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
                     val iconSz = (11 * d).toInt()
@@ -284,7 +292,7 @@ class FolderAdapter(
                             val glossBand = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 intArrayOf(
-                                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 170),
+                                    androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 48 else 185),
                                     Color.TRANSPARENT
                                 )
                             ).apply { cornerRadius = 999f * d }
@@ -292,7 +300,11 @@ class FolderAdapter(
                                 val pad = (1 * d).toInt().coerceAtLeast(1)
                                 setLayerInset(1, pad, pad, pad, (11 * d).toInt())
                             }
-                            elevation = 2.5f * d
+                            elevation = 3.5f * d
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                                outlineSpotShadowColor = if (palette.isDark) Color.BLACK else Color.parseColor("#260F172A")
+                                outlineAmbientShadowColor = if (palette.isDark) Color.BLACK else Color.parseColor("#140F172A")
+                            }
                         })
                     }
 

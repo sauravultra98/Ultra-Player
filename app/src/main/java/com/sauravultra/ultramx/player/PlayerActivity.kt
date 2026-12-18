@@ -155,6 +155,7 @@ class PlayerActivity : AppCompatActivity() {
     private val hideOsdRunnable = Runnable {
         b.osdVerticalCard.visibility = View.GONE
         b.osdCenterCard.visibility = View.GONE
+        updateHudBlurRegions()
     }
 
     private val progressTicker = object : Runnable {
@@ -1268,12 +1269,31 @@ class PlayerActivity : AppCompatActivity() {
             it.elevation = 3f * d
         }
 
-        b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
-        b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
-        b.osdVerticalLabel.setTextColor(palette.textPrimary)
-        b.osdVerticalIcon.setColorFilter(palette.textPrimary)
-        b.osdCenterTitle.setTextColor(palette.textPrimary)
-        b.osdCenterSubtitle.setTextColor(palette.textSecondary)
+        if (liquidGlass) {
+            val osdBg = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 48)
+                )
+            ).apply {
+                cornerRadius = 20f * d
+                setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+            }
+            b.osdVerticalCard.background = osdBg
+            b.osdCenterCard.background = osdBg.constantState?.newDrawable()?.mutate()
+            b.osdVerticalLabel.setTextColor(Color.WHITE)
+            b.osdVerticalIcon.setColorFilter(Color.WHITE)
+            b.osdCenterTitle.setTextColor(Color.WHITE)
+            b.osdCenterSubtitle.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 210))
+        } else {
+            b.osdVerticalCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+            b.osdCenterCard.background = ThemeEngine.frostedGradientDrawable(this, palette, 20f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+            b.osdVerticalLabel.setTextColor(palette.textPrimary)
+            b.osdVerticalIcon.setColorFilter(palette.textPrimary)
+            b.osdCenterTitle.setTextColor(palette.textPrimary)
+            b.osdCenterSubtitle.setTextColor(palette.textSecondary)
+        }
 
         ThemeEngine.applyPillSurface(b.pill2xSpeed, palette.primary, Color.WHITE, 999f)
         b.btnPlayPause.backgroundTintList = null
@@ -1471,26 +1491,37 @@ class PlayerActivity : AppCompatActivity() {
         val popupOpen = b.filterStudioSheet.visibility == View.VISIBLE ||
             b.playerToolsSheet.visibility == View.VISIBLE ||
             b.playerSelectorSheet.visibility == View.VISIBLE
-        if (!prefs.playerLiquidGlassBlur || !isControlsVisible || popupOpen || b.glSurfaceView.visibility != View.VISIBLE) {
+        val osdVisible = b.osdVerticalCard.visibility == View.VISIBLE || b.osdCenterCard.visibility == View.VISIBLE
+        if (!prefs.playerLiquidGlassBlur || (!isControlsVisible && !osdVisible) || popupOpen || b.glSurfaceView.visibility != View.VISIBLE) {
             b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
             return
         }
+        val d = resources.displayMetrics.density
         val glLoc = IntArray(2)
         val vLoc = IntArray(2)
         b.glSurfaceView.getLocationInWindow(glLoc)
-        val targets = listOf(
-            b.playerTopBar,
-            b.playerBottomBar,
-            b.btnPrevVideo,
-            b.btnRew10,
-            b.btnPlayPause,
-            b.btnFwd10,
-            b.btnNextVideo
-        )
+        val targets = mutableListOf<Pair<View, Float>>()
+        if (isControlsVisible) {
+            listOf(
+                b.playerTopBar,
+                b.playerBottomBar,
+                b.btnPrevVideo,
+                b.btnRew10,
+                b.btnPlayPause,
+                b.btnFwd10,
+                b.btnNextVideo
+            ).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
+        }
+        if (b.osdVerticalCard.visibility == View.VISIBLE) {
+            targets.add(b.osdVerticalCard to 20f * d)
+        }
+        if (b.osdCenterCard.visibility == View.VISIBLE) {
+            targets.add(b.osdCenterCard to 20f * d)
+        }
         val regions = FloatArray(8 * 4)
         val radii = FloatArray(8)
         var count = 0
-        for (v in targets) {
+        for ((v, radiusPx) in targets) {
             if (v.visibility == View.VISIBLE && v.width > 0 && v.height > 0 && count < 8) {
                 v.getLocationInWindow(vLoc)
                 val left = (vLoc[0] - glLoc[0]).toFloat()
@@ -1502,7 +1533,7 @@ class PlayerActivity : AppCompatActivity() {
                 regions[base + 1] = top
                 regions[base + 2] = right
                 regions[base + 3] = bottom
-                radii[count] = minOf(v.width, v.height) * 0.5f
+                radii[count] = radiusPx
                 count++
             }
         }
@@ -2103,6 +2134,7 @@ class PlayerActivity : AppCompatActivity() {
         b.osdVerticalIcon.setImageResource(iconRes)
         b.osdVerticalLabel.text = label
         b.osdVerticalProgress.progress = progress.coerceIn(0, 100)
+        b.osdVerticalCard.post { updateHudBlurRegions() }
         handler.removeCallbacks(hideOsdRunnable)
         handler.postDelayed(hideOsdRunnable, 900L)
     }
@@ -2119,6 +2151,7 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             b.osdCenterProgress.visibility = View.GONE
         }
+        b.osdCenterCard.post { updateHudBlurRegions() }
         handler.removeCallbacks(hideOsdRunnable)
         handler.postDelayed(hideOsdRunnable, 900L)
     }

@@ -958,12 +958,43 @@ class MainActivity : AppCompatActivity() {
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
         }
-        val topGlassFill = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else ColorUtils.setAlphaComponent(Color.WHITE, 185)
-        val topGlassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 105) else Color.WHITE
-        ThemeEngine.applyPillSurface(b.topSearchPill, topGlassFill, topGlassStroke, 999f, palette.primary)
-        ThemeEngine.applyPillSurface(b.headerMenuPill, topGlassFill, topGlassStroke, 999f, palette.primary)
-        b.topSearchPill.elevation = 3f * resources.displayMetrics.density
-        b.headerMenuPill.elevation = 3f * resources.displayMetrics.density
+        val dHeader = resources.displayMetrics.density
+        val headerSourceProvider: () -> View? = {
+            when {
+                b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                b.aboutContainer.visibility == View.VISIBLE -> b.aboutContainer
+                else -> null
+            }
+        }
+        val headerTintTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1E1E26"), 155) else ColorUtils.setAlphaComponent(Color.WHITE, 195)
+        val headerTintBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#121218"), 175) else ColorUtils.setAlphaComponent(Color.parseColor("#F1F5FA"), 175)
+        val headerStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.WHITE
+        val headerFallback = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EFF1F5")
+        b.topSearchPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = b.topSearchPill,
+            backdropSourceProvider = headerSourceProvider,
+            cornerRadiusPx = 999f * dHeader,
+            tintTop = headerTintTop,
+            tintBottom = headerTintBot,
+            strokeColor = headerStroke,
+            strokeWidthPx = 1.2f * dHeader,
+            fallbackBgColor = headerFallback
+        )
+        b.headerMenuPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = b.headerMenuPill,
+            backdropSourceProvider = headerSourceProvider,
+            cornerRadiusPx = 999f * dHeader,
+            tintTop = headerTintTop,
+            tintBottom = headerTintBot,
+            strokeColor = headerStroke,
+            strokeWidthPx = 1.2f * dHeader,
+            fallbackBgColor = headerFallback
+        )
+        b.topSearchPill.clipToOutline = true
+        b.headerMenuPill.clipToOutline = true
+        b.topSearchPill.elevation = 4f * dHeader
+        b.headerMenuPill.elevation = 4f * dHeader
         b.tvQuickSearchLabel.setTextColor(palette.textSecondary)
 
         listOf(b.btnSearchToggle, b.btnHeaderMenu, b.btnBackToFolders, b.btnClearSearch)
@@ -1082,35 +1113,58 @@ class MainActivity : AppCompatActivity() {
         )
 
         val alphaPct = if (palette.isDark) {
-            (35 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 65 / 100)).coerceIn(35, 100)
+            (48 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 32 / 100)).coerceIn(48, 82)
         } else {
-            (75 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 25 / 100)).coerceIn(75, 100)
+            (58 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 22 / 100)).coerceIn(58, 82)
         }
-        val alphaByte = (alphaPct * 255 / 100).coerceIn(80, 255)
-        val dockColors = if (palette.isDark) {
-            intArrayOf(
-                ColorUtils.setAlphaComponent(Color.parseColor("#24242C"), alphaByte),
-                ColorUtils.setAlphaComponent(Color.parseColor("#121216"), alphaByte),
-                ColorUtils.setAlphaComponent(Color.parseColor("#0A0A0D"), alphaByte)
-            )
+        val alphaByte = (alphaPct * 255 / 100).coerceIn(110, 215)
+        val dockTintTop = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(Color.parseColor("#20202A"), alphaByte)
         } else {
-            intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, alphaByte),
-                ColorUtils.setAlphaComponent(Color.parseColor("#F2F4F8"), alphaByte),
-                ColorUtils.setAlphaComponent(Color.parseColor("#E6EAF0"), alphaByte)
-            )
+            ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
-        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
-        b.bottomNavContainer.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            dockColors
-        ).apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = 999f * d
-            setStroke((1.5f * d).toInt().coerceAtLeast(1), dockStroke)
+        val dockTintBot = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(235))
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), (alphaByte - 12).coerceAtLeast(100))
         }
+        val dockStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 82) else Color.WHITE
+        val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EFF1F5")
+        val dockSourceProvider: () -> View? = {
+            when {
+                b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                b.aboutContainer.visibility == View.VISIBLE -> b.aboutContainer
+                else -> null
+            }
+        }
+        b.bottomNavContainer.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = b.bottomNavContainer,
+            backdropSourceProvider = dockSourceProvider,
+            cornerRadiusPx = 999f * d,
+            tintTop = dockTintTop,
+            tintBottom = dockTintBot,
+            strokeColor = dockStroke,
+            strokeWidthPx = 1.4f * d,
+            fallbackBgColor = dockFallback
+        )
         b.bottomNavContainer.clipToOutline = true
-        b.bottomNavContainer.elevation = if (palette.isDark) 10f * d else 12f * d
+        b.bottomNavContainer.elevation = if (palette.isDark) 12f * d else 14f * d
+        if (b.recyclerView.tag != "glass_scroll_hooked") {
+            b.recyclerView.tag = "glass_scroll_hooked"
+            b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                    b.bottomNavContainer.invalidate()
+                    b.topSearchPill.invalidate()
+                    b.headerMenuPill.invalidate()
+                }
+            })
+            b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
+                b.bottomNavContainer.invalidate()
+                b.topSearchPill.invalidate()
+                b.headerMenuPill.invalidate()
+            }
+        }
         b.headerContainer.elevation = 16f * d
         b.headerContainer.bringToFront()
         updateTopScrollLayout()
