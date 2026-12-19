@@ -1909,7 +1909,7 @@ class PlayerActivity : AppCompatActivity() {
             audioGroups.forEachIndexed { gIdx, group ->
                 for (tIdx in 0 until group.length) {
                     val fmt = group.getTrackFormat(tIdx)
-                    val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Track ${gIdx + 1}"
+                    val label = formatTrackLabel(fmt, "Track ${gIdx + 1}")
                     val selected = group.isTrackSelected(tIdx)
                     trackItems.add(Triple(label, selected) {
                         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -1991,6 +1991,34 @@ class PlayerActivity : AppCompatActivity() {
         container.addView(volSeek)
     }
 
+    private fun formatTrackLabel(fmt: androidx.media3.common.Format, fallback: String): String {
+        val rawLang = fmt.language?.trim()?.takeIf { it.isNotEmpty() && !it.equals("und", ignoreCase = true) }
+        val langName = rawLang?.let { code ->
+            val fromTag = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH)
+                .takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+            fromTag ?: Locale(code).getDisplayLanguage(Locale.ENGLISH)
+                .takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+                ?: code.uppercase(Locale.US)
+        }
+        val cleanLabel = fmt.label?.trim()?.takeIf { it.isNotEmpty() }
+        val chInfo = if (fmt.channelCount > 0) when (fmt.channelCount) {
+            1 -> "Mono"
+            2 -> "Stereo"
+            6 -> "5.1"
+            8 -> "7.1"
+            else -> "${fmt.channelCount}ch"
+        } else null
+        return when {
+            langName != null && cleanLabel != null && !cleanLabel.contains(langName, ignoreCase = true) -> "$langName • $cleanLabel"
+            langName != null && chInfo != null && cleanLabel == null -> "$langName • $chInfo"
+            langName != null -> langName
+            cleanLabel != null && chInfo != null && !cleanLabel.contains(chInfo, ignoreCase = true) -> "$cleanLabel • $chInfo"
+            cleanLabel != null -> cleanLabel
+            chInfo != null -> "$fallback • $chInfo"
+            else -> fallback
+        }
+    }
+
     private fun showSubtitleDialog() {
         val p = exoPlayer ?: return
         val d = resources.displayMetrics.density
@@ -2011,7 +2039,7 @@ class PlayerActivity : AppCompatActivity() {
         textGroups.forEachIndexed { gIdx, group ->
             for (tIdx in 0 until group.length) {
                 val fmt = group.getTrackFormat(tIdx)
-                val label = fmt.label ?: fmt.language?.uppercase(Locale.US) ?: "Subtitle ${gIdx + 1}"
+                val label = formatTrackLabel(fmt, "Subtitle ${gIdx + 1}")
                 val selected = subtitlesEnabledByUser && group.isTrackSelected(tIdx)
                 subOptions.add(Triple(label, selected) {
                     subtitlesEnabledByUser = true

@@ -171,13 +171,28 @@ class FolderAdapter(
                         else Color.parseColor("#C5CFDD")
                     )
                 }
-                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape, cardFrostSheen, topHeaderFrost)).apply {
-                    setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (4 * d).toInt())
-                    setLayerInset(1, 0, (4 * d).toInt(), 0, 0)
-                    setLayerInset(2, 0, (4 * d).toInt(), 0, 0)
-                    setLayerInset(3, 0, (4 * d).toInt(), 0, (112 * d).toInt())
+                val outerShadowSoft = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 24f * d
+                    setColor(Color.parseColor(if (palette.isDark) "#26000000" else "#120F172A"))
                 }
-                cardRoot.elevation = if (aggr) 0f else if (palette.isDark) 10f * d else 7f * d
+                val outerShadowCore = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 23f * d
+                    setColor(Color.parseColor(if (palette.isDark) "#38000000" else "#1C0F172A"))
+                }
+                cardRoot.background = android.graphics.drawable.LayerDrawable(
+                    arrayOf(outerShadowSoft, outerShadowCore, topLip, cardShape, cardFrostSheen, topHeaderFrost)
+                ).apply {
+                    val sOut = (1 * d).toInt()
+                    val sSide = (2 * d).toInt()
+                    val sBot = (3 * d).toInt()
+                    setLayerInset(0, 0, (4 * d).toInt(), 0, 0)
+                    setLayerInset(1, sOut, (4 * d).toInt(), sOut, sOut)
+                    setLayerInset(2, (14 * d).toInt(), 0, (14 * d).toInt(), (4 * d).toInt() + sBot)
+                    setLayerInset(3, sSide, (4 * d).toInt(), sSide, sBot)
+                    setLayerInset(4, sSide, (4 * d).toInt(), sSide, sBot)
+                    setLayerInset(5, sSide, (4 * d).toInt(), sSide, (112 * d).toInt() + sBot)
+                }
+                cardRoot.elevation = 0f
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                     cardRoot.outlineSpotShadowColor = if (palette.isDark) {
                         androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 72)

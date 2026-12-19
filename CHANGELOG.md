@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.53
+- **Audio/Subtitle Language Labels, 3D Folder Card Edge Shadow, Bold Glass-Halo Logo & Refined Selected Tab Pill (`PlayerActivity`, `VideoAdapter`, `MainActivity`)**: Added `formatTrackLabel` so audio and subtitle selectors always display human-readable language names plus label/channel info (e.g., `Hindi • 5.1`, `English • Forced`); added a subtle 2-step dark outer edge shadow strictly on `FolderVH` cards for 3D depth without muddying the glass interior; made `"ULTRA Player"` fully bold with a double-layered frosted glass halo pill matching the Play FAB; and replaced the chalky selected bottom-nav pill with a sleek translucent glass pill (`1px` hairline rim).
+
 ## v1.21.52
 - **Inset Video Footer Progress Bar, Lighter Glass Blur, Default-Visible Chips & Blurred Video Popup (`item_video_cinematic.xml`, `VideoAdapter`, `MainActivity`)**: Placed `progressWatched` inset below the title and `Resume` button inside the vertical `glassFooter` (`4dp` tall, `12dp` horizontal margin); lightened `glassFooter` blur tint for an airy frosted look; changed `filterChipsHiddenByLogo` default to `false` so action chips show by default on Folders and Videos tabs; and added live screen-region capture + 2-pass blur behind the `showVideoMenu` `PopupWindow`.
 

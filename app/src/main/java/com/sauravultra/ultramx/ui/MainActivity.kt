@@ -958,27 +958,49 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             val cherry = Color.parseColor("#E11D48")
-            b.tvAppTitle.text = android.text.SpannableString("ULTRA Player").apply {
-                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-            if (prefs.logoPillStyle.ordinal == 0) {
-                val density = resources.displayMetrics.density
-                val logoColors = if (palette.isDark) {
-                    intArrayOf(Color.parseColor("#5900E5FF"), Color.parseColor("#598A2BE2"), Color.parseColor("#59FF007F"))
-                } else {
-                    intArrayOf(Color.parseColor("#4000C6FF"), Color.parseColor("#408A2BE2"), Color.parseColor("#40FF2A85"))
+            b.tvAppTitle.text = "ULTRA Player"
+            b.tvAppTitle.setTypeface(null, android.graphics.Typeface.BOLD)
+            val density = resources.displayMetrics.density
+            val logoSourceProvider: () -> View? = {
+                when {
+                    b.swipeRefresh.visibility == View.VISIBLE -> b.swipeRefresh
+                    b.themesTabContainer.visibility == View.VISIBLE -> b.themesTabContainer
+                    b.streamsContainer.visibility == View.VISIBLE -> b.streamsContainer
+                    b.aboutProfileContainer.visibility == View.VISIBLE -> b.aboutProfileContainer
+                    else -> null
                 }
-                val logoStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 165) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
-                b.tvAppTitle.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
-                b.tvAppTitle.background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    logoColors
-                ).apply {
-                    cornerRadius = 999f * density
-                    setStroke((1.2f * density).toInt().coerceAtLeast(1), logoStroke)
-                }
-                b.tvAppTitle.elevation = 10f * density
             }
+            val logoOuterHalo = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                targetView = b.tvAppTitle,
+                backdropSourceProvider = logoSourceProvider,
+                cornerRadiusPx = 999f * density,
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
+                tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 78 else 160),
+                strokeWidthPx = 1f,
+                fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
+                aggressive = aggrGlass
+            )
+            val logoInnerCore = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
+                    palette.primary,
+                    ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
+                )
+            ).apply {
+                cornerRadius = 999f * density
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 65))
+            }
+            val haloPad = (4 * density).toInt()
+            b.tvAppTitle.setTextColor(Color.WHITE)
+            b.tvAppTitle.backgroundTintList = null
+            b.tvAppTitle.background = android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
+                setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
+            }
+            b.tvAppTitle.setPadding((18 * density).toInt(), (9 * density).toInt(), (18 * density).toInt(), (9 * density).toInt())
+            b.tvAppTitle.clipToOutline = true
+            b.tvAppTitle.elevation = 0f
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
@@ -1256,6 +1278,7 @@ class MainActivity : AppCompatActivity() {
             b.recyclerView.setItemViewCacheSize(10)
             val invalidateGlass: () -> Unit = {
                 b.bottomNavContainer.invalidate()
+                b.tvAppTitle.invalidate()
                 b.topSearchPill.invalidate()
                 b.headerMenuPill.invalidate()
                 b.fabResumePlay.invalidate()
@@ -1600,15 +1623,25 @@ class MainActivity : AppCompatActivity() {
             }
             tv.setTextColor(color)
             if (selected) {
-                val selectedFill = if (palette.isDark) Color.parseColor("#2A2F3D") else Color.WHITE
-                val selectedStroke = if (palette.isDark) Color.parseColor("#44FFFFFF") else Color.parseColor("#D8E2EE")
-                ThemeEngine.applyPillSurface(
-                    container,
-                    selectedFill,
-                    selectedStroke,
-                    cornerDp = 999f,
-                    rippleTint = palette.primary
-                )
+                val d = resources.displayMetrics.density
+                val pillColors = if (palette.isDark) {
+                    intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 34), ColorUtils.setAlphaComponent(Color.WHITE, 14))
+                } else {
+                    intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 168), ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 118))
+                }
+                val pillStroke = if (palette.isDark) {
+                    ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                } else {
+                    ColorUtils.setAlphaComponent(palette.primary, 52)
+                }
+                container.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    pillColors
+                ).apply {
+                    cornerRadius = 999f * d
+                    setStroke(1, pillStroke)
+                }
+                container.elevation = 0f
             } else {
                 container.background = null
                 container.elevation = 0f
