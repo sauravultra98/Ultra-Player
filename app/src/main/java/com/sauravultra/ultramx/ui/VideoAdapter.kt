@@ -87,7 +87,7 @@ class FolderAdapter(
                 R.drawable.ic_folder
             }
 
-            if (prefs.acrylicFolderCardsEnabled) {
+            if (prefs.acrylicFolderCardsEnabled && prefs.homeGridColumns == 1) {
                 val d = cardRoot.resources.displayMetrics.density
                 val accent = palette.primary
                 val accentLight = androidx.core.graphics.ColorUtils.blendARGB(accent, Color.WHITE, 0.22f)
@@ -306,7 +306,7 @@ class FolderAdapter(
                                 ViewGroup.LayoutParams.WRAP_CONTENT
                             ).apply { marginEnd = (5 * d).toInt() }
                         }
-                        headerRow.removeView(tvNewBadge)
+                        (tvNewBadge.parent as? ViewGroup)?.removeView(tvNewBadge)
                         headerRow.addView(metaPillsRow)
                         headerRow.addView(tvNewBadge)
                     }

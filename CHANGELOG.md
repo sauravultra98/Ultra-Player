@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.61
+- **Fix Crash When Selecting 2/3 Folder Columns in Themes (`VideoAdapter`, `MainActivity`)**: Fixed `IllegalStateException` (`The specified child already has a parent`) when switching Homepage Folder Columns to 2 or 3 with acrylic folder cards enabled by restricting the single-column horizontal `acrylic_header_row` mutation to `homeGridColumns == 1`, detaching `tvNewBadge` from its actual parent safely before reparenting, and removing the premature `notifyDataSetChanged()` call before `refreshAll()` swaps the `GridLayoutManager`.
+
 ## v1.21.60
 - **Multi-Video Selection Popup Actions & 2-Column Grid Alignment Fixes (`MainActivity`, `VideoAdapter`)**: Updated `showVideoMenu` so tapping the 3-dot menu while multiple videos are selected displays batch actions for all selected items — including **Mark as New**, **Add to Favorites**, **Share** (`ACTION_SEND_MULTIPLE`), **Copy to Folder**, **Move to Folder**, **Select All**, **Clear Selection**, and **Delete** — and added a quick **New** action to the bottom multi-select bar; fixed all 2/3-column `CinematicVH` card alignments with symmetric `5dp` margins, balanced card height (`0.88x` width), tighter `5dp` glass footer insets/padding, smaller badges/icons (`28dp` play button, `26dp` overflow menu, compact `▶ RESUME` and `▶ XX:XX` pills), and scaled typography so titles and controls never crowd or overlap.
 

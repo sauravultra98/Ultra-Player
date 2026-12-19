@@ -2624,7 +2624,6 @@ class MainActivity : AppCompatActivity() {
                 Triple(label, prefs.homeGridColumns == c) {
                     prefs.homeGridColumns = c
                     b.recyclerView.recycledViewPool.clear()
-                    folderAdapter.notifyDataSetChanged()
                     refreshAll()
                 }
             }
