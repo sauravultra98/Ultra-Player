@@ -976,8 +976,8 @@ class MainActivity : AppCompatActivity() {
                 cornerRadiusPx = 999f * density,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
                 tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
-                strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 110),
-                strokeWidthPx = 1.2f * density,
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
+                strokeWidthPx = 1f,
                 fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
                 aggressive = aggrGlass
             )
@@ -990,9 +990,9 @@ class MainActivity : AppCompatActivity() {
                 )
             ).apply {
                 cornerRadius = 999f * density
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 65))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
             }
-            val haloPad = (7 * density).toInt()
+            val haloPad = (5 * density).toInt()
             b.tvAppTitle.setTextColor(Color.WHITE)
             b.tvAppTitle.backgroundTintList = null
             b.tvAppTitle.background = android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
@@ -1173,23 +1173,29 @@ class MainActivity : AppCompatActivity() {
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
         val avatarSz = (45 * d).toInt() // 20% smaller than 56dp
-        val avatarPad = (4 * d).toInt()
+        val avatarPad = (3 * d).toInt()
         b.ivProfileAvatar.layoutParams = b.ivProfileAvatar.layoutParams.apply {
             width = avatarSz
             height = avatarSz
         }
+        b.ivProfileAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
         b.ivProfileAvatar.setPadding(avatarPad, avatarPad, avatarPad, avatarPad)
         b.ivProfileAvatar.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.ivProfileAvatar,
             backdropSourceProvider = headerSourceProvider,
             cornerRadiusPx = 999f * d,
-            tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
-            tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
-            strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 110),
-            strokeWidthPx = 1.2f * d,
+            tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 155),
+            tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 40 else 120),
+            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
+            strokeWidthPx = 1f,
             fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
             aggressive = aggrGlass
         )
+        b.ivProfileAvatar.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setOval(0, 0, view.width, view.height)
+            }
+        }
         b.ivProfileAvatar.clipToOutline = true
         b.ivProfileAvatar.elevation = 0f
         (b.tvProfileName.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin = (6 * d).toInt()
@@ -1291,11 +1297,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
-        val dockStroke = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, 92)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 112)
-        }
+        val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145)
         val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
@@ -1313,7 +1315,7 @@ class MainActivity : AppCompatActivity() {
             tintTop = dockTintTop,
             tintBottom = dockTintBot,
             strokeColor = dockStroke,
-            strokeWidthPx = 1.2f * d,
+            strokeWidthPx = 1f,
             fallbackBgColor = dockFallback,
             aggressive = aggrGlass
         )
@@ -1362,7 +1364,7 @@ class MainActivity : AppCompatActivity() {
         val targets = listOf(b.ivProfileAvatar, b.ivProfilePreview)
         val d = resources.displayMetrics.density
         val borderPx = (2f * d).toInt().coerceAtLeast(2)
-        val borderColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 135 else 185)
+        val borderColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145)
         targets.forEach { iv ->
             iv.clipToOutline = true
             iv.outlineProvider = object : ViewOutlineProvider() {
@@ -1373,12 +1375,31 @@ class MainActivity : AppCompatActivity() {
             if (customUri.isNotBlank()) {
                 try {
                     iv.clearColorFilter()
-                    iv.background = null
-                    iv.setPadding(0, 0, 0, 0)
+                    iv.scaleType = ImageView.ScaleType.CENTER_CROP
+                    if (iv == b.ivProfileAvatar) {
+                        val pad = (3 * d).toInt()
+                        iv.setPadding(pad, pad, pad, pad)
+                        iv.background = android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            if (palette.isDark) intArrayOf(
+                                ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                                ColorUtils.setAlphaComponent(Color.BLACK, 40)
+                            ) else intArrayOf(
+                                ColorUtils.setAlphaComponent(Color.WHITE, 165),
+                                ColorUtils.setAlphaComponent(Color.parseColor("#E8EEF6"), 130)
+                            )
+                        ).apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                            setStroke(1, borderColor)
+                        }
+                    } else {
+                        iv.background = null
+                        iv.setPadding(0, 0, 0, 0)
+                    }
                     iv.foreground = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setColor(Color.TRANSPARENT)
-                        setStroke(borderPx, borderColor)
+                        setStroke(1, borderColor)
                     }
                     iv.setImageURI(Uri.parse(customUri))
                 } catch (_: Exception) {
@@ -1676,16 +1697,16 @@ class MainActivity : AppCompatActivity() {
                     intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 168), ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 118))
                 }
                 val pillStroke = if (palette.isDark) {
-                    ColorUtils.setAlphaComponent(Color.WHITE, 96)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 58)
                 } else {
-                    ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 145)
                 }
                 container.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     pillColors
                 ).apply {
                     cornerRadius = 999f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), pillStroke)
+                    setStroke(1, pillStroke)
                 }
                 container.elevation = 0f
             } else {
