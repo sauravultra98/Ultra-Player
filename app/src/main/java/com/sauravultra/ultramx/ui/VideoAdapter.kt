@@ -897,39 +897,59 @@ class VideoAdapter(
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
             val cols = prefs.videoGridColumns.coerceIn(1, 3)
-            val targetW = (b.root.resources.displayMetrics.widthPixels - (20 * d).toInt()) / cols
-            val targetH = (targetW / 2.37f).toInt().coerceAtLeast((110 * d).toInt())
+            val targetW = (b.root.resources.displayMetrics.widthPixels - (24 * d).toInt()) / cols
+            val targetH = (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
             b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 14f * d
+                cornerRadius = 18f * d
                 setColor(Color.TRANSPARENT)
-                setStroke((1f * d).toInt().coerceAtLeast(1), if (palette.isDark) Color.parseColor("#26FFFFFF") else Color.parseColor("#1F000000"))
+                setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 55) else ColorUtils.setAlphaComponent(Color.BLACK, 28))
             }
             b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
                 height = targetH
             }
-            val rimColor = if (palette.isDark) {
-                ColorUtils.setAlphaComponent(Color.WHITE, 51)
-            } else {
-                ColorUtils.setAlphaComponent(Color.BLACK, 36)
-            }
             b.cardRoot.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 14f * d
+                cornerRadius = 18f * d
                 setColor(Color.parseColor("#141416"))
-                setStroke((1f * d).toInt().coerceAtLeast(1), rimColor)
             }
             b.cardRoot.clipToOutline = true
-            b.cardRoot.elevation = if (palette.isDark) 12f * d else 6f * d
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                val glow = Color.parseColor("#E11D48")
-                b.cardRoot.outlineSpotShadowColor = glow
-                b.cardRoot.outlineAmbientShadowColor = glow
-            }
+            b.cardRoot.elevation = if (palette.isDark) 0f else 2f * d
             b.scrimOverlay.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#26000000"), Color.TRANSPARENT, Color.parseColor("#E0000000"))
+                intArrayOf(Color.parseColor("#38000000"), Color.TRANSPARENT, Color.parseColor("#66000000"))
             )
+
+            // Inset Elevated Glass Footer with live 30% frosted blur over the thumbnail
+            val accent = palette.primary
+            b.glassFooter.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                targetView = b.glassFooter,
+                backdropSourceProvider = { b.ivThumb },
+                cornerRadiusPx = 16f * d,
+                tintTop = ColorUtils.setAlphaComponent(Color.parseColor("#14161C"), 118),
+                tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#0B0D12"), 150),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 92),
+                strokeWidthPx = 1f,
+                fallbackBgColor = Color.parseColor("#B0101218"),
+                aggressive = true
+            )
+            b.glassFooter.clipToOutline = true
+
+            // Frosted glass halo backing ring behind Play / Resume buttons
+            val isHeroResume = prefs.getSavedPosition(video.uriString) > 1500L && video.durationMs > 0L
+            val savedMs = prefs.getSavedPosition(video.uriString)
+            val isUnwatched = !prefs.isWatched(video.uriString) && !isHeroResume
+            b.actionHalo.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 26)
+                )
+            ).apply {
+                shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
+                if (isHeroResume) cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 140))
+            }
 
             b.tvVideoTitle.text = video.title
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
@@ -942,72 +962,67 @@ class VideoAdapter(
                 }
             }
 
-            val savedMs = prefs.getSavedPosition(video.uriString)
-            val isHeroResume = savedMs > 1500L && video.durationMs > 0L
             if (isHeroResume) {
-                b.tvTopBadge.text = "▶ CONTINUE WATCHING"
-                b.tvTopBadge.textSize = 11f
-                b.tvTopBadge.setPadding((11 * d).toInt(), (5 * d).toInt(), (11 * d).toInt(), (5 * d).toInt())
+                b.tvTopBadge.text = "▶  CONTINUE WATCHING"
+                b.tvTopBadge.textSize = 10f
+                b.tvTopBadge.setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
                 b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 8f * d
-                    setColor(Color.parseColor("#AA000000"))
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 77))
+                    cornerRadius = 999f * d
+                    setColor(Color.parseColor("#88000000"))
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 78))
                 }
+                b.midBadgesRow.visibility = View.GONE
+                b.ivPlayCircle.visibility = View.GONE
                 b.tvActionPill.visibility = View.VISIBLE
-                b.tvActionPill.text = "▶ Resume • ${MediaScanner.formatDuration(savedMs)}"
-                b.tvActionPill.textSize = 13f
-                b.tvActionPill.minHeight = (36 * d).toInt()
-                b.tvActionPill.setPadding((16 * d).toInt(), (6 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+                b.tvActionPill.text = "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
                 b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
-                    setColor(Color.parseColor("#E11D48"))
+                    setColor(accent)
                 }
-                b.tvDuration.visibility = View.GONE
-            } else {
-                b.tvTopBadge.text = video.resolutionBadge
-                b.tvTopBadge.textSize = 10f
-                b.tvTopBadge.setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
-                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 6f * d
-                    setColor(Color.parseColor("#88000000"))
-                }
-                b.tvDuration.visibility = View.VISIBLE
-                b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
-                b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 6f * d
-                    setColor(Color.parseColor("#99000000"))
-                }
-                if (savedMs <= 1500L) {
-                    b.tvActionPill.visibility = View.VISIBLE
-                    b.tvActionPill.text = "NEW"
-                    b.tvActionPill.textSize = 11f
-                    b.tvActionPill.minHeight = 0
-                    b.tvActionPill.setPadding((10 * d).toInt(), (3 * d).toInt(), (10 * d).toInt(), (3 * d).toInt())
-                    b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = 6f * d
-                        setColor(Color.parseColor("#E11D48"))
-                    }
-                } else {
-                    b.tvActionPill.visibility = View.GONE
-                }
-            }
-
-            if (savedMs > 1500L && video.durationMs > 0L) {
                 b.progressWatched.visibility = View.VISIBLE
                 b.progressWatched.progressDrawable = ThemeEngine.createProgressDrawable(
                     d,
                     3,
-                    Color.parseColor("#E11D48"),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                    accent,
+                    ColorUtils.setAlphaComponent(Color.WHITE, 56)
                 )
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
             } else {
+                b.tvTopBadge.text = video.resolutionBadge
+                b.tvTopBadge.textSize = 10f
+                b.tvTopBadge.setPadding((9 * d).toInt(), (4 * d).toInt(), (9 * d).toInt(), (4 * d).toInt())
+                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 8f * d
+                    setColor(Color.parseColor("#78000000"))
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 58))
+                }
+                b.midBadgesRow.visibility = View.VISIBLE
+                b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
+                b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(accent)
+                }
+                b.tvDuration.visibility = View.VISIBLE
+                b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+                b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 8f * d
+                    setColor(Color.parseColor("#88000000"))
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 52))
+                }
+                b.tvActionPill.visibility = View.GONE
+                b.ivPlayCircle.visibility = View.VISIBLE
+                b.ivPlayCircle.background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(accent)
+                }
+                b.ivPlayCircle.setColorFilter(Color.WHITE)
                 b.progressWatched.visibility = View.GONE
             }
 
             b.btnMore.background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(Color.parseColor("#66000000"))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
             }
             b.btnMore.setColorFilter(Color.WHITE)
 
@@ -1017,7 +1032,10 @@ class VideoAdapter(
                 val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
                     MediaScanner.loadThumbnail(b.root.context, video)
                 }
-                if (bmp != null) b.ivThumb.setImageBitmap(bmp)
+                if (bmp != null) {
+                    b.ivThumb.setImageBitmap(bmp)
+                    b.glassFooter.invalidate()
+                }
             }
             b.cardRoot.setOnClickListener {
                 if (isSelectionMode) toggleSelection(video.uriString) else onVideoClick(video, pos)

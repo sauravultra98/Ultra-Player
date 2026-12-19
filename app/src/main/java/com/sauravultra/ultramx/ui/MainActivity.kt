@@ -2917,6 +2917,7 @@ class MainActivity : AppCompatActivity() {
         val actions = listOf(
             MenuAction(1, "Play / Resume", R.drawable.ic_play, palette.primary),
             MenuAction(2, "Start from Beginning", R.drawable.ic_replay_10),
+            MenuAction(9, "Mark as New", R.drawable.ic_video, palette.primary),
             MenuAction(3, if (isFav) "Remove Favorite" else "Add to Favorites", R.drawable.ic_video),
             MenuAction(4, "Properties", R.drawable.ic_storage_chip),
             MenuAction(5, "Share", R.drawable.ic_forward_10),
@@ -2977,7 +2978,7 @@ class MainActivity : AppCompatActivity() {
             val label = TextView(this).apply {
                 text = act.label
                 textSize = 13.5f
-                if (act.id == 1 || act.id == 6) setTypeface(null, android.graphics.Typeface.BOLD)
+                if (act.id == 1 || act.id == 6 || act.id == 9) setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(act.accentTint ?: palette.textPrimary)
             }
             row.addView(icon)
@@ -2987,6 +2988,10 @@ class MainActivity : AppCompatActivity() {
                 when (act.id) {
                     1 -> launchPlayer(list, idx, forceStartOver = false)
                     2 -> launchPlayer(list, idx, forceStartOver = true)
+                    9 -> {
+                        prefs.markAsNew(video.uriString)
+                        videoAdapter.notifyDataSetChanged()
+                    }
                     3 -> {
                         prefs.toggleFavorite(video.uriString)
                         videoAdapter.notifyDataSetChanged()

@@ -230,6 +230,18 @@ class PreferencesManager(context: Context) {
         return prefs.getStringSet(KEY_WATCHED_SET, emptySet())?.contains(uriString) == true
     }
 
+    fun markAsNew(uriString: String) {
+        val editor = prefs.edit()
+        editor.remove("pos_${uriString.hashCode()}")
+        val watched = prefs.getStringSet(KEY_WATCHED_SET, emptySet())?.toMutableSet() ?: mutableSetOf()
+        watched.remove(uriString)
+        editor.putStringSet(KEY_WATCHED_SET, watched)
+        if (prefs.getString(KEY_LAST_URI, null) == uriString) {
+            editor.remove(KEY_LAST_URI)
+        }
+        editor.apply()
+    }
+
     fun getLastPlayedUri(): String? = prefs.getString(KEY_LAST_URI, null)
 
     fun setLastPlayedMeta(uriString: String, title: String) {

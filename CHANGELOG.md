@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.51
+- **Design 06 Elevated Glass Footer Video Cards & Mark as New (`item_video_cinematic.xml`, `VideoAdapter`, `PreferencesManager`, `MainActivity`)**: Redesigned Videos tab cinematic cards to an inset elevated frosted glass footer (`FrostedGlassBackdropDrawable` over the thumbnail) with `1px` specular rim, frosted glass halo rings behind the circular Play button (NEW/unplayed) and `Resume • XX:XX` pill (in-progress), `NEW` + duration badges floating above the footer, `CONTINUE WATCHING` badge, and `3dp` footer progress bar; added **"Mark as New"** to the video options popup (`prefs.markAsNew`) to clear resume progress and `CONTINUE WATCHING` state.
+
 ## v1.21.50
 - **No-Overlap Action Chips & Subtle Dual-Tone Folder Card Top Frost (`MainActivity`, `VideoAdapter`)**: Added a layout-change listener on `headerContainer` in `updateTopScrollLayout` with `6dp` breathing room so the first folder card sits cleanly below the action chips at rest (scrolling under them only when scrolled); and added a subtle dual-tone `topHeaderFrost` gradient band along the top header zone of `FolderVH` cards.
 

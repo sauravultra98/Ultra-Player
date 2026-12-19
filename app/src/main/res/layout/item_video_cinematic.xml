@@ -3,9 +3,9 @@
     android:id="@+id/cardRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="10dp"
-    android:layout_marginEnd="10dp"
-    android:layout_marginBottom="10dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="12dp"
     android:clipChildren="true"
     android:clipToPadding="true">
 
@@ -13,114 +13,181 @@
     <ImageView
         android:id="@+id/ivThumb"
         android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:scaleType="centerCrop"
-        android:background="#141416" />
+        android:layout_height="208dp"
+        android:background="#141416"
+        android:scaleType="centerCrop" />
 
-    <!-- Vertical Gradient Scrim -->
+    <!-- Subtle Gradient Scrim -->
     <View
         android:id="@+id/scrimOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Top-Left Badge (CONTINUE WATCHING / 1080p) -->
+    <!-- Top-Left Badge (4K / CONTINUE WATCHING) -->
     <TextView
         android:id="@+id/tvTopBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="12dp"
-        android:paddingStart="8dp"
+        android:layout_margin="10dp"
+        android:paddingStart="9dp"
         android:paddingTop="4dp"
-        android:paddingEnd="8dp"
+        android:paddingEnd="9dp"
         android:paddingBottom="4dp"
-        android:text="1080p"
+        android:text="4K"
         android:textColor="#FFFFFF"
         android:textSize="10sp"
         android:textStyle="bold" />
 
-    <!-- Top-Right 32dp Circular Overflow Menu -->
+    <!-- Top-Right 30dp Circular Overflow Menu -->
     <ImageButton
         android:id="@+id/btnMore"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
         android:layout_gravity="top|end"
         android:layout_margin="10dp"
         android:contentDescription="More"
         android:padding="6dp"
         android:src="@drawable/ic_more" />
 
-    <!-- Bottom-Left Content Stack -->
+    <!-- Bottom Stack: Mid Badges Row (NEW / Duration) + Inset Elevated Glass Footer -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="14dp"
-        android:layout_marginEnd="76dp"
-        android:layout_marginBottom="14dp"
+        android:layout_gravity="bottom"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvVideoTitle"
+        <!-- Mid Badges Row directly above Glass Footer (Unplayed / NEW state) -->
+        <FrameLayout
+            android:id="@+id/midBadgesRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvVideoMeta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#D4D4D8"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/tvActionPill"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
             android:paddingStart="10dp"
-            android:paddingTop="4dp"
             android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:text="NEW"
-            android:textColor="#FFFFFF"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/tvNewBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="3dp"
+                android:text="NEW"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="3dp"
+                android:text="00:00"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Inset Elevated Glass Footer (Design 06) -->
+        <FrameLayout
+            android:id="@+id/glassFooter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="8dp"
+            android:clipChildren="true"
+            android:clipToOutline="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="10dp">
+
+                <!-- Left Text Column -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvVideoTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvVideoMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="#CBD5E1"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <!-- Right Frosted Glass Halo + Action Button (Circle Play OR Resume Pill) -->
+                <FrameLayout
+                    android:id="@+id/actionHalo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="5dp">
+
+                    <ImageView
+                        android:id="@+id/ivPlayCircle"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_play" />
+
+                    <TextView
+                        android:id="@+id/tvActionPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="▶ Resume • 00:00"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Flush Bottom Progress Bar inside Glass Footer -->
+            <ProgressBar
+                android:id="@+id/progressWatched"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom"
+                android:max="100"
+                android:progress="0"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
-
-    <!-- Bottom-Right Duration Pill -->
-    <TextView
-        android:id="@+id/tvDuration"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="14dp"
-        android:paddingStart="6dp"
-        android:paddingTop="3dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="3dp"
-        android:text="00:00"
-        android:textColor="#FFFFFF"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <!-- Flush Bottom-Edge 3dp Progress Bar -->
-    <ProgressBar
-        android:id="@+id/progressWatched"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layout_gravity="bottom"
-        android:max="100"
-        android:progress="0"
-        android:visibility="gone" />
 </FrameLayout>
