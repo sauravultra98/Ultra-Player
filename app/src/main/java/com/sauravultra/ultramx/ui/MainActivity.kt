@@ -355,8 +355,8 @@ class MainActivity : AppCompatActivity() {
             val iconRes = when (tab) {
                 Tab.FOLDERS -> R.drawable.ic_folder
                 Tab.VIDEOS -> R.drawable.ic_video
-                Tab.THEMES -> R.drawable.ic_nav_themes
-                Tab.ABOUT -> R.drawable.ic_nav_about
+                Tab.THEMES, Tab.STREAMS -> R.drawable.ic_nav_themes
+                Tab.ABOUT -> R.drawable.ic_person
             }
             val fab = collapsedNavFab ?: android.widget.FrameLayout(this).apply {
                 val sz = (58 * d).toInt()
