@@ -1623,26 +1623,37 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val swipeLp = b.swipeRefresh.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
         val allowTopScroll = prefs.cinematicUiEnabled
-        val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (156 * d).toInt()
+        val gapPx = (6 * d).toInt()
+        val applyTopPad: (Int) -> Unit = { h ->
+            val pad = h + gapPx
+            if (b.recyclerView.paddingTop != pad) {
+                val atTop = !b.recyclerView.canScrollVertically(-1)
+                b.recyclerView.setPadding(0, pad, 0, (110 * d).toInt())
+                if (atTop) b.recyclerView.scrollToPosition(0)
+            }
+            listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
+                if (sv.paddingTop != pad) {
+                    sv.setPadding(sv.paddingLeft, pad, sv.paddingRight, (110 * d).toInt())
+                }
+            }
+        }
+        val topPad = b.headerContainer.bottom.takeIf { it > 0 } ?: (176 * d).toInt()
         if (allowTopScroll) {
             swipeLp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
             b.recyclerView.clipToPadding = false
-            b.recyclerView.setPadding(0, topPad, 0, (110 * d).toInt())
-            if (b.headerContainer.bottom <= 0) {
-                b.headerContainer.post {
-                    val h = b.headerContainer.bottom
-                    if (h > 0 && b.recyclerView.paddingTop != h) {
-                        b.recyclerView.setPadding(0, h, 0, (110 * d).toInt())
-                    }
-                    if (h > 0 && prefs.cinematicUiEnabled) {
-                        listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
-                            if (sv.paddingTop != h) {
-                                sv.setPadding(sv.paddingLeft, h, sv.paddingRight, (110 * d).toInt())
-                            }
-                        }
+            b.recyclerView.setPadding(0, topPad + gapPx, 0, (110 * d).toInt())
+            if (b.headerContainer.tag != "top_pad_hooked") {
+                b.headerContainer.tag = "top_pad_hooked"
+                b.headerContainer.addOnLayoutChangeListener { v, _, _, _, bottom, _, _, _, oldBottom ->
+                    if (prefs.cinematicUiEnabled && bottom > 0 && bottom != oldBottom) {
+                        v.post { applyTopPad(bottom) }
                     }
                 }
+            }
+            b.headerContainer.post {
+                val h = b.headerContainer.bottom
+                if (h > 0 && prefs.cinematicUiEnabled) applyTopPad(h)
             }
         } else {
             swipeLp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
@@ -1659,7 +1670,7 @@ class MainActivity : AppCompatActivity() {
                 lp?.topToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
                 sv.clipToPadding = false
-                sv.setPadding(sv.paddingLeft, topPad, sv.paddingRight, (110 * d).toInt())
+                sv.setPadding(sv.paddingLeft, topPad + gapPx, sv.paddingRight, (110 * d).toInt())
             } else {
                 lp?.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
                 lp?.topToBottom = R.id.headerContainer

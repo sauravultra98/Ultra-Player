@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.50
+- **No-Overlap Action Chips & Subtle Dual-Tone Folder Card Top Frost (`MainActivity`, `VideoAdapter`)**: Added a layout-change listener on `headerContainer` in `updateTopScrollLayout` with `6dp` breathing room so the first folder card sits cleanly below the action chips at rest (scrolling under them only when scrolled); and added a subtle dual-tone `topHeaderFrost` gradient band along the top header zone of `FolderVH` cards.
+
 ## v1.21.49
 - **Always-On Glass on Themes & About Tabs + Improved Aggressive Blur (`ThemeEngine`, `FrostedGlassBackdropDrawable`, `MainActivity`)**: Added `forceGlass` so Themes and About tabs always use translucent frosted glass cards, `0dp` elevation, and scroll behind the header & floating dock even when `Aggressive Glassified Blur` is off; reduced About/Themes button shadows and borders (`1px`); raised Light Mode frosted tint alphas (`116/88` header/chips, `124/96` dock) and increased `aggressive` blur radii to `(4, 3)` at `1/8` scale to melt scrolled dark text cleanly.
 

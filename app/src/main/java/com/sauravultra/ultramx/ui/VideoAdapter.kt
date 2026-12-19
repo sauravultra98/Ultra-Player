@@ -127,6 +127,32 @@ class FolderAdapter(
                         androidx.core.graphics.ColorUtils.setAlphaComponent(accent, if (aggr) 24 else 16)
                     )
                 ).apply { cornerRadius = 22f * d }
+                val topHeaderFrost = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    if (palette.isDark) intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.28f),
+                            if (aggr) 58 else 46
+                        ),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.WHITE, accent, 0.14f),
+                            if (aggr) 24 else 18
+                        ),
+                        Color.TRANSPARENT
+                    ) else intArrayOf(
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.parseColor("#E2E8F4"), accent, 0.14f),
+                            if (aggr) 148 else 128
+                        ),
+                        androidx.core.graphics.ColorUtils.setAlphaComponent(
+                            androidx.core.graphics.ColorUtils.blendARGB(Color.parseColor("#EEF2F8"), accent, 0.06f),
+                            if (aggr) 78 else 64
+                        ),
+                        Color.TRANSPARENT
+                    )
+                ).apply {
+                    cornerRadii = floatArrayOf(22f * d, 22f * d, 22f * d, 22f * d, 0f, 0f, 0f, 0f)
+                }
                 val topLip = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     if (palette.isDark) intArrayOf(
@@ -145,10 +171,11 @@ class FolderAdapter(
                         else Color.parseColor("#C5CFDD")
                     )
                 }
-                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape, cardFrostSheen)).apply {
+                cardRoot.background = android.graphics.drawable.LayerDrawable(arrayOf(topLip, cardShape, cardFrostSheen, topHeaderFrost)).apply {
                     setLayerInset(0, (12 * d).toInt(), 0, (12 * d).toInt(), (4 * d).toInt())
                     setLayerInset(1, 0, (4 * d).toInt(), 0, 0)
                     setLayerInset(2, 0, (4 * d).toInt(), 0, 0)
+                    setLayerInset(3, 0, (4 * d).toInt(), 0, (112 * d).toInt())
                 }
                 cardRoot.elevation = if (aggr) 0f else if (palette.isDark) 10f * d else 7f * d
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
