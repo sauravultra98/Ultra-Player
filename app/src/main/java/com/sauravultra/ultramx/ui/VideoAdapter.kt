@@ -1857,7 +1857,7 @@ class VideoAdapter(
                 (b.glassFooter.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
                     marginStart = (4 * d).toInt()
                     marginEnd = (42 * d).toInt()
-                    topMargin = (4 * d).toInt()
+                    this.topMargin = (4 * d).toInt()
                     bottomMargin = (4 * d).toInt()
                 }
                 b.cardRoot.setPadding(0, 0, 0, 0)
@@ -1869,7 +1869,7 @@ class VideoAdapter(
                     val fm = if (isCompact) (5 * d).toInt() else (8 * d).toInt()
                     marginStart = fm
                     marginEnd = fm
-                    topMargin = 0
+                    this.topMargin = 0
                     bottomMargin = fm
                 }
                 b.ivThumb.setImageDrawable(null)

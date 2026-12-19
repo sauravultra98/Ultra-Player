@@ -405,13 +405,13 @@ class PreferencesManager(context: Context) {
                 .apply()
         }
 
-    fun isFolderCollapsed(bucketId: Long): Boolean {
-        return prefs.getStringSet("collapsed_folders", emptySet())?.contains(bucketId.toString()) == true
+    fun isFolderCollapsed(bucketId: String): Boolean {
+        return prefs.getStringSet("collapsed_folders", emptySet())?.contains(bucketId) == true
     }
 
-    fun setFolderCollapsed(bucketId: Long, collapsed: Boolean) {
+    fun setFolderCollapsed(bucketId: String, collapsed: Boolean) {
         val next = prefs.getStringSet("collapsed_folders", emptySet())?.toMutableSet() ?: mutableSetOf()
-        if (collapsed) next.add(bucketId.toString()) else next.remove(bucketId.toString())
+        if (collapsed) next.add(bucketId) else next.remove(bucketId)
         prefs.edit().putStringSet("collapsed_folders", next).apply()
     }
 
