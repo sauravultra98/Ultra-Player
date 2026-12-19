@@ -7,25 +7,55 @@
     android:background="@android:color/black"
     android:keepScreenOn="true">
 
-    <!-- Zero-Copy Hardware SurfaceView for smooth 4K playback -->
-    <androidx.media3.ui.AspectRatioFrameLayout
-        android:id="@+id/aspectFrame"
+    <!-- Solid black video container with contain/fit scaling and 2.35:1 letterbox cinema bars -->
+    <FrameLayout
+        android:id="@+id/videoContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_gravity="center">
+        android:layout_gravity="center"
+        android:background="#FF000000">
 
-        <TextureView
-            android:id="@+id/directSurfaceView"
+        <!-- Zero-Copy Hardware SurfaceView for smooth 4K playback -->
+        <androidx.media3.ui.AspectRatioFrameLayout
+            android:id="@+id/aspectFrame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </androidx.media3.ui.AspectRatioFrameLayout>
+            android:layout_height="match_parent"
+            android:layout_gravity="center">
 
-    <!-- OpenGL ES 2.0 Video Surface when Real-Time Color/Saturation Filters are Active -->
-    <com.sauravultra.ultramx.player.VideoGlSurfaceView
-        android:id="@+id/glSurfaceView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
+            <TextureView
+                android:id="@+id/directSurfaceView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </androidx.media3.ui.AspectRatioFrameLayout>
+
+        <!-- OpenGL ES 2.0 Video Surface when Real-Time Color/Saturation Filters are Active -->
+        <com.sauravultra.ultramx.player.VideoGlSurfaceView
+            android:id="@+id/glSurfaceView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- Manual 2.35:1 Cinema Letterbox Bars (below subtitles & controls) -->
+        <View
+            android:id="@+id/cinemaBarTop"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_gravity="top"
+            android:background="#FF000000"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/cinemaBarBottom"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_gravity="bottom"
+            android:background="#FF000000"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <!-- Media3 Subtitle Overlay -->
     <androidx.media3.ui.SubtitleView
@@ -231,6 +261,17 @@
                 android:textColor="@android:color/white"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnPipWindow"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Floating Window (PiP)"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_pip" />
 
             <ImageButton
                 android:id="@+id/btnFilters"

@@ -160,6 +160,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_FORCE_60FPS, false)
         set(value) = prefs.edit().putBoolean(KEY_FORCE_60FPS, value).apply()
 
+    var cinemaBarsEnabled: Boolean
+        get() = prefs.getBoolean("cinema_bars_enabled", false)
+        set(value) = prefs.edit().putBoolean("cinema_bars_enabled", value).apply()
+
     var savedAspectMode: AspectMode
         get() = runCatching {
             AspectMode.valueOf(prefs.getString(KEY_SAVED_ASPECT_MODE, AspectMode.FIT.name)!!)

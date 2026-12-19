@@ -102,6 +102,8 @@ class PlayerActivity : AppCompatActivity() {
     private var isBackgroundPlayEnabled = false
     private var isUserSeeking = false
     private var isLoopSingle = false
+    private var cinemaBarsEnabled = false
+    private var cinemaBarAnimator: android.animation.ValueAnimator? = null
     private var wasStopped = false
     private var pendingGlRebind = false
     private var userRotatedManually = false
@@ -356,6 +358,18 @@ class PlayerActivity : AppCompatActivity() {
         applySubtitleStyle()
         apply60FpsMode(prefs.force60FpsEnabled)
 
+        cinemaBarsEnabled = prefs.cinemaBarsEnabled
+        b.videoContainer.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val w = right - left
+            val h = bottom - top
+            val oldW = oldRight - oldLeft
+            val oldH = oldBottom - oldTop
+            if ((w != oldW || h != oldH) && !isInPictureInPictureMode) {
+                applyCinemaBars(cinemaBarsEnabled, animate = false)
+            }
+        }
+        b.videoContainer.post { applyCinemaBars(cinemaBarsEnabled, animate = false) }
+
         ContextCompat.registerReceiver(
             this,
             pipActionReceiver,
@@ -502,6 +516,55 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private fun computeCinemaBarHeight(containerW: Int, containerH: Int): Int {
+        if (containerW <= 0 || containerH <= 0) return 0
+        val targetVisibleHeight = (containerW / 2.35f).toInt()
+        return ((containerH - targetVisibleHeight) / 2f).toInt().coerceAtLeast(0)
+    }
+
+    private fun applyCinemaBars(enabled: Boolean, animate: Boolean) {
+        cinemaBarAnimator?.cancel()
+        val w = b.videoContainer.width
+        val h = b.videoContainer.height
+        if (w <= 0 || h <= 0) return
+
+        val targetHeight = if (enabled) computeCinemaBarHeight(w, h) else 0
+        val startHeight = b.cinemaBarTop.layoutParams?.height?.coerceAtLeast(0) ?: 0
+
+        if (!animate || startHeight == targetHeight) {
+            b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = targetHeight }
+            b.cinemaBarBottom.layoutParams = b.cinemaBarBottom.layoutParams.apply { height = targetHeight }
+            val vis = if (targetHeight > 0) View.VISIBLE else View.GONE
+            b.cinemaBarTop.visibility = vis
+            b.cinemaBarBottom.visibility = vis
+            return
+        }
+
+        if (targetHeight > 0) {
+            b.cinemaBarTop.visibility = View.VISIBLE
+            b.cinemaBarBottom.visibility = View.VISIBLE
+        }
+
+        cinemaBarAnimator = android.animation.ValueAnimator.ofInt(startHeight, targetHeight).apply {
+            duration = 260L
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { anim ->
+                val cur = anim.animatedValue as Int
+                b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = cur }
+                b.cinemaBarBottom.layoutParams = b.cinemaBarBottom.layoutParams.apply { height = cur }
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    if (targetHeight == 0) {
+                        b.cinemaBarTop.visibility = View.GONE
+                        b.cinemaBarBottom.visibility = View.GONE
+                    }
+                }
+            })
+            start()
+        }
+    }
+
     private fun setupPlayer() {
         val existing = PlayerHolder.player
         val sameVideo = existing != null &&
@@ -608,6 +671,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         b.btnDecoder.setOnClickListener { showDecoderDialog() }
+        b.btnPipWindow.setOnClickListener { enterPipMode() }
 
         b.btnFilters.setOnClickListener { toggleFilterStudio() }
         b.btnFloatColor.setOnClickListener { toggleFilterStudio() }
@@ -856,6 +920,20 @@ class PlayerActivity : AppCompatActivity() {
             },
             ToolItem("Fit: ${currentAspect.label}", false) {
                 cycleAspectMode()
+            },
+            ToolItem(if (cinemaBarsEnabled) "Cinema Bars: ON" else "Cinema Bars: OFF", cinemaBarsEnabled) {
+                cinemaBarsEnabled = !cinemaBarsEnabled
+                prefs.cinemaBarsEnabled = cinemaBarsEnabled
+                applyCinemaBars(cinemaBarsEnabled, animate = true)
+                showCenterOsd(
+                    if (cinemaBarsEnabled) "Cinema Bars ON" else "Cinema Bars OFF",
+                    if (cinemaBarsEnabled) "2.35:1 Letterbox" else "Default Fit"
+                )
+                rebuildToolsGrid()
+            },
+            ToolItem("Floating Window", false) {
+                b.playerToolsSheet.visibility = View.GONE
+                enterPipMode()
             },
             ToolItem("Rotate Screen", false) {
                 userRotatedManually = true
@@ -1429,7 +1507,7 @@ class PlayerActivity : AppCompatActivity() {
 
         val transportButtons = setOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo)
         listOf(
-            b.btnBack, b.btnAudio, b.btnPip,
+            b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip,
             b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters, b.btnSubtitles
         ).forEach {
             it.backgroundTintList = null
@@ -2522,7 +2600,10 @@ class PlayerActivity : AppCompatActivity() {
             b.filterStudioSheet.visibility = View.GONE
             b.playerToolsSheet.visibility = View.GONE
             b.btnUnlockCorner.visibility = View.GONE
+            b.cinemaBarTop.visibility = View.GONE
+            b.cinemaBarBottom.visibility = View.GONE
         } else {
+            b.videoContainer.post { applyCinemaBars(cinemaBarsEnabled, animate = false) }
             setControlsVisible(true)
         }
     }

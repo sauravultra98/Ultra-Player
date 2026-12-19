@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.57
+- **2.35:1 Letterbox / Cinema Bars & Title Bar PiP Floating Window Toggle (`activity_player.xml`, `PreferencesManager`, `PlayerActivity`)**: Wrapped the video surfaces (`aspectFrame` and `glSurfaceView`) in a solid `#000000` `videoContainer` with default `FIT` scaling and animated top/bottom `2.35:1` letterbox overlays (`cinemaBarTop` / `cinemaBarBottom`) positioned below subtitles and controls; added a persisted **"Cinema Bars"** toggle in Player Controls & Screen Options with smooth `260ms` height transitions and automatic resize/PiP handling; and added a frosted glass **Floating Window (PiP)** toggle button (`btnPipWindow`, `ic_pip`) immediately next to the `HW+` decoder button in the player title bar (plus a matching `"Floating Window"` option in the Player Controls sheet).
+
 ## v1.21.56
 - **True Circular Profile Avatar, Faster Thumbnail Loading & Frosted Scrub Preview on Screen Swipe (`MainActivity`, `MediaScanner`, `PlayerActivity`)**: Rendered custom profile avatars into a center-cropped circular `RoundedBitmapDrawable` inside the `3dp` frosted glass outer halo ring so the image is a true circle instead of an octagon; added a persistent JPEG disk cache (`cacheDir/thumbs`), expanded memory cache (`maxMemory/10`, 4 worker threads), and prioritized Android OS-cached thumbnails (`640x360`) for unplayed videos to drastically speed up thumbnail loading; and restyled the Player UI scrub preview card with translucent frosted glass matching the player bars while attaching it to the root layout so horizontal middle-of-screen swipes display the same centered scrub preview window even when controls are hidden.
 
