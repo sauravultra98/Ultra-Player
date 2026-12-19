@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.56
+- **True Circular Profile Avatar, Faster Thumbnail Loading & Frosted Scrub Preview on Screen Swipe (`MainActivity`, `MediaScanner`, `PlayerActivity`)**: Rendered custom profile avatars into a center-cropped circular `RoundedBitmapDrawable` inside the `3dp` frosted glass outer halo ring so the image is a true circle instead of an octagon; added a persistent JPEG disk cache (`cacheDir/thumbs`), expanded memory cache (`maxMemory/10`, 4 worker threads), and prioritized Android OS-cached thumbnails (`640x360`) for unplayed videos to drastically speed up thumbnail loading; and restyled the Player UI scrub preview card with translucent frosted glass matching the player bars while attaching it to the root layout so horizontal middle-of-screen swipes display the same centered scrub preview window even when controls are hidden.
+
 ## v1.21.55
 - **Refined Logo Icon, Minimal Logo/Dock Borders & Circular Frosted Profile Avatar (`ic_logo_frosted_play`, `MainActivity`)**: Matched `ic_logo_frosted_play.xml` to the clean frosted circle play button on folder video banners; minimized `ULTRA Player` logo halo border (`1px` hairline, `5dp` inset, matching the floating play button); fixed `ivProfileAvatar` to stay cleanly circular with a subtle frosted glass background and `1px` rim; and minimized the floating bottom navigation bar and selected tab pill borders to `1px` hairlines.
 

@@ -674,14 +674,14 @@ class PlayerActivity : AppCompatActivity() {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.parseColor("#18181E"), 220),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#0D0D12"), 230)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 64)
                 )
             ).apply {
-                cornerRadius = 14f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                cornerRadius = 16f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 82))
             }
-            elevation = 6f * d
+            elevation = 0f
             visibility = View.GONE
         }
         val thumbW = (156 * d).toInt()
@@ -710,23 +710,21 @@ class PlayerActivity : AppCompatActivity() {
         }
         card.addView(thumb)
         card.addView(timeTv)
-        val overlayParent = b.playerBottomBar.parent as android.view.ViewGroup
-        val rootLp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(
-            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT,
-            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.WRAP_CONTENT
+        val rootLp = android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.START
         ).apply {
-            startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-            bottomToTop = R.id.playerBottomBar
-            bottomMargin = (8 * d).toInt()
+            bottomMargin = (116 * d).toInt()
         }
-        overlayParent.addView(card, rootLp)
+        (b.root as android.view.ViewGroup).addView(card, rootLp)
         scrubPreviewCard = card
         scrubPreviewThumb = thumb
         scrubPreviewTime = timeTv
         return card
     }
 
-    private fun updateScrubPreview(targetMs: Long, progress: Int) {
+    private fun updateScrubPreview(targetMs: Long, progress: Int, centered: Boolean = false) {
         val card = ensureScrubPreviewCard()
         val d = resources.displayMetrics.density
         val deltaSec = ((targetMs - scrubStartPosMs) / 1000L).toInt()
@@ -738,18 +736,22 @@ class PlayerActivity : AppCompatActivity() {
         scrubPreviewTime?.text = "${MediaScanner.formatDuration(targetMs)}$deltaStr"
         card.visibility = View.VISIBLE
 
-        val sb = b.seekBar
-        val overlayParent = b.playerBottomBar.parent as android.view.ViewGroup
-        val loc = IntArray(2)
-        sb.getLocationInWindow(loc)
-        val parentLoc = IntArray(2)
-        overlayParent.getLocationInWindow(parentLoc)
-        val usableW = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
-        val thumbX = (loc[0] - parentLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
+        val rootView = b.root
         val cardW = if (card.width > 0) card.width else (168 * d).toInt()
-        val minX = (14 * d)
-        val maxX = (overlayParent.width - cardW - 14 * d).coerceAtLeast(minX)
-        card.translationX = (thumbX - cardW * 0.5f).coerceIn(minX, maxX)
+        if (centered || b.seekBar.width <= 0) {
+            card.translationX = ((rootView.width - cardW) * 0.5f).coerceAtLeast(14 * d)
+        } else {
+            val sb = b.seekBar
+            val loc = IntArray(2)
+            sb.getLocationInWindow(loc)
+            val rootLoc = IntArray(2)
+            rootView.getLocationInWindow(rootLoc)
+            val usableW = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
+            val thumbX = (loc[0] - rootLoc[0]) + sb.paddingLeft + (usableW * (progress.coerceIn(0, 1000) / 1000f))
+            val minX = (14 * d)
+            val maxX = (rootView.width - cardW - 14 * d).coerceAtLeast(minX)
+            card.translationX = (thumbX - cardW * 0.5f).coerceIn(minX, maxX)
+        }
 
         requestScrubFrame(targetMs)
     }
@@ -1091,22 +1093,34 @@ class PlayerActivity : AppCompatActivity() {
 
                 override fun onSeekStart() {
                     seekBasePosMs = exoPlayer?.currentPosition ?: 0L
+                    scrubStartPosMs = seekBasePosMs
+                    isUserSeeking = true
+                    if (scrubRetrieverUri != videoUriString) {
+                        scrubPreviewThumb?.setImageDrawable(null)
+                        lastScrubDecodeMs = -10_000L
+                    }
                 }
 
                 override fun onSeekDelta(deltaMs: Long) {
                     val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
                     val target = (seekBasePosMs + deltaMs).coerceIn(0L, if (dur > 0) dur else Long.MAX_VALUE)
-                    val sign = if (deltaMs >= 0) "+" else "-"
-                    val deltaStr = "$sign${MediaScanner.formatDuration(kotlin.math.abs(deltaMs))}"
                     val permille = if (dur > 0L) ((target * 1000L) / dur).toInt().coerceIn(0, 1000) else null
                     if (permille != null) {
                         b.seekBar.progress = permille
                         b.tvCurrentTime.text = MediaScanner.formatDuration(target)
+                        b.osdCenterCard.visibility = View.GONE
+                        updateScrubPreview(target, permille, centered = true)
+                    } else {
+                        val sign = if (deltaMs >= 0) "+" else "-"
+                        val deltaStr = "$sign${MediaScanner.formatDuration(kotlin.math.abs(deltaMs))}"
+                        showCenterOsd(MediaScanner.formatDuration(target), deltaStr, null)
                     }
-                    showCenterOsd(MediaScanner.formatDuration(target), deltaStr, permille)
                 }
 
                 override fun onSeekCommit(deltaMs: Long) {
+                    isUserSeeking = false
+                    pendingScrubDecodeMs = -1L
+                    scrubPreviewCard?.visibility = View.GONE
                     val p = exoPlayer ?: return
                     val dur = p.duration.coerceAtLeast(0L)
                     val target = (seekBasePosMs + deltaMs).coerceIn(0L, if (dur > 0) dur else Long.MAX_VALUE)

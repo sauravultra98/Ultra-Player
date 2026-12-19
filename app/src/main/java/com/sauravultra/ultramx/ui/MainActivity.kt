@@ -1375,18 +1375,31 @@ class MainActivity : AppCompatActivity() {
             if (customUri.isNotBlank()) {
                 try {
                     iv.clearColorFilter()
-                    iv.scaleType = ImageView.ScaleType.CENTER_CROP
+                    iv.scaleType = ImageView.ScaleType.FIT_CENTER
+                    val rawBmp = contentResolver.openInputStream(Uri.parse(customUri))?.use { stream ->
+                        android.graphics.BitmapFactory.decodeStream(stream)
+                    }
+                    val circularDrawable = if (rawBmp != null) {
+                        val side = minOf(rawBmp.width, rawBmp.height)
+                        val x = (rawBmp.width - side) / 2
+                        val y = (rawBmp.height - side) / 2
+                        val square = if (rawBmp.width == rawBmp.height) rawBmp else android.graphics.Bitmap.createBitmap(rawBmp, x, y, side, side)
+                        androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, square).apply {
+                            isCircular = true
+                            setAntiAlias(true)
+                        }
+                    } else null
                     if (iv == b.ivProfileAvatar) {
                         val pad = (3 * d).toInt()
                         iv.setPadding(pad, pad, pad, pad)
                         iv.background = android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                             if (palette.isDark) intArrayOf(
-                                ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                                ColorUtils.setAlphaComponent(Color.BLACK, 40)
+                                ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                                ColorUtils.setAlphaComponent(Color.BLACK, 44)
                             ) else intArrayOf(
-                                ColorUtils.setAlphaComponent(Color.WHITE, 165),
-                                ColorUtils.setAlphaComponent(Color.parseColor("#E8EEF6"), 130)
+                                ColorUtils.setAlphaComponent(Color.WHITE, 180),
+                                ColorUtils.setAlphaComponent(Color.parseColor("#E2E8F0"), 145)
                             )
                         ).apply {
                             shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -1396,12 +1409,12 @@ class MainActivity : AppCompatActivity() {
                         iv.background = null
                         iv.setPadding(0, 0, 0, 0)
                     }
-                    iv.foreground = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(Color.TRANSPARENT)
-                        setStroke(1, borderColor)
+                    iv.foreground = null
+                    if (circularDrawable != null) {
+                        iv.setImageDrawable(circularDrawable)
+                    } else {
+                        iv.setImageURI(Uri.parse(customUri))
                     }
-                    iv.setImageURI(Uri.parse(customUri))
                 } catch (_: Exception) {
                     iv.foreground = null
                     ThemeEngine.applyPillSurface(iv, palette.primary, borderColor, 999f)
