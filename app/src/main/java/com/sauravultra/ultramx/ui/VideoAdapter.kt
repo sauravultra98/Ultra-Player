@@ -258,7 +258,7 @@ class FolderAdapter(
 
                 // --- 5-CARD UPRIGHT STEPPED PYRAMID CAROUSEL (Always 5 visible + smooth horizontal swipe) ---
                 if (validVideos.isNotEmpty()) {
-                    val heroH = 136
+                    val heroH = 126
                     var swipeStartX = 0f
                     var swipeStartY = 0f
                     var swipeActive = false

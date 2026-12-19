@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.70
+- **Sleeker 5-Card Banner Height (-7%), Context-Aware Themes Tab & Live Carousel Previews (`VideoAdapter`, `MainActivity`)**: Reduced the 5-card carousel banner height by ~7% (`136dp` → `126dp`) for a wider cinematic aspect ratio; reorganized **Homepage Folder & Icon Style** in Themes so only applicable toggles appear (carousel options only for 1 column, `4 Rows / 3 Rows` only for `3 Cards`, `Folder & Icon Shape` only for classic/grid layouts); and added a live miniature preview window dynamically reflecting **3 Cards**, **5 Cards**, **5 Cards Pills** (with `▶ Resume` pill + progress bar + mini thumbnails), or classic/grid cards.
+
 ## v1.21.69
 - **Fix 5-Card Symmetry Bug (`Gravity.START` Bitmask) & Delicate Hairline Borders (`VideoAdapter`)**: Fixed the `Gravity.HORIZONTAL_GRAVITY_MASK` bug in `make5Card` (switched to `Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK`) so both `5 Cards` and `5 Cards Pills` now apply `marginStart` correctly to `ivOuterL` and `ivInnerL`, displaying all **5 symmetrical cards** (2 left + center hero + 2 right); and refined the carousel card rims to delicate uniform hairline borders matching the reference image (hero `alpha 136`, inner `96`, outer `64`).
 

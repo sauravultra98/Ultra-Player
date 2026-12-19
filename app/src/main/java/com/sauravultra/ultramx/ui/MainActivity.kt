@@ -2520,28 +2520,34 @@ class MainActivity : AppCompatActivity() {
         })
 
         // CARD 2: Homepage Folder, Icon Badge Shape & App Icon Pack
-        val cardFolder = createCard("Homepage Folder & Icon Style", "Applies to homepage folders & app icons")
-        addToggle(cardFolder, "3D Acrylic Folder Cards (Carousel)", prefs.acrylicFolderCardsEnabled) {
-            prefs.acrylicFolderCardsEnabled = it
-            refreshAll()
-            renderCurrentView()
+        val cardFolder = createCard("Homepage Folder & Icon Style", "Only options applicable to your active layout are shown")
+        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
+        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
+        val colsPrev = prefs.homeGridColumns.coerceIn(1, 3)
+
+        addSubTitle(cardFolder, "Homepage Folder Columns")
+        addChipRow(
+            cardFolder,
+            listOf(1 to "1 Column", 2 to "2 Columns", 3 to "3 Columns").map { (c, label) ->
+                Triple(label, prefs.homeGridColumns == c) {
+                    prefs.homeGridColumns = c
+                    b.recyclerView.recycledViewPool.clear()
+                    refreshAll()
+                    renderCurrentView()
+                }
+            }
+        )
+
+        val carouselActive = colsPrev == 1 && prefs.acrylicFolderCardsEnabled
+        if (colsPrev == 1) {
+            addToggle(cardFolder, "3D Acrylic Folder Cards (Carousel)", prefs.acrylicFolderCardsEnabled) {
+                prefs.acrylicFolderCardsEnabled = it
+                refreshAll()
+                renderCurrentView()
+            }
         }
-        if (prefs.acrylicFolderCardsEnabled) {
-            addChipRow(
-                cardFolder,
-                listOf(
-                    Triple("4 Rows (Default)", prefs.acrylicFolderRows == 4) {
-                        prefs.acrylicFolderRows = 4
-                        refreshAll()
-                        renderCurrentView()
-                    },
-                    Triple("3 Rows (+40%)", prefs.acrylicFolderRows == 3) {
-                        prefs.acrylicFolderRows = 3
-                        refreshAll()
-                        renderCurrentView()
-                    }
-                )
-            )
+
+        if (carouselActive) {
             addSubTitle(cardFolder, "Folder Carousel Style")
             addChipRow(
                 cardFolder,
@@ -2563,102 +2569,321 @@ class MainActivity : AppCompatActivity() {
                     }
                 )
             )
-        }
-        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
-        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
-        val colsPrev = prefs.homeGridColumns.coerceIn(1, 3)
-        val folderPrevRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (6 * d).toInt() }
-        }
-        for (i in 0 until colsPrev) {
-            val itemAccent = if (isColorful) {
-                intArrayOf(Color.parseColor("#FF5A5F"), Color.parseColor("#00A699"), Color.parseColor("#7C4DFF"))[i % 3]
-            } else {
-                palette.primary
+            // Row-height chips apply ONLY to the 3-Card acrylic layout
+            if (prefs.folderCarouselStyle == 0) {
+                addSubTitle(cardFolder, "3-Card Deck Height")
+                addChipRow(
+                    cardFolder,
+                    listOf(
+                        Triple("4 Rows (Default)", prefs.acrylicFolderRows == 4) {
+                            prefs.acrylicFolderRows = 4
+                            refreshAll()
+                            renderCurrentView()
+                        },
+                        Triple("3 Rows (+40%)", prefs.acrylicFolderRows == 3) {
+                            prefs.acrylicFolderRows = 3
+                            refreshAll()
+                            renderCurrentView()
+                        }
+                    )
+                )
             }
-            val tile = LinearLayout(this).apply {
-                orientation = if (colsPrev == 1) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-                gravity = if (colsPrev == 1) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
-                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (i < colsPrev - 1) marginEnd = (6 * d).toInt()
-                }
-            }
-            ThemeEngine.applyFolderCardAppearance(
-                tile,
-                palette,
-                prefs.folderShape,
-                prefs.folderSurfaceStyle,
-                prefs.folderBorderEnabled,
-                customTint = if (isColorful) itemAccent else null,
-                clickableRipple = false
-            )
-            val badgePreview = android.widget.FrameLayout(this).apply {
-                val sz = (36 * d).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
-                    if (colsPrev == 1) marginEnd = (10 * d).toInt() else bottomMargin = (6 * d).toInt()
-                }
-            }
-            val ivFolderPrev = ImageView(this).apply {
-                val sz = (20 * d).toInt()
-                layoutParams = android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.CENTER)
-                setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
-                setColorFilter(itemAccent)
-            }
-            badgePreview.addView(ivFolderPrev)
-            ThemeEngine.applyIconBadgeShape(
-                badgePreview,
-                ivFolderPrev,
-                prefs.folderShape,
-                prefs.iconPackStyle,
-                itemAccent,
-                prefs.folderBorderEnabled
-            )
-            tile.addView(badgePreview)
-            tile.addView(LinearLayout(this).apply {
+
+            // Live miniature preview of the active Carousel style
+            addSubTitle(cardFolder, "Live Preview")
+            val isFive = prefs.folderCarouselStyle >= 1
+            val isPills = prefs.folderCarouselStyle == 2
+            val prevCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = if (colsPrev == 1) Gravity.START else Gravity.CENTER_HORIZONTAL
-                addView(TextView(this@MainActivity).apply {
-                    text = if (colsPrev == 1) "Movies 4K HDR" else "Folder ${i + 1}"
-                    textSize = if (colsPrev == 3) 11f else 12.5f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(palette.textPrimary)
-                })
-                addView(TextView(this@MainActivity).apply {
-                    text = if (colsPrev == 1) "${prefs.folderShape.label} • ${prefs.iconPackStyle.label}" else "12 videos"
-                    textSize = 10f
-                    setTextColor(palette.textSecondary)
-                })
+                setPadding((10 * d).toInt(), (9 * d).toInt(), (10 * d).toInt(), (9 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * d).toInt(); bottomMargin = (6 * d).toInt() }
+                background = if (isFive) {
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(
+                            ColorUtils.blendARGB(Color.parseColor("#181014"), palette.primary, 0.28f),
+                            Color.parseColor("#151114"),
+                            Color.parseColor("#0C0C0F")
+                        )
+                    ).apply {
+                        cornerRadius = 16f * d
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 48))
+                    }
+                } else {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 16f * d
+                        setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#1E202B") else Color.WHITE, if (palette.isDark) 150 else 210))
+                        setStroke(1, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.parseColor("#64748B"), 72))
+                    }
+                }
+            }
+            // Preview header row
+            val pHead = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            pHead.addView(TextView(this).apply {
+                text = if (isFive) "VIDEOS" else "Videos"
+                textSize = 9f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(if (isFive) Color.WHITE else palette.textPrimary)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = (if (isFive) 6f else 999f) * d
+                    setColor(if (isFive) palette.primary else ColorUtils.setAlphaComponent(palette.primary, 40))
+                }
             })
-            folderPrevRow.addView(tile)
+            listOf("21 Videos", "4K • HD").forEach { txt ->
+                pHead.addView(TextView(this).apply {
+                    text = txt
+                    textSize = 8f
+                    setTextColor(if (isFive) Color.parseColor("#E2E8F0") else palette.textSecondary)
+                    setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = (4 * d).toInt() }
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(ColorUtils.setAlphaComponent(Color.WHITE, if (isFive) 24 else 40))
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                    }
+                })
+            }
+            prevCard.addView(pHead)
+
+            // Miniature carousel tier graphic
+            val pDeck = android.widget.FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (if (isFive) 54 * d else if (prefs.acrylicFolderRows == 3) 56 * d else 42 * d).toInt()
+                ).apply { topMargin = (7 * d).toInt() }
+            }
+            fun miniTier(wDp: Int, hDp: Int, marginDp: Int, grav: Int, alphaF: Float, colHex: String) {
+                pDeck.addView(View(this).apply {
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        if (wDp > 0) (wDp * d).toInt() else android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        (hDp * d).toInt(),
+                        grav
+                    ).apply {
+                        if (wDp == 0) {
+                            marginStart = (marginDp * d).toInt()
+                            marginEnd = (marginDp * d).toInt()
+                        } else if (grav and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK == Gravity.START) {
+                            marginStart = (marginDp * d).toInt()
+                        } else {
+                            marginEnd = (marginDp * d).toInt()
+                        }
+                    }
+                    alpha = alphaF
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 8f * d
+                        setColor(Color.parseColor(colHex))
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 110))
+                    }
+                })
+            }
+            if (isFive) {
+                miniTier(52, 36, 2, Gravity.START or Gravity.CENTER_VERTICAL, 0.55f, "#2E323D")
+                miniTier(52, 36, 2, Gravity.END or Gravity.CENTER_VERTICAL, 0.55f, "#2E323D")
+                miniTier(64, 44, 24, Gravity.START or Gravity.CENTER_VERTICAL, 0.85f, "#3F4554")
+                miniTier(64, 44, 24, Gravity.END or Gravity.CENTER_VERTICAL, 0.85f, "#3F4554")
+                miniTier(0, 52, 48, Gravity.CENTER, 1f, "#545C70")
+            } else {
+                val hh = if (prefs.acrylicFolderRows == 3) 52 else 38
+                miniTier(74, (hh * 0.82f).toInt(), 6, Gravity.START or Gravity.CENTER_VERTICAL, 0.8f, "#3F4554")
+                miniTier(74, (hh * 0.82f).toInt(), 6, Gravity.END or Gravity.CENTER_VERTICAL, 0.8f, "#3F4554")
+                miniTier(0, hh, 40, Gravity.CENTER, 1f, "#545C70")
+            }
+            prevCard.addView(pDeck)
+
+            if (isFive) {
+                val pFooter = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding((8 * d).toInt(), (5 * d).toInt(), (8 * d).toInt(), (5 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (-12 * d).toInt() }
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 10f * d
+                        setColor(ColorUtils.setAlphaComponent(Color.WHITE, 38))
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                }
+                if (isPills) {
+                    val pr = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    pr.addView(TextView(this).apply {
+                        text = "Movie Title • 4K • 57 GB"
+                        textSize = 8.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    pr.addView(TextView(this).apply {
+                        text = "▶ Resume"
+                        textSize = 7.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setPadding((7 * d).toInt(), (2.5f * d).toInt(), (7 * d).toInt(), (2.5f * d).toInt())
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(palette.primary)
+                        }
+                    })
+                    pFooter.addView(pr)
+                    pFooter.addView(View(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            (2.5f * d).toInt().coerceAtLeast(2)
+                        ).apply { topMargin = (4 * d).toInt() }
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(ColorUtils.setAlphaComponent(palette.primary, 220))
+                        }
+                    })
+                    prevCard.addView(pFooter)
+                    val pMinis = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (5 * d).toInt() }
+                    }
+                    repeat(3) {
+                        pMinis.addView(View(this).apply {
+                            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (18 * d).toInt()).apply {
+                                marginEnd = (4 * d).toInt()
+                            }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 4f * d
+                                setColor(Color.parseColor("#353A47"))
+                                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 70))
+                            }
+                        })
+                    }
+                    prevCard.addView(pMinis)
+                } else {
+                    pFooter.addView(TextView(this).apply {
+                        text = "Movie Title • 4K • 57 GB • Videos"
+                        textSize = 8f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                    })
+                    val pMinis = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (4 * d).toInt() }
+                    }
+                    repeat(4) {
+                        pMinis.addView(View(this).apply {
+                            layoutParams = LinearLayout.LayoutParams(0, (16 * d).toInt(), 1f).apply {
+                                marginEnd = (4 * d).toInt()
+                            }
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 4f * d
+                                setColor(Color.parseColor("#353A47"))
+                                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 70))
+                            }
+                        })
+                    }
+                    pFooter.addView(pMinis)
+                    prevCard.addView(pFooter)
+                }
+            }
+            cardFolder.addView(prevCard)
+        } else {
+            // Classic / Grid live preview + shape selector (only shown when applicable!)
+            addSubTitle(cardFolder, "Live Preview")
+            val folderPrevRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+            }
+            for (i in 0 until colsPrev) {
+                val itemAccent = if (isColorful) {
+                    intArrayOf(Color.parseColor("#FF5A5F"), Color.parseColor("#00A699"), Color.parseColor("#7C4DFF"))[i % 3]
+                } else {
+                    palette.primary
+                }
+                val tile = LinearLayout(this).apply {
+                    orientation = if (colsPrev == 1) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                    gravity = if (colsPrev == 1) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
+                    setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (i < colsPrev - 1) marginEnd = (6 * d).toInt()
+                    }
+                }
+                ThemeEngine.applyFolderCardAppearance(
+                    tile,
+                    palette,
+                    prefs.folderShape,
+                    prefs.folderSurfaceStyle,
+                    prefs.folderBorderEnabled,
+                    customTint = if (isColorful) itemAccent else null,
+                    clickableRipple = false
+                )
+                val badgePreview = android.widget.FrameLayout(this).apply {
+                    val sz = (36 * d).toInt()
+                    layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                        if (colsPrev == 1) marginEnd = (10 * d).toInt() else bottomMargin = (6 * d).toInt()
+                    }
+                }
+                val ivFolderPrev = ImageView(this).apply {
+                    val sz = (20 * d).toInt()
+                    layoutParams = android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.CENTER)
+                    setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
+                    setColorFilter(itemAccent)
+                }
+                badgePreview.addView(ivFolderPrev)
+                ThemeEngine.applyIconBadgeShape(
+                    badgePreview,
+                    ivFolderPrev,
+                    prefs.folderShape,
+                    prefs.iconPackStyle,
+                    itemAccent,
+                    prefs.folderBorderEnabled
+                )
+                tile.addView(badgePreview)
+                tile.addView(LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = if (colsPrev == 1) Gravity.START else Gravity.CENTER_HORIZONTAL
+                    addView(TextView(this@MainActivity).apply {
+                        text = if (colsPrev == 1) "Movies 4K HDR" else "Folder ${i + 1}"
+                        textSize = if (colsPrev == 3) 11f else 12.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textPrimary)
+                    })
+                    addView(TextView(this@MainActivity).apply {
+                        text = if (colsPrev == 1) "${prefs.folderShape.label} • ${prefs.iconPackStyle.label}" else "12 videos"
+                        textSize = 10f
+                        setTextColor(palette.textSecondary)
+                    })
+                })
+                folderPrevRow.addView(tile)
+            }
+            cardFolder.addView(folderPrevRow)
+
+            addSubTitle(cardFolder, "Folder & Icon Shape")
+            addChipRow(
+                cardFolder,
+                com.sauravultra.ultramx.data.FolderShape.entries.map { s ->
+                    Triple(s.label, prefs.folderShape == s) {
+                        prefs.folderShape = s; refreshAll()
+                    }
+                }
+            )
         }
-        cardFolder.addView(folderPrevRow)
-
-        addSubTitle(cardFolder, "Homepage Folder Columns (1 / 2 / 3)")
-        addChipRow(
-            cardFolder,
-            listOf(1 to "1 Column", 2 to "2 Columns", 3 to "3 Columns").map { (c, label) ->
-                Triple(label, prefs.homeGridColumns == c) {
-                    prefs.homeGridColumns = c
-                    b.recyclerView.recycledViewPool.clear()
-                    refreshAll()
-                }
-            }
-        )
-
-        addSubTitle(cardFolder, "Folder & Icon Shape")
-        addChipRow(
-            cardFolder,
-            com.sauravultra.ultramx.data.FolderShape.entries.map { s ->
-                Triple(s.label, prefs.folderShape == s) {
-                    prefs.folderShape = s; refreshAll()
-                }
-            }
-        )
 
         addSubTitle(cardFolder, "App Icon Pack (Global)")
         addChipRow(
