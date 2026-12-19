@@ -523,12 +523,12 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyCinemaControlInsets(offsetPx: Int) {
-        val topLp = b.playerTopBar.layoutParams as? ViewGroup.MarginLayoutParams
+        val topLp = b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         if (topLp != null && topLp.topMargin != offsetPx) {
             topLp.topMargin = offsetPx
             b.playerTopBar.layoutParams = topLp
         }
-        val botLp = b.playerBottomBar.layoutParams as? ViewGroup.MarginLayoutParams
+        val botLp = b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         if (botLp != null && botLp.bottomMargin != offsetPx) {
             botLp.bottomMargin = offsetPx
             b.playerBottomBar.layoutParams = botLp
@@ -545,7 +545,7 @@ class PlayerActivity : AppCompatActivity() {
         val targetHeight = if (enabled) computeCinemaBarHeight(w, h) else 0
         val startHeight = b.cinemaBarTop.layoutParams?.height?.coerceAtLeast(0) ?: 0
         val targetOffset = if (enabled) (h * 0.10f).toInt() else 0
-        val startOffset = (b.playerTopBar.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
+        val startOffset = (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin ?: 0
 
         if (!animate || (startHeight == targetHeight && startOffset == targetOffset)) {
             b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = targetHeight }
