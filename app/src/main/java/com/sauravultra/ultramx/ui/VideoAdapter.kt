@@ -1943,7 +1943,29 @@ class VideoAdapter(
                 toggleSelection(video.uriString)
                 true
             }
-            b.btnMore.setOnClickListener { onMoreClick(video, it) }
+            var vDotTapCount = 0
+            var vLastDotTapMs = 0L
+            val vTapHandler = android.os.Handler(android.os.Looper.getMainLooper())
+            var vPendingTap: Runnable? = null
+            b.btnMore.setOnClickListener { btn ->
+                val now = android.os.SystemClock.uptimeMillis()
+                vDotTapCount = if (now - vLastDotTapMs < 450L) vDotTapCount + 1 else 1
+                vLastDotTapMs = now
+                vPendingTap?.let { vTapHandler.removeCallbacks(it) }
+                if (vDotTapCount >= 3) {
+                    vDotTapCount = 0
+                    btn.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    prefs.setVideoCollapsed(video.uriString, !isVideoCollapsedPreview)
+                    notifyDataSetChanged()
+                } else {
+                    val r = Runnable {
+                        if (vDotTapCount == 1) onMoreClick(video, btn)
+                        vDotTapCount = 0
+                    }
+                    vPendingTap = r
+                    vTapHandler.postDelayed(r, 340L)
+                }
+            }
         }
     }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.21.75
+- **8-Item UI & Gesture Polish: Pill Sliders, Progress Bar Thickness, Player Button Size, Triple-Tap Collapse (Videos & Floating Nav), Inline Storage Pool Expansion & Merged Profile Card (`PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
+  1. **Saturation-Style Pill Sliders (`PlayerActivity`)**: Upgraded long-press player bar popup sliders to thick pill saturation-style seekbars (`seekbar_thumb_pill` + `8dp` rounded track, `splitTrack = false`).
+  2. **Progress Bar Thickness Control (`PlayerActivity`)**: Added a `Progress Bar Thickness` slider (`2..14 dp`) inside the long-press bottom progress bar popup with live preview and reset.
+  3. **Player Button Size Control (`PlayerActivity`, `PreferencesManager`)**: Added a `Player Button Size` slider (`70%..130%`, persisted via `playerButtonSizeScalePct`) scaling `Play`, `10s`, `Prev`, and `Next` transport buttons on init and live.
+  4. **Triple-Tap Collapse on Videos Tab (`VideoAdapter`)**: Triple-tapping the 3-dot button on video cards in `CinematicVH` collapses/expands the card (`< 450ms`), while preserving single-tap menu opening (`340ms` delay).
+  5. **Triple-Tap Collapse on Floating Navigation Bar (`MainActivity`)**: Triple-tapping any tab on the floating bottom nav (`navFolders`, `navVideos`, `navStreams`, `navAbout`) collapses the bar into a `58dp` circular frosted halo FAB showing that tab's icon.
+  6. **Inline Storage Pool Expansion (`MainActivity`)**: Clicking `+N More ▾` / `Less ▴` on the **Video Storage Pool** card now expands folders inline inside the card instead of opening a popup dialog.
+  7. **Merged About & Profile Card (`MainActivity`)**: Hidden `aboutAppCard`, merged `Theme & Settings` and `Check OTA` into `profileCard` as a second row, and reduced all 4 buttons by ~30% (`btnPadV = 6dp`, `btnPadH = 8dp`, `textSize = 9.5f`).
+  8. **Larger Video Storage Pool Elements (+15%) (`MainActivity`)**: Scaled up header, icon, headline, pill bar, summary, and mini pill sizes inside the **Video Storage Pool** card by 15%.
+
 ## v1.21.74
 - **10-Item Polish Bundle: Bulletproof Thumbnails, Expandable Player Options, Long-Press Bar Customization, Triple-Tap Collapse, Modern Popups/Themes & Redesigned About Tab (`MediaScanner`, `PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
   1. **Thumbnails (`MediaScanner`)**: Switched cache to `thumbs_v3`, added direct file-path fallback when content URI decoding fails, and tried multiple timestamps including `OPTION_CLOSEST` so all videos render thumbnails.

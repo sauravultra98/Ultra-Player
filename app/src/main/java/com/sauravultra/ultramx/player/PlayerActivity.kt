@@ -1765,6 +1765,15 @@ class PlayerActivity : AppCompatActivity() {
             showBarCustomizeDialog(isTopBar = false)
             true
         }
+        val btnScale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
+        if (kotlin.math.abs(btnScale - 1f) > 0.01f) {
+            val playSz = (68 * d * btnScale).toInt()
+            b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
+            val transSz = (50 * d * btnScale).toInt()
+            listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
+                tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
+            }
+        }
 
         val thicknessDp = prefs.progressThicknessDp
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
@@ -2593,30 +2602,50 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         fun addBarSlider(label: String, min: Int, max: Int, current: Int, suffix: String, onChange: (Int) -> Unit) {
-            val tv = TextView(this).apply {
-                text = "$label: $current$suffix"
-                textSize = 13f
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
+            }
+            val tvLabel = TextView(this).apply {
+                text = label
+                textSize = 12.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textPrimary)
-                setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
+            val tvVal = TextView(this).apply {
+                text = "$current$suffix"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.primary)
+            }
+            headerRow.addView(tvLabel)
+            headerRow.addView(tvVal)
+            body.addView(headerRow)
+
             val sb = SeekBar(this).apply {
                 this.max = (max - min).coerceAtLeast(1)
                 progress = (current - min).coerceIn(0, this.max)
+                splitTrack = false
+                thumb = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
                 progressDrawable = ThemeEngine.createProgressDrawable(
-                    d, 4, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                    d, 8, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (28 * d).toInt()
                 )
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                         val v = min + p
-                        tv.text = "$label: $v$suffix"
+                        tvVal.text = "$v$suffix"
                         if (fromUser) onChange(v)
                     }
                     override fun onStartTrackingTouch(s: SeekBar?) {}
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
-            body.addView(tv)
             body.addView(sb)
         }
 
@@ -2632,6 +2661,25 @@ class PlayerActivity : AppCompatActivity() {
             lpBot.height = (prefs.playerBottomBarHeightDp * d).toInt()
             lpBot.bottomMargin = (prefs.playerBottomBarOffsetDp * d).toInt()
             b.playerBottomBar.layoutParams = lpBot
+
+            val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, 72)
+            b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
+                d, prefs.progressThicknessDp.coerceIn(2, 14), palette.primary, trackInactive
+            )
+
+            val scale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
+            val playSz = (68 * d * scale).toInt()
+            b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply {
+                width = playSz
+                height = playSz
+            }
+            val transSz = (50 * d * scale).toInt()
+            listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
+                tb.layoutParams = tb.layoutParams.apply {
+                    width = transSz
+                    height = transSz
+                }
+            }
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
@@ -2645,6 +2693,9 @@ class PlayerActivity : AppCompatActivity() {
             addBarSlider("Top Offset", 0, 120, prefs.playerTopBarOffsetDp, " dp") {
                 prefs.playerTopBarOffsetDp = it; applyLive()
             }
+            addBarSlider("Player Button Size", 70, 130, prefs.playerButtonSizeScalePct, "%") {
+                prefs.playerButtonSizeScalePct = it; applyLive()
+            }
         } else {
             addBarSlider("Width", 55, 100, prefs.playerSeekWidthPct, "%") {
                 prefs.playerSeekWidthPct = it; applyLive()
@@ -2654,6 +2705,12 @@ class PlayerActivity : AppCompatActivity() {
             }
             addBarSlider("Bottom Offset", 0, 120, prefs.playerBottomBarOffsetDp, " dp") {
                 prefs.playerBottomBarOffsetDp = it; applyLive()
+            }
+            addBarSlider("Progress Bar Thickness", 2, 14, prefs.progressThicknessDp, " dp") {
+                prefs.progressThicknessDp = it; applyLive()
+            }
+            addBarSlider("Player Button Size", 70, 130, prefs.playerButtonSizeScalePct, "%") {
+                prefs.playerButtonSizeScalePct = it; applyLive()
             }
         }
 
@@ -2687,7 +2744,9 @@ class PlayerActivity : AppCompatActivity() {
                     prefs.playerSeekWidthPct = 88
                     prefs.playerBottomBarHeightDp = 94
                     prefs.playerBottomBarOffsetDp = 0
+                    prefs.progressThicknessDp = 6
                 }
+                prefs.playerButtonSizeScalePct = 100
                 applyLive()
             }
         })

@@ -346,35 +346,103 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        b.navFolders.setOnClickListener {
-            currentTab = Tab.FOLDERS
-            activeFolder = null
+        var navTapCount = 0
+        var navLastTapMs = 0L
+        var navLastTab: Tab? = null
+        var collapsedNavFab: android.widget.FrameLayout? = null
+        fun toggleCollapsedNav(tab: Tab) {
+            val d = resources.displayMetrics.density
+            val iconRes = when (tab) {
+                Tab.FOLDERS -> R.drawable.ic_folder
+                Tab.VIDEOS -> R.drawable.ic_video
+                Tab.THEMES -> R.drawable.ic_nav_themes
+                Tab.ABOUT -> R.drawable.ic_nav_about
+            }
+            val fab = collapsedNavFab ?: android.widget.FrameLayout(this).apply {
+                val sz = (58 * d).toInt()
+                val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(sz, sz).apply {
+                    bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                    startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                    endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+                    bottomMargin = (20 * d).toInt()
+                }
+                layoutParams = lp
+                elevation = 14f * d
+                val pad = (5 * d).toInt()
+                setPadding(pad, pad, pad, pad)
+                val outerHalo = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, 64),
+                        ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                    )
+                ).apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 96))
+                }
+                val innerCore = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
+                        palette.primary,
+                        ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
+                    )
+                ).apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
+                }
+                background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
+                    setLayerInset(1, pad, pad, pad, pad)
+                }
+                addView(ImageView(this@MainActivity).apply {
+                    tag = "collapsed_nav_icon"
+                    setColorFilter(Color.WHITE)
+                    setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                })
+                setOnClickListener {
+                    visibility = View.GONE
+                    b.bottomNavContainer.visibility = View.VISIBLE
+                }
+                (b.rootContainer as? android.view.ViewGroup)?.addView(this)
+                collapsedNavFab = this
+            }
+            fab.findViewWithTag<ImageView>("collapsed_nav_icon")?.setImageResource(iconRes)
+            b.bottomNavContainer.visibility = View.GONE
+            fab.visibility = View.VISIBLE
+            fab.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        }
+        fun handleNavClick(tab: Tab, clearFolder: Boolean) {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (navLastTab == tab && (now - navLastTapMs) < 450L) {
+                navTapCount += 1
+            } else {
+                navTapCount = 1
+                navLastTab = tab
+            }
+            navLastTapMs = now
+            currentTab = tab
+            if (clearFolder) activeFolder = null
             renderCurrentView()
             updateNavSelection()
+            if (navTapCount >= 3) {
+                navTapCount = 0
+                toggleCollapsedNav(tab)
+            }
         }
 
-        b.navVideos.setOnClickListener {
-            currentTab = Tab.VIDEOS
-            activeFolder = null
-            renderCurrentView()
-            updateNavSelection()
-        }
-
-        b.navStreams.setOnClickListener {
-            currentTab = Tab.THEMES
-            renderCurrentView()
-            updateNavSelection()
-        }
+        b.navFolders.setOnClickListener { handleNavClick(Tab.FOLDERS, true) }
+        b.navVideos.setOnClickListener { handleNavClick(Tab.VIDEOS, true) }
+        b.navStreams.setOnClickListener { handleNavClick(Tab.THEMES, false) }
 
         b.btnOpenPlaybackSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
-        b.navAbout.setOnClickListener {
-            currentTab = Tab.ABOUT
-            renderCurrentView()
-            updateNavSelection()
-        }
+        b.navAbout.setOnClickListener { handleNavClick(Tab.ABOUT, false) }
 
         b.btnEditProfileName.setOnClickListener { showEditProfileNameDialog() }
         b.btnPickAvatarPhoto.setOnClickListener { avatarPickerLauncher.launch(arrayOf("image/*")) }
@@ -1178,11 +1246,37 @@ class MainActivity : AppCompatActivity() {
             b.tvAboutChangelogBody.visibility = if (open) View.VISIBLE else View.GONE
             b.tvAboutChangelogTitle.text = if (open) "What's New (Last 3 Versions)   ▾" else "What's New (Last 3 Versions)   ›"
         }
-        b.btnEditProfileName.text = "✎  Edit Name"
+        b.aboutAppCard.visibility = View.GONE
+        val mergedRowTag = "profile_merged_about_row"
+        var mergedRow = b.profileCard.findViewWithTag<LinearLayout>(mergedRowTag)
+        if (mergedRow == null) {
+            mergedRow = LinearLayout(this).apply {
+                tag = mergedRowTag
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (6 * d).toInt() }
+            }
+            (b.btnOpenSettingsFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnOpenSettingsFromAbout)
+            (b.btnCheckOtaFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnCheckOtaFromAbout)
+            b.btnOpenSettingsFromAbout.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (4 * d).toInt()
+            }
+            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (4 * d).toInt()
+            }
+            mergedRow.addView(b.btnOpenSettingsFromAbout)
+            mergedRow.addView(b.btnCheckOtaFromAbout)
+            b.profileCard.addView(mergedRow)
+        }
+        b.btnEditProfileName.text = "✎ Edit Name"
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
         b.btnCheckOtaFromAbout.text = "Check OTA"
-        val btnPadV = (10 * d).toInt()
+        val btnPadV = (6 * d).toInt()
+        val btnPadH = (8 * d).toInt()
         val btnFill = if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9")
         val btnStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38) else Color.parseColor("#CBD5E1")
         val btnTextCol = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
@@ -1196,10 +1290,10 @@ class MainActivity : AppCompatActivity() {
                 setStroke(1, btnStroke)
             }
             btn.elevation = 0f
-            btn.textSize = 12f
+            btn.textSize = 9.5f
             btn.minHeight = 0
             btn.minimumHeight = 0
-            btn.setPadding(btn.paddingLeft, btnPadV, btn.paddingRight, btnPadV)
+            btn.setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
             btn.setTypeface(null, android.graphics.Typeface.BOLD)
             btn.gravity = android.view.Gravity.CENTER
             btn.setTextColor(android.content.res.ColorStateList.valueOf(btnTextCol))
@@ -4054,60 +4148,60 @@ class MainActivity : AppCompatActivity() {
         )
         val sortedFolders = allFolders.sortedByDescending { it.totalSizeBytes }
 
-        // Header: drive icon + "Video Storage Pool"
+        // Header: drive icon + "Video Storage Pool" (+15%)
         val headRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, (12 * d).toInt())
+            setPadding(0, 0, 0, (14 * d).toInt())
         }
         headRow.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_storage_chip)
             setColorFilter(palette.textSecondary)
-            layoutParams = LinearLayout.LayoutParams((16 * d).toInt(), (16 * d).toInt()).apply {
-                marginEnd = (8 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt()).apply {
+                marginEnd = (9 * d).toInt()
             }
         })
         headRow.addView(TextView(this).apply {
             text = "Video Storage Pool"
-            textSize = 14f
+            textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(palette.textPrimary)
         })
         card.addView(headRow)
 
-        // Headline: "294.66 GB | 388.01 GB"
+        // Headline: "294.66 GB | 388.01 GB" (+15%)
         val sizeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.BOTTOM
-            setPadding(0, 0, 0, (14 * d).toInt())
+            setPadding(0, 0, 0, (16 * d).toInt())
         }
         sizeRow.addView(TextView(this).apply {
             text = fmtSize(totalVideoBytes)
-            textSize = 27f
+            textSize = 31f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(palette.textPrimary)
         })
         sizeRow.addView(TextView(this).apply {
             text = "  |  "
-            textSize = 16f
+            textSize = 18.5f
             setTextColor(ColorUtils.setAlphaComponent(palette.textSecondary, 140))
-            setPadding(0, 0, 0, (3 * d).toInt())
+            setPadding(0, 0, 0, (4 * d).toInt())
         })
         sizeRow.addView(TextView(this).apply {
             text = fmtSize(totalDeviceBytes)
-            textSize = 15f
+            textSize = 17.2f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(palette.textSecondary)
-            setPadding(0, 0, 0, (3 * d).toInt())
+            setPadding(0, 0, 0, (4 * d).toInt())
         })
         card.addView(sizeRow)
 
-        // Full-width thick multi-segment rounded pill bar
+        // Full-width thick multi-segment rounded pill bar (+15% height: 35dp)
         val barContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (30 * d).toInt()
+                (35 * d).toInt()
             )
             val trackBg = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
@@ -4139,15 +4233,15 @@ class MainActivity : AppCompatActivity() {
         })
         card.addView(barContainer)
 
-        // Summary line
+        // Summary line (+15%)
         card.addView(TextView(this).apply {
             text = "${allVideos.size} videos across ${allFolders.size} folders • ${fmtSize(freeDeviceBytes)} free"
-            textSize = 12f
+            textSize = 13.8f
             setTextColor(palette.textSecondary)
-            setPadding(0, (12 * d).toInt(), 0, (12 * d).toInt())
+            setPadding(0, (14 * d).toInt(), 0, (14 * d).toInt())
         })
 
-        // Bottom folder legend pills + "+N More ▾"
+        // Bottom folder legend pills + inline-expanding "+N More ▾"
         val legendRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -4162,38 +4256,38 @@ class MainActivity : AppCompatActivity() {
             val pill = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
+                setPadding((9 * d).toInt(), (7 * d).toInt(), (9 * d).toInt(), (7 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     1f
                 ).apply { marginEnd = (6 * d).toInt() }
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 14f * d
+                    cornerRadius = 15f * d
                     setColor(pillBgColor)
                     setStroke(1, pillStrokeColor)
                 }
             }
             pill.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams((7 * d).toInt(), (7 * d).toInt()).apply {
+                layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), (8 * d).toInt()).apply {
                     marginEnd = (6 * d).toInt()
                 }
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 2f * d
+                    cornerRadius = 2.5f * d
                     setColor(dotColors[idx % dotColors.size])
                 }
             })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this).apply {
                 text = f.name
-                textSize = 9.5f
+                textSize = 10.8f
                 setTextColor(palette.textSecondary)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
             })
             col.addView(TextView(this).apply {
                 text = fmtShortSize(f.totalSizeBytes)
-                textSize = 10f
+                textSize = 11.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textPrimary)
                 maxLines = 1
@@ -4202,40 +4296,74 @@ class MainActivity : AppCompatActivity() {
             legendRow.addView(pill)
         }
         val extraFolders = (sortedFolders.size - 3).coerceAtLeast(0)
+        val isExpanded = card.tag == "expanded"
         if (extraFolders > 0) {
             legendRow.addView(TextView(this).apply {
-                text = "+$extraFolders More ▾"
-                textSize = 10.5f
+                text = if (isExpanded) "Less ▴" else "+$extraFolders More ▾"
+                textSize = 11.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textPrimary)
-                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                setPadding((11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt())
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 14f * d
+                    cornerRadius = 15f * d
                     setColor(pillBgColor)
                     setStroke(1, pillStrokeColor)
                 }
                 setOnClickListener {
-                    val listBody = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-                    sortedFolders.forEach { sf ->
-                        listBody.addView(TextView(this@MainActivity).apply {
-                            text = "${sf.name}  —  ${sf.videos.size} videos  •  ${fmtShortSize(sf.totalSizeBytes)}"
-                            textSize = 13f
-                            setTextColor(palette.textPrimary)
-                            setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
-                        })
-                    }
-                    ThemeEngine.showStyledDialog(
-                        context = this@MainActivity,
-                        palette = palette,
-                        title = "All Folders Storage",
-                        bodyView = listBody,
-                        positiveText = "Close",
-                        onPositive = {}
-                    )
+                    card.tag = if (isExpanded) "" else "expanded"
+                    updateAboutStorageCard()
                 }
             })
         }
         card.addView(legendRow)
+
+        if (isExpanded && sortedFolders.size > 3) {
+            val inlineList = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, (12 * d).toInt(), 0, 0)
+            }
+            sortedFolders.drop(3).forEachIndexed { i, sf ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (9 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (6 * d).toInt() }
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 13f * d
+                        setColor(pillBgColor)
+                        setStroke(1, pillStrokeColor)
+                    }
+                }
+                row.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), (8 * d).toInt()).apply {
+                        marginEnd = (10 * d).toInt()
+                    }
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 2.5f * d
+                        setColor(barColors[(i + 3) % barColors.size])
+                    }
+                })
+                row.addView(TextView(this).apply {
+                    text = "${sf.name}  •  ${sf.videos.size} videos"
+                    textSize = 12f
+                    setTextColor(palette.textPrimary)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                row.addView(TextView(this).apply {
+                    text = fmtShortSize(sf.totalSizeBytes)
+                    textSize = 12f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(palette.textPrimary)
+                })
+                inlineList.addView(row)
+            }
+            card.addView(inlineList)
+        }
     }
 
     private fun transferSelectedVideos(isMove: Boolean) {
