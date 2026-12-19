@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.66
+- **5-Card Folder Carousel Polish & 4% Cinema Bar Padding (`VideoAdapter`, `PlayerActivity`)**: Fixed symmetrical 5-card carousel spacing (`marginStart/End = 66dp` hero, `34dp` inner flanks, `4dp` outer flanks) so all 5 cards are unmistakably visible on every screen width; enlarged header pills by ~5%; refined crisp `1.1dp`/`1px` hairline glass borders across the 5 cards and added smooth horizontal swipe scrolling; lightened the overlapping frosted glass footer for both Light and Dark themes; widened the footer bar to `4dp` card edge padding with a shorter sleek height (`38dp` mini thumbnails); and reduced Cinema Bars top/bottom player control padding from `10%` to `4%`.
+
 ## v1.21.65
 - **10% Top/Bottom Padding on Player Controls When Cinema Bars Active (`PlayerActivity`)**: Added `applyCinemaControlInsets` so toggling **Cinema Bars** ON smoothly animates `playerTopBar` down by `10%` of viewport height and `playerBottomBar` up by `10%` in lockstep with the `2.35:1` letterbox bars (refreshing GL HUD blur regions continuously), restoring `0dp` margins cleanly when toggled OFF.
 

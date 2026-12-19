@@ -126,10 +126,10 @@ class FolderAdapter(
                     cardRoot.outlineAmbientShadowColor = Color.parseColor("#44000000")
                 }
                 vg.orientation = android.widget.LinearLayout.VERTICAL
-                vg.setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                vg.setPadding((4 * d).toInt(), (11 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 (vg.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-                    marginStart = (12 * d).toInt()
-                    marginEnd = (12 * d).toInt()
+                    marginStart = (10 * d).toInt()
+                    marginEnd = (10 * d).toInt()
                     bottomMargin = (14 * d).toInt()
                 }
                 cardRoot.setOnClickListener { onFolderClick(folder) }
@@ -153,10 +153,11 @@ class FolderAdapter(
                 container.visibility = View.VISIBLE
                 container.removeAllViews()
 
-                // --- TOP HEADER ROW ---
+                // --- TOP HEADER ROW (+5% larger pills, cleanly inset inside 4dp card padding) ---
                 val topRow = android.widget.LinearLayout(vg.context).apply {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding((9 * d).toInt(), 0, (9 * d).toInt(), 0)
                     layoutParams = android.widget.LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -164,25 +165,25 @@ class FolderAdapter(
                 }
                 val folderPill = TextView(vg.context).apply {
                     text = folder.name.uppercase()
-                    textSize = 11f
+                    textSize = 11.6f
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     setTextColor(Color.WHITE)
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    maxWidth = (118 * d).toInt()
+                    maxWidth = (124 * d).toInt()
                     val dr = androidx.appcompat.content.res.AppCompatResources.getDrawable(vg.context, iconRes)?.mutate()
-                    val isz = (13 * d).toInt()
+                    val isz = (14 * d).toInt()
                     dr?.setBounds(0, 0, isz, isz)
                     dr?.setTint(Color.WHITE)
                     setCompoundDrawablesRelative(dr, null, null, null)
                     compoundDrawablePadding = (6 * d).toInt()
-                    setPadding((10 * d).toInt(), (6 * d).toInt(), (11 * d).toInt(), (6 * d).toInt())
+                    setPadding((11 * d).toInt(), (6.5f * d).toInt(), (12 * d).toInt(), (6.5f * d).toInt())
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         intArrayOf(accentLight, accent, accentDark)
                     ).apply {
-                        cornerRadius = 9f * d
-                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46))
+                        cornerRadius = 9.5f * d
+                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52))
                     }
                 }
                 topRow.addView(folderPill)
@@ -190,18 +191,18 @@ class FolderAdapter(
                 fun addHeaderMetaPill(txt: String) {
                     topRow.addView(TextView(vg.context).apply {
                         text = txt
-                        textSize = 9.5f
-                        setTextColor(Color.parseColor("#E2E8F0"))
+                        textSize = 10.1f
+                        setTextColor(Color.parseColor("#E8EDF4"))
                         maxLines = 1
-                        setPadding((7 * d).toInt(), (4 * d).toInt(), (7 * d).toInt(), (4 * d).toInt())
+                        setPadding((8 * d).toInt(), (4.5f * d).toInt(), (8 * d).toInt(), (4.5f * d).toInt())
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
                         background = android.graphics.drawable.GradientDrawable().apply {
                             cornerRadius = 999f * d
-                            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 20))
-                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 58))
+                            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 22))
+                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 62))
                         }
                     })
                 }
@@ -219,10 +220,10 @@ class FolderAdapter(
                 if (hasUnwatched) {
                     topRow.addView(TextView(vg.context).apply {
                         text = "NEW"
-                        textSize = 8.5f
+                        textSize = 9.1f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(Color.WHITE)
-                        setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
+                        setPadding((8 * d).toInt(), (3.5f * d).toInt(), (8 * d).toInt(), (3.5f * d).toInt())
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -242,31 +243,35 @@ class FolderAdapter(
                 val moreBtn = ImageView(vg.context).apply {
                     setImageResource(R.drawable.ic_more)
                     setColorFilter(Color.WHITE)
-                    setPadding((7 * d).toInt(), (7 * d).toInt(), (7 * d).toInt(), (7 * d).toInt())
-                    layoutParams = android.widget.LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt())
+                    setPadding((7.5f * d).toInt(), (7.5f * d).toInt(), (7.5f * d).toInt(), (7.5f * d).toInt())
+                    layoutParams = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt())
                     background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 26))
-                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                        setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 28))
+                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68))
                     }
                     setOnClickListener { onFolderLongClick(folder, it) }
                 }
                 topRow.addView(moreBtn)
                 container.addView(topRow)
 
-                // --- 5-CARD UPRIGHT STEPPED PYRAMID CAROUSEL ---
+                // --- 5-CARD UPRIGHT STEPPED PYRAMID CAROUSEL (Always 5 visible + smooth horizontal swipe) ---
                 if (validVideos.isNotEmpty()) {
-                    val heroH = 140
+                    val heroH = 136
                     val deck = android.widget.FrameLayout(vg.context).apply {
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             (heroH * d).toInt()
-                        ).apply { topMargin = (10 * d).toInt() }
+                        ).apply {
+                            topMargin = (9 * d).toInt()
+                            marginStart = (4 * d).toInt()
+                            marginEnd = (4 * d).toInt()
+                        }
                         clipChildren = false
                         clipToPadding = false
                     }
 
-                    fun make5Card(wDp: Int, hDp: Int, sideMarginDp: Int, gravity: Int, elevDp: Float, alphaVal: Float, cornerDp: Float, strokeAlpha: Int): ImageView {
+                    fun make5Card(wDp: Int, hDp: Int, sideMarginDp: Int, gravity: Int, elevDp: Float, alphaVal: Float, cornerDp: Float, strokeAlpha: Int, strokeW: Int): ImageView {
                         return ImageView(vg.context).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
                             layoutParams = android.widget.FrameLayout.LayoutParams(
@@ -291,7 +296,7 @@ class FolderAdapter(
                             foreground = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = cRad
                                 setColor(Color.TRANSPARENT)
-                                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, strokeAlpha))
+                                setStroke(strokeW, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, strokeAlpha))
                             }
                             clipToOutline = true
                             outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -304,19 +309,17 @@ class FolderAdapter(
                         }
                     }
 
-                    val heroVid = validVideos[0]
                     val outerH = (heroH * 0.72f).toInt()
                     val innerH = (heroH * 0.86f).toInt()
-                    val vInnerL = validVideos[1 % validVideos.size]
-                    val vInnerR = validVideos[2 % validVideos.size]
-                    val vOuterL = validVideos[3 % validVideos.size]
-                    val vOuterR = validVideos[4 % validVideos.size]
+                    val thinRim = (1.1f * d).toInt().coerceAtLeast(1)
 
-                    val ivOuterL = make5Card(72, outerH, 0, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.56f, 10f, 90)
-                    val ivOuterR = make5Card(72, outerH, 0, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.56f, 10f, 90)
-                    val ivInnerL = make5Card(98, innerH, 22, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 5f, 0.84f, 12f, 125)
-                    val ivInnerR = make5Card(98, innerH, 22, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 5f, 0.84f, 12f, 125)
-                    val ivHero = make5Card(0, heroH, 48, android.view.Gravity.CENTER, 10f, 1f, 14f, 160)
+                    // Symmetrical tiers guaranteed to expose ALL 5 cards on every phone width:
+                    // [OuterL: 4dp..] [InnerL: 34dp..] [HERO: 66dp..66dp] [..34dp :InnerR] [..4dp :OuterR]
+                    val ivOuterL = make5Card(92, outerH, 4, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 88, 1)
+                    val ivOuterR = make5Card(92, outerH, 4, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 88, 1)
+                    val ivInnerL = make5Card(112, innerH, 34, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 5f, 0.86f, 12f, 130, thinRim)
+                    val ivInnerR = make5Card(112, innerH, 34, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 5f, 0.86f, 12f, 130, thinRim)
+                    val ivHero = make5Card(0, heroH, 66, android.view.Gravity.CENTER, 10f, 1f, 14f, 178, thinRim)
 
                     deck.addView(ivOuterL)
                     deck.addView(ivOuterR)
@@ -326,7 +329,7 @@ class FolderAdapter(
 
                     // Centered frosted circular glass play button
                     val playBtn = android.widget.FrameLayout(vg.context).apply {
-                        val ps = (42 * d).toInt()
+                        val ps = (40 * d).toInt()
                         layoutParams = android.widget.FrameLayout.LayoutParams(ps, ps, android.view.Gravity.CENTER).apply {
                             bottomMargin = (8 * d).toInt()
                         }
@@ -334,17 +337,17 @@ class FolderAdapter(
                         background = android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                             intArrayOf(
-                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96),
-                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 46)
+                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 104),
+                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 48)
                             )
                         ).apply {
                             shape = android.graphics.drawable.GradientDrawable.OVAL
-                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 185))
+                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 195))
                         }
                         addView(ImageView(vg.context).apply {
                             setImageResource(R.drawable.ic_play)
                             setColorFilter(Color.WHITE)
-                            setPadding((13 * d).toInt(), (11 * d).toInt(), (10 * d).toInt(), (11 * d).toInt())
+                            setPadding((12 * d).toInt(), (10 * d).toInt(), (9 * d).toInt(), (10 * d).toInt())
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -354,85 +357,155 @@ class FolderAdapter(
                     }
                     ivHero.setOnClickListener { onFolderClick(folder) }
                     deck.addView(playBtn)
-
                     container.addView(deck)
 
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, vOuterL)?.let { ivOuterL.setImageBitmap(it) }
-                    }
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, vOuterR)?.let { ivOuterR.setImageBitmap(it) }
-                    }
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, vInnerL)?.let { ivInnerL.setImageBitmap(it) }
-                    }
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, vInnerR)?.let { ivInnerR.setImageBitmap(it) }
-                    }
-                    CoroutineScope(Dispatchers.Main).launch {
-                        MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
-                    }
-
-                    // --- OVERLAPPING FROSTED GLASS BOTTOM FOOTER ---
+                    // --- OVERLAPPING LIGHT FROSTED GLASS BOTTOM FOOTER (4dp edge-to-edge, shorter height) ---
                     val footer = android.widget.LinearLayout(vg.context).apply {
                         orientation = android.widget.LinearLayout.VERTICAL
                         elevation = 14f * d
                         clipToOutline = true
-                        setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                        setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            topMargin = (-30 * d).toInt()
+                            topMargin = (-26 * d).toInt()
                         }
                     }
-                    footer.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                    val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
-                        cornerRadiusPx = 16f * d,
-                        tintTop = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#2A2A32"), 148),
-                        tintBottom = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#141418"), 192),
-                        strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 78),
+                        cornerRadiusPx = 15f * d,
+                        tintTop = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 82),
+                        tintBottom = androidx.core.graphics.ColorUtils.setAlphaComponent(
+                            if (palette.isDark) Color.parseColor("#2A2E38") else Color.parseColor("#3A404D"),
+                            if (palette.isDark) 96 else 78
+                        ),
+                        strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 98 else 135),
                         strokeWidthPx = 1f,
-                        fallbackBgColor = Color.parseColor("#CC18181E"),
+                        fallbackBgColor = androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#404652"), 118),
                         aggressive = true
                     )
+                    footer.background = footerBlur
 
-                    // Row 1: Hero Title + inline meta
-                    val titleStr = heroVid.title
-                    val metaSuffix = "  •  ${heroVid.resolutionBadge} • ${MediaScanner.formatSize(heroVid.sizeBytes)} • ${folder.name}"
-                    val spanned = android.text.SpannableString(titleStr + metaSuffix).apply {
-                        setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, titleStr.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        setSpan(android.text.style.ForegroundColorSpan(Color.WHITE), 0, titleStr.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#CBD5E1")), titleStr.length, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        setSpan(android.text.style.RelativeSizeSpan(0.80f), titleStr.length, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    }
-                    footer.addView(TextView(vg.context).apply {
-                        text = spanned
-                        textSize = 12f
+                    val tvFooterTitle = TextView(vg.context).apply {
+                        textSize = 11.5f
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
-                    })
+                    }
+                    footer.addView(tvFooterTitle)
 
-                    // Row 2: 4 Mini Thumbnail Cards + "+N more videos"
-                    val miniList = validVideos.drop(1).take(4).ifEmpty { listOf(heroVid) }
+                    var currentOffset = 0
+                    fun bindCarouselAt(offset: Int, animate: Boolean) {
+                        val n = validVideos.size
+                        val idx = ((offset % n) + n) % n
+                        val heroVid = validVideos[idx]
+                        val vInnerL = validVideos[(idx - 1 + n) % n]
+                        val vInnerR = validVideos[(idx + 1) % n]
+                        val vOuterL = validVideos[(idx - 2 + n) % n]
+                        val vOuterR = validVideos[(idx + 2) % n]
+
+                        val titleStr = heroVid.title
+                        val metaSuffix = "  •  ${heroVid.resolutionBadge} • ${MediaScanner.formatSize(heroVid.sizeBytes)} • ${folder.name}"
+                        tvFooterTitle.text = android.text.SpannableString(titleStr + metaSuffix).apply {
+                            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, titleStr.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(android.text.style.ForegroundColorSpan(Color.WHITE), 0, titleStr.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#E2E8F0")), titleStr.length, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(android.text.style.RelativeSizeSpan(0.80f), titleStr.length, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+
+                        if (animate) {
+                            ivHero.alpha = 0.72f
+                            ivHero.animate().alpha(1f).setDuration(180L).start()
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, vOuterL)?.let { ivOuterL.setImageBitmap(it) }
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, vOuterR)?.let { ivOuterR.setImageBitmap(it) }
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, vInnerL)?.let { ivInnerL.setImageBitmap(it) }
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, vInnerR)?.let { ivInnerR.setImageBitmap(it) }
+                        }
+                        CoroutineScope(Dispatchers.Main).launch {
+                            MediaScanner.loadThumbnail(vg.context, heroVid)?.let {
+                                ivHero.setImageBitmap(it)
+                                footerBlur.forceRefresh()
+                            }
+                        }
+                    }
+                    bindCarouselAt(0, animate = false)
+
+                    // Smooth horizontal swipe scrolling on the 5-card carousel without blocking vertical RecyclerView scroll
+                    var downX = 0f
+                    var downY = 0f
+                    var swiping = false
+                    deck.setOnTouchListener { v, ev ->
+                        when (ev.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> {
+                                downX = ev.rawX
+                                downY = ev.rawY
+                                swiping = false
+                                false
+                            }
+                            android.view.MotionEvent.ACTION_MOVE -> {
+                                val dx = ev.rawX - downX
+                                val dy = ev.rawY - downY
+                                if (!swiping && kotlin.math.abs(dx) > 18 * d && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f) {
+                                    swiping = true
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                }
+                                if (swiping) {
+                                    val shift = (dx * 0.22f).coerceIn(-28f * d, 28f * d)
+                                    ivHero.translationX = shift
+                                    ivInnerL.translationX = shift * 0.5f
+                                    ivInnerR.translationX = shift * 0.5f
+                                    true
+                                } else false
+                            }
+                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                                if (swiping) {
+                                    val dx = ev.rawX - downX
+                                    ivHero.animate().translationX(0f).setDuration(180L).start()
+                                    ivInnerL.animate().translationX(0f).setDuration(180L).start()
+                                    ivInnerR.animate().translationX(0f).setDuration(180L).start()
+                                    if (dx < -40 * d) {
+                                        currentOffset += 1
+                                        bindCarouselAt(currentOffset, animate = true)
+                                    } else if (dx > 40 * d) {
+                                        currentOffset -= 1
+                                        bindCarouselAt(currentOffset, animate = true)
+                                    }
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                    true
+                                } else false
+                            }
+                            else -> false
+                        }
+                    }
+
+                    // Row 2: 4 Mini Thumbnail Cards (shorter 38dp height) + "+N more"
+                    val miniList = validVideos.drop(1).take(4).ifEmpty { listOf(validVideos[0]) }
                     val miniRow = android.widget.LinearLayout(vg.context).apply {
                         orientation = android.widget.LinearLayout.HORIZONTAL
                         gravity = android.view.Gravity.CENTER_VERTICAL
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (8 * d).toInt() }
+                        ).apply { topMargin = (6 * d).toInt() }
                     }
                     miniList.forEach { mv ->
                         val miniCard = android.widget.FrameLayout(vg.context).apply {
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 0,
-                                (44 * d).toInt(),
+                                (38 * d).toInt(),
                                 1f
-                            ).apply { marginEnd = (6 * d).toInt() }
+                            ).apply { marginEnd = (5 * d).toInt() }
                             clipToOutline = true
-                            val mcRad = 8f * d
+                            val mcRad = 7.5f * d
                             outlineProvider = object : android.view.ViewOutlineProvider() {
                                 override fun getOutline(v: View, outline: android.graphics.Outline) {
                                     outline.setRoundRect(0, 0, v.width, v.height, mcRad)
@@ -441,7 +514,7 @@ class FolderAdapter(
                             foreground = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = mcRad
                                 setColor(Color.TRANSPARENT)
-                                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 72))
+                                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 82))
                             }
                             setOnClickListener { onFolderClick(folder) }
                         }
@@ -457,22 +530,22 @@ class FolderAdapter(
                         miniCard.addView(View(vg.context).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
-                                (24 * d).toInt(),
+                                (22 * d).toInt(),
                                 android.view.Gravity.BOTTOM
                             )
                             background = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                intArrayOf(Color.TRANSPARENT, Color.parseColor("#CC000000"))
+                                intArrayOf(Color.TRANSPARENT, Color.parseColor("#C2000000"))
                             )
                         })
                         miniCard.addView(TextView(vg.context).apply {
                             text = mv.title.substringBefore('.').ifBlank { mv.title }
-                            textSize = 8f
+                            textSize = 7.8f
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             setTextColor(Color.WHITE)
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.END
-                            setPadding((5 * d).toInt(), 0, (5 * d).toInt(), (3 * d).toInt())
+                            setPadding((5 * d).toInt(), 0, (4 * d).toInt(), (3 * d).toInt())
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -490,7 +563,7 @@ class FolderAdapter(
                         miniRow.addView(TextView(vg.context).apply {
                             text = "+$extraCount more"
                             textSize = 9.5f
-                            setTextColor(Color.parseColor("#CBD5E1"))
+                            setTextColor(Color.parseColor("#E2E8F0"))
                             setPadding((4 * d).toInt(), 0, (2 * d).toInt(), 0)
                             gravity = android.view.Gravity.CENTER_VERTICAL
                         })

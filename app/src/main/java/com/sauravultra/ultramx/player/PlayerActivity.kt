@@ -544,7 +544,7 @@ class PlayerActivity : AppCompatActivity() {
 
         val targetHeight = if (enabled) computeCinemaBarHeight(w, h) else 0
         val startHeight = b.cinemaBarTop.layoutParams?.height?.coerceAtLeast(0) ?: 0
-        val targetOffset = if (enabled) (h * 0.10f).toInt() else 0
+        val targetOffset = if (enabled) (h * 0.04f).toInt() else 0
         val startOffset = (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin ?: 0
 
         if (!animate || (startHeight == targetHeight && startOffset == targetOffset)) {
