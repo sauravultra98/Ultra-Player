@@ -2542,6 +2542,22 @@ class MainActivity : AppCompatActivity() {
                     }
                 )
             )
+            addSubTitle(cardFolder, "Folder Carousel Style (3 / 5 Cards)")
+            addChipRow(
+                cardFolder,
+                listOf(
+                    Triple("3 Cards", !prefs.folderCarousel5Card) {
+                        prefs.folderCarousel5Card = false
+                        refreshAll()
+                        renderCurrentView()
+                    },
+                    Triple("5 Cards", prefs.folderCarousel5Card) {
+                        prefs.folderCarousel5Card = true
+                        refreshAll()
+                        renderCurrentView()
+                    }
+                )
+            )
         }
         val isColorful = prefs.designStyle == DesignStyle.COLORFUL
         val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
@@ -3211,7 +3227,22 @@ class MainActivity : AppCompatActivity() {
             isOutsideTouchable = true
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
             elevation = 12f * d
-            showAsDropDown(anchor, (-cardWidth + anchor.width), (4 * d).toInt())
+            root.measure(
+                View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            )
+            val loc = IntArray(2)
+            anchor.getLocationOnScreen(loc)
+            val screenH = resources.displayMetrics.heightPixels
+            val popH = root.measuredHeight
+            val spaceBelow = screenH - (loc[1] + anchor.height)
+            if (spaceBelow < popH + (24 * d).toInt() && loc[1] > popH) {
+                val targetX = (loc[0] + anchor.width - cardWidth).coerceAtLeast((12 * d).toInt())
+                val targetY = (loc[1] - popH - (8 * d).toInt()).coerceAtLeast((24 * d).toInt())
+                showAtLocation(b.rootContainer, Gravity.TOP or Gravity.START, targetX, targetY)
+            } else {
+                showAsDropDown(anchor, (-cardWidth + anchor.width), (4 * d).toInt())
+            }
         }
         root.post {
             try {
@@ -3509,34 +3540,70 @@ class MainActivity : AppCompatActivity() {
         bar.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true, opacityPct = prefs.popupMenuOpacity)
         bar.clipToOutline = true
         bar.removeAllViews()
-        val actions = listOf(
-            "New" to {
-                val sel = videoAdapter.getSelectedVideos()
-                sel.forEach { prefs.markAsNew(it.uriString) }
-                Toast.makeText(this, "Marked ${sel.size} videos as New", Toast.LENGTH_SHORT).show()
-                videoAdapter.clearSelection()
-                videoAdapter.notifyDataSetChanged()
-            },
-            "Move" to { transferSelectedVideos(isMove = true) },
-            "Copy" to { transferSelectedVideos(isMove = false) },
-            "Delete" to { deleteSelectedVideos() },
-            "All" to { videoAdapter.selectAll() },
-            "Clear" to { videoAdapter.clearSelection() }
-        )
-        actions.forEach { (label, onClick) ->
-            val btn = TextView(this).apply {
-                text = if (label == "Delete") "Delete ($count)" else label
-                textSize = 12f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(if (label == "Delete") Color.parseColor("#F87171") else palette.textPrimary)
-                gravity = android.view.Gravity.CENTER
-                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                setOnClickListener { onClick() }
-            }
-            ThemeEngine.attachSpringTouch(btn, palette.isFluid)
-            bar.addView(btn)
+        val countLabel = TextView(this).apply {
+            text = "$count selected"
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+        bar.addView(countLabel)
+
+        val btnAll = TextView(this).apply {
+            text = "All"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            gravity = android.view.Gravity.CENTER
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            setOnClickListener { videoAdapter.selectAll() }
+        }
+        ThemeEngine.attachSpringTouch(btnAll, palette.isFluid)
+        bar.addView(btnAll)
+
+        val btnClear = TextView(this).apply {
+            text = "Clear"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textSecondary)
+            gravity = android.view.Gravity.CENTER
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            setOnClickListener { videoAdapter.clearSelection() }
+        }
+        ThemeEngine.attachSpringTouch(btnClear, palette.isFluid)
+        bar.addView(btnClear)
+
+        val btnOptions = TextView(this).apply {
+            text = "Options ⋮"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = android.view.Gravity.CENTER
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = (6 * d).toInt() }
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
+                    palette.primary,
+                    ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
+            }
+            setOnClickListener { anchor ->
+                val target = videoAdapter.getSelectedVideos().firstOrNull() ?: return@setOnClickListener
+                showVideoMenu(target, anchor)
+            }
+        }
+        ThemeEngine.attachSpringTouch(btnOptions, palette.isFluid)
+        bar.addView(btnOptions)
         bar.visibility = View.VISIBLE
     }
 

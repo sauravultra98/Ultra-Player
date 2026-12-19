@@ -390,6 +390,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("acrylic_folder_rows", 4).coerceIn(3, 4)
         set(value) = prefs.edit().putInt("acrylic_folder_rows", value.coerceIn(3, 4)).apply()
 
+    var folderCarousel5Card: Boolean
+        get() = prefs.getBoolean("folder_carousel_5_card", false)
+        set(value) = prefs.edit().putBoolean("folder_carousel_5_card", value).apply()
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()

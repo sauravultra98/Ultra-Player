@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.62
+- **Multi-Select Highlight in Videos, Frosted Multi-Select Popup & 5-Card Stepped Folder Carousel Toggle (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added clear multi-select highlighting on `CinematicVH` cards (`3dp` accent border, subtle accent tint overlay, `✓ SELECTED` badge, dimmed unselected cards); updated the bottom multi-select bar to a compact frosted pill with `All`, `Clear`, and an accent **`Options ⋮`** button that opens the same frosted liquid-glass popup menu cleanly above the bar; and added a **3 Cards / 5 Cards** carousel toggle in Themes (`folderCarousel5Card`) implementing the symmetrical 5-card stepped pyramid carousel (`-2`, `-1`, hero `0`, `+1`, `+2`) while keeping the 3-card layout unchanged when toggled off.
+
 ## v1.21.61
 - **Fix Crash When Selecting 2/3 Folder Columns in Themes (`VideoAdapter`, `MainActivity`)**: Fixed `IllegalStateException` (`The specified child already has a parent`) when switching Homepage Folder Columns to 2 or 3 with acrylic folder cards enabled by restricting the single-column horizontal `acrylic_header_row` mutation to `homeGridColumns == 1`, detaching `tvNewBadge` from its actual parent safely before reparenting, and removing the premature `notifyDataSetChanged()` call before `refreshAll()` swaps the `GridLayoutManager`.
 

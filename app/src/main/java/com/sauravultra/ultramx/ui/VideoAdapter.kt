@@ -497,27 +497,101 @@ class FolderAdapter(
                             }
                         }
 
-                        val leftVid = validVideos.getOrNull(1)
-                        val rightVid = validVideos.getOrNull(2) ?: leftVid
                         val heroVid = validVideos[0]
-
-                        if (leftVid != null) {
-                            val ivLeft = makeThumbCard(flankW, flankH, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 14f, 4f, 0.94f)
-                            deck.addView(ivLeft)
-                            CoroutineScope(Dispatchers.Main).launch {
-                                MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                        val ivHero: ImageView
+                        if (prefs.folderCarousel5Card) {
+                            fun make5Card(wDp: Int, hDp: Int, sideMarginDp: Int, gravity: Int, elevDp: Float, alphaVal: Float, cornerDp: Float, strokeAlpha: Int): ImageView {
+                                return ImageView(vg.context).apply {
+                                    scaleType = ImageView.ScaleType.CENTER_CROP
+                                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                                        if (wDp > 0) (wDp * d).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
+                                        (hDp * d).toInt(),
+                                        gravity
+                                    ).apply {
+                                        if (wDp == 0) {
+                                            marginStart = (sideMarginDp * d).toInt()
+                                            marginEnd = (sideMarginDp * d).toInt()
+                                        } else if (gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
+                                            marginStart = (sideMarginDp * d).toInt()
+                                        } else {
+                                            marginEnd = (sideMarginDp * d).toInt()
+                                        }
+                                    }
+                                    val cRad = cornerDp * d
+                                    background = android.graphics.drawable.GradientDrawable().apply {
+                                        cornerRadius = cRad
+                                        setColor(Color.parseColor("#22000000"))
+                                    }
+                                    foreground = android.graphics.drawable.GradientDrawable().apply {
+                                        cornerRadius = cRad
+                                        setColor(Color.TRANSPARENT)
+                                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, strokeAlpha))
+                                    }
+                                    clipToOutline = true
+                                    outlineProvider = object : android.view.ViewOutlineProvider() {
+                                        override fun getOutline(v: View, outline: android.graphics.Outline) {
+                                            outline.setRoundRect(0, 0, v.width, v.height, cRad)
+                                        }
+                                    }
+                                    alpha = alphaVal
+                                    elevation = elevDp * d
+                                }
                             }
-                        }
-                        if (rightVid != null) {
-                            val ivRight = makeThumbCard(flankW, flankH, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -14f, 4f, 0.94f)
-                            deck.addView(ivRight)
-                            CoroutineScope(Dispatchers.Main).launch {
-                                MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
-                            }
-                        }
 
-                        val ivHero = makeThumbCard(0, heroH, android.view.Gravity.CENTER, 0f, 10f, 1f)
-                        deck.addView(ivHero)
+                            val outerH = (heroH * 0.72f).toInt()
+                            val innerH = (heroH * 0.86f).toInt()
+                            val vInnerL = validVideos[1 % validVideos.size]
+                            val vInnerR = validVideos[2 % validVideos.size]
+                            val vOuterL = validVideos[3 % validVideos.size]
+                            val vOuterR = validVideos[4 % validVideos.size]
+
+                            val ivOuterL = make5Card(78, outerH, 2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.62f, 10f, 105)
+                            val ivOuterR = make5Card(78, outerH, 2, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.62f, 10f, 105)
+                            deck.addView(ivOuterL)
+                            deck.addView(ivOuterR)
+
+                            val ivInnerL = make5Card(98, innerH, 24, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 5f, 0.86f, 12f, 138)
+                            val ivInnerR = make5Card(98, innerH, 24, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 5f, 0.86f, 12f, 138)
+                            deck.addView(ivInnerL)
+                            deck.addView(ivInnerR)
+
+                            ivHero = make5Card(0, heroH, 52, android.view.Gravity.CENTER, 10f, 1f, 14f, 172)
+                            deck.addView(ivHero)
+
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, vOuterL)?.let { ivOuterL.setImageBitmap(it) }
+                            }
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, vOuterR)?.let { ivOuterR.setImageBitmap(it) }
+                            }
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, vInnerL)?.let { ivInnerL.setImageBitmap(it) }
+                            }
+                            CoroutineScope(Dispatchers.Main).launch {
+                                MediaScanner.loadThumbnail(vg.context, vInnerR)?.let { ivInnerR.setImageBitmap(it) }
+                            }
+                        } else {
+                            val leftVid = validVideos.getOrNull(1)
+                            val rightVid = validVideos.getOrNull(2) ?: leftVid
+
+                            if (leftVid != null) {
+                                val ivLeft = makeThumbCard(flankW, flankH, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 14f, 4f, 0.94f)
+                                deck.addView(ivLeft)
+                                CoroutineScope(Dispatchers.Main).launch {
+                                    MediaScanner.loadThumbnail(vg.context, leftVid)?.let { ivLeft.setImageBitmap(it) }
+                                }
+                            }
+                            if (rightVid != null) {
+                                val ivRight = makeThumbCard(flankW, flankH, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, -14f, 4f, 0.94f)
+                                deck.addView(ivRight)
+                                CoroutineScope(Dispatchers.Main).launch {
+                                    MediaScanner.loadThumbnail(vg.context, rightVid)?.let { ivRight.setImageBitmap(it) }
+                                }
+                            }
+
+                            ivHero = makeThumbCard(0, heroH, android.view.Gravity.CENTER, 0f, 10f, 1f)
+                            deck.addView(ivHero)
+                        }
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, heroVid)?.let { ivHero.setImageBitmap(it) }
                         }
@@ -1149,6 +1223,22 @@ class VideoAdapter(
                     b.glassFooter.invalidate()
                 }
             }
+            val isSelected = video.uriString in selectedUris
+            b.cardRoot.alpha = if (isSelectionMode && !isSelected) 0.58f else 1.0f
+            if (isSelected) {
+                b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = (if (isCompact) 16f else 18f) * d
+                    setColor(ColorUtils.setAlphaComponent(accent, 42))
+                    setStroke((3f * d).toInt().coerceAtLeast(3), accent)
+                }
+                b.tvTopBadge.text = "✓  SELECTED"
+                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(accent)
+                }
+            }
+
             b.cardRoot.setOnClickListener {
                 if (isSelectionMode) toggleSelection(video.uriString) else onVideoClick(video, pos)
             }
