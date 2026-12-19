@@ -138,8 +138,8 @@ class FrostedGlassBackdropDrawable(
             source.draw(cc)
             cc.restoreToCount(cSave)
             if (aggressive) {
+                fastBoxBlur(bmp, radius = 4)
                 fastBoxBlur(bmp, radius = 3)
-                fastBoxBlur(bmp, radius = 2)
             } else {
                 fastBoxBlur(bmp, radius = 2)
             }

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.49
+- **Always-On Glass on Themes & About Tabs + Improved Aggressive Blur (`ThemeEngine`, `FrostedGlassBackdropDrawable`, `MainActivity`)**: Added `forceGlass` so Themes and About tabs always use translucent frosted glass cards, `0dp` elevation, and scroll behind the header & floating dock even when `Aggressive Glassified Blur` is off; reduced About/Themes button shadows and borders (`1px`); raised Light Mode frosted tint alphas (`116/88` header/chips, `124/96` dock) and increased `aggressive` blur radii to `(4, 3)` at `1/8` scale to melt scrolled dark text cleanly.
+
 ## v1.21.48
 - **Redesigned Themes Tab Medallions & Cards (`MainActivity`, `ic_theme_contrast`, `ic_theme_grid`, `ic_theme_layers`, `ic_theme_play`)**: Upgraded the Themes tab cards to `24dp` rounded frosted glass with `56dp` double-layered glass halo medallions, soft ambient colored glow, crisp vector glyphs (`contrast`, `2x2 grid`, `stacked layers`, `rounded play`, and `Aa`), subtle `1px` borders on badge pills, and `34dp` circular glass chevron buttons.
 

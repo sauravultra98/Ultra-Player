@@ -1013,12 +1013,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val headerTintTop = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 52) else ColorUtils.setAlphaComponent(Color.WHITE, 76)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 48) else ColorUtils.setAlphaComponent(Color.WHITE, 116)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else ColorUtils.setAlphaComponent(Color.WHITE, 190)
         }
         val headerTintBot = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 16) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 18) else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 88)
         } else {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
         }
@@ -1090,7 +1090,7 @@ class MainActivity : AppCompatActivity() {
         b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
         listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
-            ThemeEngine.applyCardSurface(card, palette, clickableRipple = false)
+            ThemeEngine.applyCardSurface(card, palette, cornerDp = 24f, elevated = true, clickableRipple = false, forceGlass = true)
         }
         b.tvAboutBody.visibility = View.GONE
         b.tvAboutChangelogBody.visibility = View.VISIBLE
@@ -1100,7 +1100,7 @@ class MainActivity : AppCompatActivity() {
         b.aboutChangelogCard.setOnClickListener {
             b.tvAboutChangelogBody.visibility = if (b.tvAboutChangelogBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 90)
+        val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 68)
         b.btnEditProfileName.text = "Edit Name"
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
@@ -1110,8 +1110,8 @@ class MainActivity : AppCompatActivity() {
             btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             btn.cornerRadius = (999 * d).toInt()
             btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
-            btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
-            btn.elevation = 6f * d
+            btn.strokeWidth = 1
+            btn.elevation = 0f
             btn.textSize = 11.5f
             btn.minHeight = 0
             btn.minimumHeight = 0
@@ -1212,16 +1212,16 @@ class MainActivity : AppCompatActivity() {
         }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
         val dockTintTop = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#222430"), 82)
-            else ColorUtils.setAlphaComponent(Color.WHITE, 84)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#222430"), 88)
+            else ColorUtils.setAlphaComponent(Color.WHITE, 124)
         } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#20202A"), alphaByte)
         } else {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
         val dockTintBot = if (aggrGlass) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 96)
-            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 62)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 98)
+            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 96)
         } else if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.parseColor("#101016"), (alphaByte + 18).coerceAtMost(238))
         } else {
@@ -1635,7 +1635,7 @@ class MainActivity : AppCompatActivity() {
                     if (h > 0 && b.recyclerView.paddingTop != h) {
                         b.recyclerView.setPadding(0, h, 0, (110 * d).toInt())
                     }
-                    if (h > 0 && prefs.cinematicUiEnabled && prefs.aggressiveGlassBlur) {
+                    if (h > 0 && prefs.cinematicUiEnabled) {
                         listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
                             if (sv.paddingTop != h) {
                                 sv.setPadding(sv.paddingLeft, h, sv.paddingRight, (110 * d).toInt())
@@ -1652,7 +1652,7 @@ class MainActivity : AppCompatActivity() {
         }
         b.swipeRefresh.layoutParams = swipeLp
 
-        val allowTabTopScroll = allowTopScroll && prefs.aggressiveGlassBlur
+        val allowTabTopScroll = allowTopScroll
         listOf(b.themesTabContainer, b.aboutProfileContainer).forEach { sv ->
             val lp = sv.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             if (allowTabTopScroll) {
@@ -1811,15 +1811,15 @@ class MainActivity : AppCompatActivity() {
                             backdropSourceProvider = chipSourceProvider,
                             cornerRadiusPx = 999f * d,
                             tintTop = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 52)
-                                else ColorUtils.setAlphaComponent(Color.WHITE, 76)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 48)
+                                else ColorUtils.setAlphaComponent(Color.WHITE, 116)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46)
                                 else ColorUtils.setAlphaComponent(Color.WHITE, 190)
                             },
                             tintBottom = if (aggr) {
-                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 16)
-                                else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 52)
+                                if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                                else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 88)
                             } else {
                                 if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52)
                                 else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150)
@@ -1966,7 +1966,7 @@ class MainActivity : AppCompatActivity() {
         ).apply {
             cornerRadius = 999f * d
         }
-        b.btnOpenPlaybackSettings.elevation = 10f * d
+        b.btnOpenPlaybackSettings.elevation = 2f * d
         b.btnOpenPlaybackSettings.setTextColor(Color.WHITE)
 
         b.homeThemeControlsCard.removeAllViews()
@@ -1986,25 +1986,8 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (12 * d).toInt() }
             }
-            if (prefs.aggressiveGlassBlur) {
-                card.background = ThemeEngine.frostedGradientDrawable(this, palette, 24f, elevated = true)
-                card.elevation = 0f
-            } else {
-                val glassColors = if (palette.isDark) {
-                    intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
-                } else {
-                    intArrayOf(Color.parseColor("#EEFFFFFF"), Color.parseColor("#D8FFFFFF"))
-                }
-                val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
-                card.background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    glassColors
-                ).apply {
-                    cornerRadius = 24f * d
-                    setStroke(1, glassStroke)
-                }
-                card.elevation = if (palette.isDark) 0f else 4f * d
-            }
+            card.background = ThemeEngine.frostedGradientDrawable(this, palette, 24f, elevated = true, forceGlass = true)
+            card.elevation = 0f
 
             val contentContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

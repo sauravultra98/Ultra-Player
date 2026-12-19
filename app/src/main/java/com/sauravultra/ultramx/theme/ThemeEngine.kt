@@ -250,15 +250,16 @@ object ThemeEngine {
         cornerDp: Float,
         elevated: Boolean = false,
         showBorder: Boolean = true,
-        opacityPct: Int? = null
+        opacityPct: Int? = null,
+        forceGlass: Boolean = false
     ): GradientDrawable {
         val density = context.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val aggressive = runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
+        val aggressive = forceGlass || runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
         val topAlpha = if (opacityPct != null) {
             (225f * opacityPct.coerceIn(10, 100) / 100f).toInt().coerceIn(40, 225)
         } else if (aggressive) {
-            if (palette.isDark) (if (elevated) 74 else 58) else (if (elevated) 96 else 78)
+            if (palette.isDark) (if (elevated) 84 else 68) else (if (elevated) 118 else 96)
         } else if (palette.isDark) {
             if (elevated) 190 else 155
         } else {
@@ -267,7 +268,7 @@ object ThemeEngine {
         val botAlpha = if (opacityPct != null) {
             (topAlpha - 18).coerceAtLeast(30)
         } else if (aggressive) {
-            (topAlpha - 22).coerceAtLeast(36)
+            (topAlpha - 22).coerceAtLeast(44)
         } else if (palette.isDark) {
             if (elevated) 165 else 132
         } else {
@@ -303,13 +304,14 @@ object ThemeEngine {
         cornerDp: Float = palette.cornerRadiusDp,
         elevated: Boolean = false,
         clickableRipple: Boolean = true,
-        showBorder: Boolean = true
+        showBorder: Boolean = true,
+        forceGlass: Boolean = false
     ) {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
-        val aggressive = runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
+        val aggressive = forceGlass || runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
         val bgDrawable = if (palette.isFluid || aggressive) {
-            frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder)
+            frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder, forceGlass = forceGlass)
         } else {
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
