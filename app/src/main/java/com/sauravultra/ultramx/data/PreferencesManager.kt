@@ -394,6 +394,17 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("folder_carousel_5_card", false)
         set(value) = prefs.edit().putBoolean("folder_carousel_5_card", value).apply()
 
+    // 0 = 3 Cards, 1 = 5 Cards, 2 = 5 Cards Pills (Hero Resume Pill + Progress + Mini Row)
+    var folderCarouselStyle: Int
+        get() = prefs.getInt("folder_carousel_style", if (folderCarousel5Card) 1 else 0).coerceIn(0, 2)
+        set(value) {
+            val v = value.coerceIn(0, 2)
+            prefs.edit()
+                .putInt("folder_carousel_style", v)
+                .putBoolean("folder_carousel_5_card", v >= 1)
+                .apply()
+        }
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()

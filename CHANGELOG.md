@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.67
+- **Guaranteed 5 Visible Carousel Tiers, New `5 Cards Pills` Toggle & Matched Frosted Blur (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Added explicit `translationZ` and symmetrical `2dp`/`30dp`/`62dp` tier offsets so all 5 carousel cards (`-2`, `-1`, hero `0`, `+1`, `+2`) are unmistakably visible on every screen width; added the new **`5 Cards Pills`** toggle option (`folderCarouselStyle = 2`) in Themes featuring the frosted glass footer with hero title/meta, haloed accent `▶ Resume • XX:XX` pill, inset `3.5dp` progress bar, and 3 compact bottom thumbnail cards with centered play triangles + `+N more videos`; and matched the folder card footer's frosted glass blur formula directly to the Videos tab `CinematicVH` glass footer.
+
 ## v1.21.66
 - **5-Card Folder Carousel Polish & 4% Cinema Bar Padding (`VideoAdapter`, `PlayerActivity`)**: Fixed symmetrical 5-card carousel spacing (`marginStart/End = 66dp` hero, `34dp` inner flanks, `4dp` outer flanks) so all 5 cards are unmistakably visible on every screen width; enlarged header pills by ~5%; refined crisp `1.1dp`/`1px` hairline glass borders across the 5 cards and added smooth horizontal swipe scrolling; lightened the overlapping frosted glass footer for both Light and Dark themes; widened the footer bar to `4dp` card edge padding with a shorter sleek height (`38dp` mini thumbnails); and reduced Cinema Bars top/bottom player control padding from `10%` to `4%`.
 

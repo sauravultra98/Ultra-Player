@@ -2542,17 +2542,22 @@ class MainActivity : AppCompatActivity() {
                     }
                 )
             )
-            addSubTitle(cardFolder, "Folder Carousel Style (3 / 5 Cards)")
+            addSubTitle(cardFolder, "Folder Carousel Style")
             addChipRow(
                 cardFolder,
                 listOf(
-                    Triple("3 Cards", !prefs.folderCarousel5Card) {
-                        prefs.folderCarousel5Card = false
+                    Triple("3 Cards", prefs.folderCarouselStyle == 0) {
+                        prefs.folderCarouselStyle = 0
                         refreshAll()
                         renderCurrentView()
                     },
-                    Triple("5 Cards", prefs.folderCarousel5Card) {
-                        prefs.folderCarousel5Card = true
+                    Triple("5 Cards", prefs.folderCarouselStyle == 1) {
+                        prefs.folderCarouselStyle = 1
+                        refreshAll()
+                        renderCurrentView()
+                    },
+                    Triple("5 Cards Pills", prefs.folderCarouselStyle == 2) {
+                        prefs.folderCarouselStyle = 2
                         refreshAll()
                         renderCurrentView()
                     }
