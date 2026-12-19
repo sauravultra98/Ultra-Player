@@ -535,15 +535,17 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
             vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
                 vec2 rad = max(uTexelSize, vec2(0.0009)) * (20.0 * strength);
-                vec3 acc = baseColor;
-                float total = 1.0;
-                // 24-tap golden-angle spiral for smooth Gaussian blur without ring/dot artifacts
+                // 64-tap deterministic Vogel/golden-angle Gaussian disk:
+                // dense enough to avoid dotty/pixelated undersampling on sharp 4K frames
+                // without introducing random grain or altering the blur radius.
+                vec3 acc = baseColor * 0.65;
+                float total = 0.65;
                 float angleStep = 2.3999632;
-                for (int i = 1; i <= 24; i++) {
+                for (int i = 1; i <= 64; i++) {
                     float fi = float(i);
-                    float r = sqrt(fi / 24.0);
+                    float r = sqrt(fi / 64.0);
                     float a = fi * angleStep;
-                    float w = exp(-2.2 * r * r);
+                    float w = exp(-1.8 * r * r);
                     vec2 offset = vec2(cos(a), sin(a)) * rad * r;
                     acc += texture2D(sTexture, clamp(uv + offset, 0.0, 1.0)).rgb * w;
                     total += w;
@@ -585,7 +587,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     vec3 e = texture2D(sTexture, vTexCoord + vec2(uTexelSize.x, 0.0)).rgb;
                     vec3 w = texture2D(sTexture, vTexCoord - vec2(uTexelSize.x, 0.0)).rgb;
                     vec3 blur = (n + s + e + w) * 0.25;
-                    color = clamp(color + (color - blur) * (uSharpness * 1.8), 0.0, 1.0);
+                    float sharpAmt = uSharpness * 1.8 * (1.0 - hudMask);
+                    color = clamp(color + (color - blur) * sharpAmt, 0.0, 1.0);
                 }
 
                 if (abs(uGamma - 1.0) > 0.01) {

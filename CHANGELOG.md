@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.58
+- **Silky-Smooth Player UI Frosted Glass Blur (`VideoGlSurfaceView`)**: Upgraded `sampleFrostedBlur` from a sparse 24-tap spiral to a dense 64-tap deterministic golden-angle Gaussian disk (preserving the exact blur radius and frosted tint, with softer center weighting) and masked `uSharpness` out inside `hudMask` regions so Player UI top/bottom glass bars never show dotty or pixelated undersampling on sharp 4K frames. All other app blurs remain untouched.
+
 ## v1.21.57
 - **2.35:1 Letterbox / Cinema Bars & Title Bar PiP Floating Window Toggle (`activity_player.xml`, `PreferencesManager`, `PlayerActivity`)**: Wrapped the video surfaces (`aspectFrame` and `glSurfaceView`) in a solid `#000000` `videoContainer` with default `FIT` scaling and animated top/bottom `2.35:1` letterbox overlays (`cinemaBarTop` / `cinemaBarBottom`) positioned below subtitles and controls; added a persisted **"Cinema Bars"** toggle in Player Controls & Screen Options with smooth `260ms` height transitions and automatic resize/PiP handling; and added a frosted glass **Floating Window (PiP)** toggle button (`btnPipWindow`, `ic_pip`) immediately next to the `HW+` decoder button in the player title bar (plus a matching `"Floating Window"` option in the Player Controls sheet).
 
