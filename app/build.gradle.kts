@@ -11,8 +11,8 @@ android {
         applicationId = "com.sauravultra.ultramx"
         minSdk = 26
         targetSdk = 35
-        versionCode = 192
-        versionName = "1.21.67"
+        versionCode = 193
+        versionName = "1.21.68"
 
         buildConfigField("String", "OTA_URL", "\"https://github.com/sauravultra98/Ultra-Player/releases/latest/download/update.json\"")
         buildConfigField("String", "GITHUB_REPO", "\"sauravultra98/Ultra-Player\"")

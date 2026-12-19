@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.68
+- **Fix 5-Card Carousel Horizontal Swipe Scrolling (`VideoAdapter`)**: Intercepted horizontal drag gestures via a custom `FrameLayout.onInterceptTouchEvent` / `onTouchEvent` so swiping left/right works smoothly even when the gesture starts on top of the clickable hero card or play button (with 5-layer parallax translation while keeping taps and vertical `RecyclerView` scrolling intact).
+
 ## v1.21.67
 - **Guaranteed 5 Visible Carousel Tiers, New `5 Cards Pills` Toggle & Matched Frosted Blur (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Added explicit `translationZ` and symmetrical `2dp`/`30dp`/`62dp` tier offsets so all 5 carousel cards (`-2`, `-1`, hero `0`, `+1`, `+2`) are unmistakably visible on every screen width; added the new **`5 Cards Pills`** toggle option (`folderCarouselStyle = 2`) in Themes featuring the frosted glass footer with hero title/meta, haloed accent `▶ Resume • XX:XX` pill, inset `3.5dp` progress bar, and 3 compact bottom thumbnail cards with centered play triangles + `+N more videos`; and matched the folder card footer's frosted glass blur formula directly to the Videos tab `CinematicVH` glass footer.
 

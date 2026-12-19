@@ -259,7 +259,52 @@ class FolderAdapter(
                 // --- 5-CARD UPRIGHT STEPPED PYRAMID CAROUSEL (Always 5 visible + smooth horizontal swipe) ---
                 if (validVideos.isNotEmpty()) {
                     val heroH = 136
-                    val deck = android.widget.FrameLayout(vg.context).apply {
+                    var swipeStartX = 0f
+                    var swipeStartY = 0f
+                    var swipeActive = false
+                    var onSwipeMove: ((Float) -> Unit)? = null
+                    var onSwipeEnd: ((Float) -> Unit)? = null
+                    val deck = object : android.widget.FrameLayout(vg.context) {
+                        override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
+                            when (ev.actionMasked) {
+                                android.view.MotionEvent.ACTION_DOWN -> {
+                                    swipeStartX = ev.rawX
+                                    swipeStartY = ev.rawY
+                                    swipeActive = false
+                                }
+                                android.view.MotionEvent.ACTION_MOVE -> {
+                                    val dx = ev.rawX - swipeStartX
+                                    val dy = ev.rawY - swipeStartY
+                                    if (kotlin.math.abs(dx) > 12 * d && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.1f) {
+                                        swipeActive = true
+                                        parent?.requestDisallowInterceptTouchEvent(true)
+                                        return true
+                                    }
+                                }
+                            }
+                            return super.onInterceptTouchEvent(ev)
+                        }
+
+                        override fun onTouchEvent(ev: android.view.MotionEvent): Boolean {
+                            when (ev.actionMasked) {
+                                android.view.MotionEvent.ACTION_MOVE -> {
+                                    if (swipeActive) {
+                                        onSwipeMove?.invoke(ev.rawX - swipeStartX)
+                                        return true
+                                    }
+                                }
+                                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                                    if (swipeActive) {
+                                        swipeActive = false
+                                        parent?.requestDisallowInterceptTouchEvent(false)
+                                        onSwipeEnd?.invoke(ev.rawX - swipeStartX)
+                                        return true
+                                    }
+                                }
+                            }
+                            return super.onTouchEvent(ev)
+                        }
+                    }.apply {
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             (heroH * d).toInt()
@@ -526,51 +571,27 @@ class FolderAdapter(
                     }
                     bindCarouselAt(0, animate = false)
 
-                    // Smooth horizontal swipe scrolling on the 5-card carousel without blocking vertical RecyclerView scroll
-                    var downX = 0f
-                    var downY = 0f
-                    var swiping = false
-                    deck.setOnTouchListener { v, ev ->
-                        when (ev.actionMasked) {
-                            android.view.MotionEvent.ACTION_DOWN -> {
-                                downX = ev.rawX
-                                downY = ev.rawY
-                                swiping = false
-                                false
-                            }
-                            android.view.MotionEvent.ACTION_MOVE -> {
-                                val dx = ev.rawX - downX
-                                val dy = ev.rawY - downY
-                                if (!swiping && kotlin.math.abs(dx) > 18 * d && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f) {
-                                    swiping = true
-                                    v.parent?.requestDisallowInterceptTouchEvent(true)
-                                }
-                                if (swiping) {
-                                    val shift = (dx * 0.22f).coerceIn(-28f * d, 28f * d)
-                                    ivHero.translationX = shift
-                                    ivInnerL.translationX = shift * 0.5f
-                                    ivInnerR.translationX = shift * 0.5f
-                                    true
-                                } else false
-                            }
-                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                                if (swiping) {
-                                    val dx = ev.rawX - downX
-                                    ivHero.animate().translationX(0f).setDuration(180L).start()
-                                    ivInnerL.animate().translationX(0f).setDuration(180L).start()
-                                    ivInnerR.animate().translationX(0f).setDuration(180L).start()
-                                    if (dx < -40 * d) {
-                                        currentOffset += 1
-                                        bindCarouselAt(currentOffset, animate = true)
-                                    } else if (dx > 40 * d) {
-                                        currentOffset -= 1
-                                        bindCarouselAt(currentOffset, animate = true)
-                                    }
-                                    v.parent?.requestDisallowInterceptTouchEvent(false)
-                                    true
-                                } else false
-                            }
-                            else -> false
+                    // Smooth horizontal swipe scrolling wired to deck's onInterceptTouchEvent
+                    onSwipeMove = { dx ->
+                        val shift = (dx * 0.25f).coerceIn(-32f * d, 32f * d)
+                        ivHero.translationX = shift
+                        ivInnerL.translationX = shift * 0.55f
+                        ivInnerR.translationX = shift * 0.55f
+                        ivOuterL.translationX = shift * 0.25f
+                        ivOuterR.translationX = shift * 0.25f
+                    }
+                    onSwipeEnd = { dx ->
+                        ivHero.animate().translationX(0f).setDuration(180L).start()
+                        ivInnerL.animate().translationX(0f).setDuration(180L).start()
+                        ivInnerR.animate().translationX(0f).setDuration(180L).start()
+                        ivOuterL.animate().translationX(0f).setDuration(180L).start()
+                        ivOuterR.animate().translationX(0f).setDuration(180L).start()
+                        if (dx < -32 * d) {
+                            currentOffset += 1
+                            bindCarouselAt(currentOffset, animate = true)
+                        } else if (dx > 32 * d) {
+                            currentOffset -= 1
+                            bindCarouselAt(currentOffset, animate = true)
                         }
                     }
 
