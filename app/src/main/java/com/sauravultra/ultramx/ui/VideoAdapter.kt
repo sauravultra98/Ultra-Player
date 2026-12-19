@@ -328,7 +328,7 @@ class FolderAdapter(
                                 if (wDp == 0) {
                                     marginStart = (sideMarginDp * d).toInt()
                                     marginEnd = (sideMarginDp * d).toInt()
-                                } else if (gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
+                                } else if (gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK == android.view.Gravity.START) {
                                     marginStart = (sideMarginDp * d).toInt()
                                 } else {
                                     marginEnd = (sideMarginDp * d).toInt()
@@ -358,15 +358,14 @@ class FolderAdapter(
 
                     val outerH = (heroH * 0.72f).toInt()
                     val innerH = (heroH * 0.86f).toInt()
-                    val thinRim = (1.1f * d).toInt().coerceAtLeast(1)
 
-                    // Strictly symmetrical 5 visible tiers on every phone width:
+                    // Strictly symmetrical 5 visible tiers (2 Left + Hero + 2 Right) with delicate hairline rims:
                     // OuterL: 2dp..30dp (28dp exposed) | InnerL: 30dp..62dp (32dp exposed) | HERO: 62dp..W-62dp | InnerR | OuterR
-                    val ivOuterL = make5Card(80, outerH, 2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 96, 1)
-                    val ivOuterR = make5Card(80, outerH, 2, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 96, 1)
-                    val ivInnerL = make5Card(92, innerH, 30, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 138, thinRim)
-                    val ivInnerR = make5Card(92, innerH, 30, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 138, thinRim)
-                    val ivHero = make5Card(0, heroH, 62, android.view.Gravity.CENTER, 12f, 1f, 14f, 185, thinRim)
+                    val ivOuterL = make5Card(80, outerH, 2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 64, 1)
+                    val ivOuterR = make5Card(80, outerH, 2, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 64, 1)
+                    val ivInnerL = make5Card(92, innerH, 30, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 96, 1)
+                    val ivInnerR = make5Card(92, innerH, 30, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 96, 1)
+                    val ivHero = make5Card(0, heroH, 62, android.view.Gravity.CENTER, 12f, 1f, 14f, 136, (1f * d).toInt().coerceAtLeast(1))
 
                     deck.addView(ivOuterL)
                     deck.addView(ivOuterR)

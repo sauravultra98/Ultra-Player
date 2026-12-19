@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.69
+- **Fix 5-Card Symmetry Bug (`Gravity.START` Bitmask) & Delicate Hairline Borders (`VideoAdapter`)**: Fixed the `Gravity.HORIZONTAL_GRAVITY_MASK` bug in `make5Card` (switched to `Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK`) so both `5 Cards` and `5 Cards Pills` now apply `marginStart` correctly to `ivOuterL` and `ivInnerL`, displaying all **5 symmetrical cards** (2 left + center hero + 2 right); and refined the carousel card rims to delicate uniform hairline borders matching the reference image (hero `alpha 136`, inner `96`, outer `64`).
+
 ## v1.21.68
 - **Fix 5-Card Carousel Horizontal Swipe Scrolling (`VideoAdapter`)**: Intercepted horizontal drag gestures via a custom `FrameLayout.onInterceptTouchEvent` / `onTouchEvent` so swiping left/right works smoothly even when the gesture starts on top of the clickable hero card or play button (with 5-layer parallax translation while keeping taps and vertical `RecyclerView` scrolling intact).
 
