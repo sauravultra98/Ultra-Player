@@ -2657,15 +2657,28 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
-        ThemeEngine.showStyledDialog(
-            context = this,
-            palette = palette,
-            title = title,
-            bodyView = body,
-            positiveText = "Done",
-            onPositive = {},
-            negativeText = "Reset",
-            onNegative = {
+        body.addView(TextView(this).apply {
+            text = "Reset Defaults"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(palette.primary)
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (10 * d).toInt()
+                gravity = Gravity.END
+            }
+            ThemeEngine.applyPillSurface(
+                this,
+                ColorUtils.setAlphaComponent(palette.primary, 24),
+                ColorUtils.setAlphaComponent(palette.primary, 80),
+                999f,
+                palette.primary
+            )
+            setOnClickListener {
                 if (isTopBar) {
                     prefs.playerTopBarWidthPct = 100
                     prefs.playerTopBarHeightDp = 94
@@ -2677,6 +2690,15 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 applyLive()
             }
+        })
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = title,
+            bodyView = body,
+            positiveText = "Done",
+            onPositive = {}
         )
     }
 
