@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.72
+- **30% Shorter Video Cards in 5-Card Mode, Expand All / Collapse All Toggle & Thumbnail on Collapsed Video Rows (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Reduced `CinematicVH` video card height by `30%` when `folderCarouselStyle >= 1`; added a context-aware frosted **`Collapse All` / `Expand All`** pill chip at the end of the filter row (both cinematic and classic modes) plus **Collapse All / Expand All Folders** in `showFolderMenu`; and kept the real video thumbnail visible (`70dp` sleek row with frosted glass strip + `forceRefresh()`) when a video card is collapsed instead of rendering blank.
+
 ## v1.21.71
 - **Collapse Card to Row (Folders & Videos) & Matched Videos Tab Frost Layer (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Added persisted **Collapse Card to Row / Expand Card** toggles in both the folder 3-dot menu (`showFolderMenu`) and the video 3-dot menu (`showVideoMenu`, single and multi-select); collapsing a `5 Cards` / `5 Cards Pills` folder card shows only the sleek header row, while collapsing a video card hides the big thumbnail/scrim/badges and leaves a compact row with title, metadata, play/resume button, and `⋮`; and matched `CinematicVH.glassFooter` frost elevation (`6dp`), `15dp` corner radius, and post-layout `forceRefresh()` to the Folder tab frosted footer.
 

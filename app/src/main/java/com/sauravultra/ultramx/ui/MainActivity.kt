@@ -1992,6 +1992,51 @@ class MainActivity : AppCompatActivity() {
                 }
                 b.kmFilterChipsRow.addView(chip)
             }
+            val onFoldersHome = currentTab == Tab.FOLDERS && activeFolder == null
+            val anyExpanded = if (onFoldersHome) {
+                allFolders.any { !prefs.isFolderCollapsed(it.bucketId) }
+            } else {
+                currentDisplayedVideos().any { !prefs.isVideoCollapsed(it.uriString) }
+            }
+            val toggleAllChip = TextView(this).apply {
+                text = if (anyExpanded) "Collapse All" else "Expand All"
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+                val aggr = prefs.aggressiveGlassBlur
+                background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                    targetView = this,
+                    backdropSourceProvider = { b.swipeRefresh },
+                    cornerRadiusPx = 999f * d,
+                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 170),
+                    tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150),
+                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145),
+                    strokeWidthPx = 1f,
+                    fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4"),
+                    aggressive = aggr
+                )
+                clipToOutline = true
+                setTextColor(palette.primary)
+                setOnClickListener {
+                    if (onFoldersHome) {
+                        if (anyExpanded) prefs.collapseAllFolders(allFolders.map { it.bucketId })
+                        else prefs.expandAllFolders()
+                        folderAdapter.notifyDataSetChanged()
+                    } else {
+                        val vids = currentDisplayedVideos()
+                        if (anyExpanded) prefs.collapseAllVideos(vids.map { it.uriString })
+                        else prefs.expandAllVideos()
+                        videoAdapter.notifyDataSetChanged()
+                    }
+                    buildKmFilterChips()
+                }
+            }
+            b.kmFilterChipsRow.addView(toggleAllChip)
             return
         }
         QuickFilter.entries.forEach { filter ->
@@ -2052,6 +2097,52 @@ class MainActivity : AppCompatActivity() {
             }
             b.kmFilterChipsRow.addView(chip)
         }
+
+        // Context-aware Collapse All / Expand All toggle chip for Folders & Videos tabs
+        val onFoldersHome = currentTab == Tab.FOLDERS && activeFolder == null
+        val anyExpanded = if (onFoldersHome) {
+            allFolders.any { !prefs.isFolderCollapsed(it.bucketId) }
+        } else {
+            currentDisplayedVideos().any { !prefs.isVideoCollapsed(it.uriString) }
+        }
+        val toggleAllChip = TextView(this).apply {
+            text = if (anyExpanded) "Collapse All" else "Expand All"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding((14 * d).toInt(), (9 * d).toInt(), (14 * d).toInt(), (9 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (9 * d).toInt() }
+            val fillTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 40) else ColorUtils.setAlphaComponent(Color.WHITE, 185)
+            val fillBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 14) else ColorUtils.setAlphaComponent(Color.WHITE, 120)
+            val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 88) else Color.WHITE
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(fillTop, fillBot)
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+            }
+            setTextColor(palette.primary)
+            elevation = 2.5f * d
+            ThemeEngine.attachSpringTouch(this, palette.isFluid)
+            setOnClickListener {
+                if (onFoldersHome) {
+                    if (anyExpanded) prefs.collapseAllFolders(allFolders.map { it.bucketId })
+                    else prefs.expandAllFolders()
+                    folderAdapter.notifyDataSetChanged()
+                } else {
+                    val vids = currentDisplayedVideos()
+                    if (anyExpanded) prefs.collapseAllVideos(vids.map { it.uriString })
+                    else prefs.expandAllVideos()
+                    videoAdapter.notifyDataSetChanged()
+                }
+                buildKmFilterChips()
+            }
+        }
+        b.kmFilterChipsRow.addView(toggleAllChip)
     }
 
     private fun currentDisplayedVideos(): List<VideoItem> {
@@ -3195,6 +3286,15 @@ class MainActivity : AppCompatActivity() {
         val isCollapsed = prefs.isFolderCollapsed(folder.bucketId)
         addMenuBtn(if (isCollapsed) "Expand Card" else "Collapse Card to Row") {
             prefs.setFolderCollapsed(folder.bucketId, !isCollapsed)
+            folderAdapter.notifyDataSetChanged()
+        }
+        val anyFolderExpanded = allFolders.any { !prefs.isFolderCollapsed(it.bucketId) }
+        addMenuBtn(if (anyFolderExpanded) "Collapse All Folders" else "Expand All Folders") {
+            if (anyFolderExpanded) {
+                prefs.collapseAllFolders(allFolders.map { it.bucketId })
+            } else {
+                prefs.expandAllFolders()
+            }
             folderAdapter.notifyDataSetChanged()
         }
 

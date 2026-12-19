@@ -1626,10 +1626,16 @@ class VideoAdapter(
             }
             val totalGap = if (isCompact) (20 * d).toInt() else (24 * d).toInt()
             val targetW = (b.root.resources.displayMetrics.widthPixels - totalGap) / cols
-            val targetH = if (isCompact) {
-                (targetW * 0.88f).toInt().coerceIn((152 * d).toInt(), (182 * d).toInt())
+            val isVideoCollapsedPreview = prefs.isVideoCollapsed(video.uriString)
+            val targetH = if (isVideoCollapsedPreview) {
+                (70 * d).toInt()
             } else {
-                (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
+                val baseH = if (isCompact) {
+                    (targetW * 0.88f).toInt().coerceIn((152 * d).toInt(), (182 * d).toInt())
+                } else {
+                    (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
+                }
+                if (prefs.folderCarouselStyle >= 1) (baseH * 0.70f).toInt().coerceAtLeast((128 * d).toInt()) else baseH
             }
             b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -1845,20 +1851,18 @@ class VideoAdapter(
             }
             b.btnMore.setColorFilter(Color.WHITE)
 
-            val isVideoCollapsed = prefs.isVideoCollapsed(video.uriString)
-            if (isVideoCollapsed) {
-                thumbJob?.cancel()
-                b.ivThumb.visibility = View.GONE
-                b.scrimOverlay.visibility = View.GONE
+            if (isVideoCollapsedPreview) {
+                b.ivThumb.visibility = View.VISIBLE
+                b.scrimOverlay.visibility = View.VISIBLE
                 b.tvTopBadge.visibility = View.GONE
                 b.midBadgesRow.visibility = View.GONE
                 b.btnMore.visibility = View.VISIBLE
                 b.btnMore.elevation = 8f * d
                 (b.glassFooter.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-                    marginStart = (4 * d).toInt()
+                    marginStart = (5 * d).toInt()
                     marginEnd = (42 * d).toInt()
-                    this.topMargin = (4 * d).toInt()
-                    bottomMargin = (4 * d).toInt()
+                    this.topMargin = (5 * d).toInt()
+                    bottomMargin = (5 * d).toInt()
                 }
                 b.cardRoot.setPadding(0, 0, 0, 0)
             } else {
@@ -1872,18 +1876,18 @@ class VideoAdapter(
                     this.topMargin = 0
                     bottomMargin = fm
                 }
-                b.ivThumb.setImageDrawable(null)
-                thumbJob?.cancel()
-                thumbJob = scope.launch(Dispatchers.Main) {
-                    val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                        MediaScanner.loadThumbnail(b.root.context, video)
-                    }
-                    if (bmp != null) {
-                        b.ivThumb.setImageBitmap(bmp)
-                        b.ivThumb.post {
-                            footerDrawable.forceRefresh()
-                            b.glassFooter.invalidate()
-                        }
+            }
+            b.ivThumb.setImageDrawable(null)
+            thumbJob?.cancel()
+            thumbJob = scope.launch(Dispatchers.Main) {
+                val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    MediaScanner.loadThumbnail(b.root.context, video)
+                }
+                if (bmp != null) {
+                    b.ivThumb.setImageBitmap(bmp)
+                    b.ivThumb.post {
+                        footerDrawable.forceRefresh()
+                        b.glassFooter.invalidate()
                     }
                 }
             }
