@@ -912,11 +912,24 @@ class VideoAdapter(
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
             val cols = prefs.videoGridColumns.coerceIn(1, 3)
-            val targetW = (b.root.resources.displayMetrics.widthPixels - (24 * d).toInt()) / cols
-            val targetH = (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
+            val isCompact = cols >= 2
+            val sideMargin = if (isCompact) (5 * d).toInt() else (12 * d).toInt()
+            val botMargin = if (isCompact) (10 * d).toInt() else (12 * d).toInt()
+            (b.cardRoot.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                marginStart = sideMargin
+                marginEnd = sideMargin
+                bottomMargin = botMargin
+            }
+            val totalGap = if (isCompact) (20 * d).toInt() else (24 * d).toInt()
+            val targetW = (b.root.resources.displayMetrics.widthPixels - totalGap) / cols
+            val targetH = if (isCompact) {
+                (targetW * 0.88f).toInt().coerceIn((152 * d).toInt(), (182 * d).toInt())
+            } else {
+                (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
+            }
             b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 18f * d
+                cornerRadius = (if (isCompact) 16f else 18f) * d
                 setColor(Color.TRANSPARENT)
                 setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 55) else ColorUtils.setAlphaComponent(Color.BLACK, 28))
             }
@@ -925,7 +938,7 @@ class VideoAdapter(
                 height = targetH
             }
             b.cardRoot.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 18f * d
+                cornerRadius = (if (isCompact) 16f else 18f) * d
                 setColor(Color.parseColor("#141416"))
             }
             b.cardRoot.clipToOutline = true
@@ -937,10 +950,23 @@ class VideoAdapter(
 
             // Inset Elevated Glass Footer with live 30% frosted blur over the thumbnail
             val accent = palette.primary
+            val footerCorner = if (isCompact) 13f * d else 16f * d
+            (b.glassFooter.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                val fm = if (isCompact) (5 * d).toInt() else (8 * d).toInt()
+                marginStart = fm
+                marginEnd = fm
+                bottomMargin = fm
+            }
+            (b.glassFooter.getChildAt(0) as? ViewGroup)?.setPadding(
+                if (isCompact) (8 * d).toInt() else (12 * d).toInt(),
+                if (isCompact) (7 * d).toInt() else (10 * d).toInt(),
+                if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
+                if (isCompact) (6 * d).toInt() else (9 * d).toInt()
+            )
             b.glassFooter.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = 16f * d,
+                cornerRadiusPx = footerCorner,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 38 else 54),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#101218" else "#181A20"),
@@ -957,6 +983,8 @@ class VideoAdapter(
             val isHeroResume = prefs.getSavedPosition(video.uriString) > 1500L && video.durationMs > 0L
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isUnwatched = !prefs.isWatched(video.uriString) && !isHeroResume
+            val haloPad = if (isCompact) (3 * d).toInt() else (5 * d).toInt()
+            b.actionHalo.setPadding(haloPad, haloPad, haloPad, haloPad)
             b.actionHalo.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
@@ -970,20 +998,58 @@ class VideoAdapter(
             }
 
             b.tvVideoTitle.text = video.title
+            b.tvVideoTitle.textSize = if (isCompact) 10.5f else 13f
+            b.tvVideoTitle.maxLines = 2
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
-            b.tvVideoMeta.text = "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+            b.tvVideoMeta.textSize = if (isCompact) 8.5f else 10.5f
+            b.tvVideoMeta.text = if (isCompact) {
+                "${video.resolutionBadge} • $sizeText"
+            } else {
+                "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+            }
             fpsJob?.cancel()
             fpsJob = scope.launch(Dispatchers.Main) {
                 val fps = MediaScanner.loadVideoFps(b.root.context, video)
                 if (fps > 0 && b.ivThumb.tag == video.id) {
-                    b.tvVideoMeta.text = "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
+                    b.tvVideoMeta.text = if (isCompact) {
+                        "${video.resolutionBadge} • ${fps}fps"
+                    } else {
+                        "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
+                    }
                 }
             }
 
+            val topMargin = if (isCompact) (6 * d).toInt() else (10 * d).toInt()
+            (b.tvTopBadge.layoutParams as? ViewGroup.MarginLayoutParams)?.setMargins(topMargin, topMargin, topMargin, topMargin)
+            (b.btnMore.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                val moreSz = if (isCompact) (26 * d).toInt() else (30 * d).toInt()
+                width = moreSz
+                height = moreSz
+                setMargins(topMargin, topMargin, topMargin, topMargin)
+            }
+            b.btnMore.setPadding(if (isCompact) (5 * d).toInt() else (6 * d).toInt(), if (isCompact) (5 * d).toInt() else (6 * d).toInt(), if (isCompact) (5 * d).toInt() else (6 * d).toInt(), if (isCompact) (5 * d).toInt() else (6 * d).toInt())
+            b.midBadgesRow.setPadding(
+                if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
+                0,
+                if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
+                if (isCompact) (4 * d).toInt() else (6 * d).toInt()
+            )
+            (b.progressWatched.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                val pm = if (isCompact) (7 * d).toInt() else (12 * d).toInt()
+                marginStart = pm
+                marginEnd = pm
+                bottomMargin = if (isCompact) (6 * d).toInt() else (9 * d).toInt()
+            }
+
             if (isHeroResume) {
-                b.tvTopBadge.text = "▶  CONTINUE WATCHING"
-                b.tvTopBadge.textSize = 10f
-                b.tvTopBadge.setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+                b.tvTopBadge.text = if (isCompact) "▶ RESUME" else "▶  CONTINUE WATCHING"
+                b.tvTopBadge.textSize = if (isCompact) 8f else 10f
+                b.tvTopBadge.setPadding(
+                    if (isCompact) (7 * d).toInt() else (10 * d).toInt(),
+                    if (isCompact) (3 * d).toInt() else (4 * d).toInt(),
+                    if (isCompact) (7 * d).toInt() else (10 * d).toInt(),
+                    if (isCompact) (3 * d).toInt() else (4 * d).toInt()
+                )
                 b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
                     setColor(Color.parseColor("#88000000"))
@@ -992,7 +1058,21 @@ class VideoAdapter(
                 b.midBadgesRow.visibility = View.GONE
                 b.ivPlayCircle.visibility = View.GONE
                 b.tvActionPill.visibility = View.VISIBLE
-                b.tvActionPill.text = "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
+                b.tvActionPill.text = if (isCompact) {
+                    "▶ ${MediaScanner.formatDuration(savedMs)}"
+                } else {
+                    "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
+                }
+                b.tvActionPill.textSize = if (isCompact) 9f else 11.5f
+                b.tvActionPill.setPadding(
+                    if (isCompact) (8 * d).toInt() else (14 * d).toInt(),
+                    0,
+                    if (isCompact) (8 * d).toInt() else (14 * d).toInt(),
+                    0
+                )
+                b.tvActionPill.layoutParams = b.tvActionPill.layoutParams.apply {
+                    height = if (isCompact) (26 * d).toInt() else (34 * d).toInt()
+                }
                 b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
                     setColor(accent)
@@ -1007,8 +1087,13 @@ class VideoAdapter(
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
             } else {
                 b.tvTopBadge.text = video.resolutionBadge
-                b.tvTopBadge.textSize = 10f
-                b.tvTopBadge.setPadding((9 * d).toInt(), (4 * d).toInt(), (9 * d).toInt(), (4 * d).toInt())
+                b.tvTopBadge.textSize = if (isCompact) 8.5f else 10f
+                b.tvTopBadge.setPadding(
+                    if (isCompact) (6 * d).toInt() else (9 * d).toInt(),
+                    if (isCompact) (3 * d).toInt() else (4 * d).toInt(),
+                    if (isCompact) (6 * d).toInt() else (9 * d).toInt(),
+                    if (isCompact) (3 * d).toInt() else (4 * d).toInt()
+                )
                 b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 8f * d
                     setColor(Color.parseColor("#78000000"))
@@ -1016,12 +1101,14 @@ class VideoAdapter(
                 }
                 b.midBadgesRow.visibility = View.VISIBLE
                 b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
+                b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f
                 b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
                     setColor(accent)
                 }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+                b.tvDuration.textSize = if (isCompact) 8.5f else 10.5f
                 b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 8f * d
                     setColor(Color.parseColor("#88000000"))
@@ -1029,6 +1116,13 @@ class VideoAdapter(
                 }
                 b.tvActionPill.visibility = View.GONE
                 b.ivPlayCircle.visibility = View.VISIBLE
+                val playSz = if (isCompact) (28 * d).toInt() else (38 * d).toInt()
+                val playPad = if (isCompact) (7 * d).toInt() else (10 * d).toInt()
+                b.ivPlayCircle.layoutParams = b.ivPlayCircle.layoutParams.apply {
+                    width = playSz
+                    height = playSz
+                }
+                b.ivPlayCircle.setPadding(playPad, playPad, playPad, playPad)
                 b.ivPlayCircle.background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(accent)

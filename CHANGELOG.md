@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.60
+- **Multi-Video Selection Popup Actions & 2-Column Grid Alignment Fixes (`MainActivity`, `VideoAdapter`)**: Updated `showVideoMenu` so tapping the 3-dot menu while multiple videos are selected displays batch actions for all selected items — including **Mark as New**, **Add to Favorites**, **Share** (`ACTION_SEND_MULTIPLE`), **Copy to Folder**, **Move to Folder**, **Select All**, **Clear Selection**, and **Delete** — and added a quick **New** action to the bottom multi-select bar; fixed all 2/3-column `CinematicVH` card alignments with symmetric `5dp` margins, balanced card height (`0.88x` width), tighter `5dp` glass footer insets/padding, smaller badges/icons (`28dp` play button, `26dp` overflow menu, compact `▶ RESUME` and `▶ XX:XX` pills), and scaled typography so titles and controls never crowd or overlap.
+
 ## v1.21.59
 - **Fix Black Unplayed Thumbnails, Lighter Video Scrim, Synced PiP Floating Window UI & Logo-Style About Buttons (`MediaScanner`, `VideoAdapter`, `PlayerActivity`, `MainActivity`)**: Switched thumbnail disk cache to `thumbs_v2`, rejected near-black frames from both disk cache and OS-cached `loadThumbnail` so unplayed videos fall through cleanly to `MediaMetadataRetriever` (retrying at `35%` and `55%` if needed), and stopped caching black frames; lightened the video card gradient scrim (`#1A`/`#33`); synced PiP aspect ratio with `pixelWidthHeightRatio` / `cinemaBarsEnabled`, enabled seamless resize on API 31+, and hid OSDs and ghost GL HUD blur regions inside PiP while restoring them on exit; and restyled the 4 About tab buttons to match the `ULTRA Player` logo pill (3-stop accent gradient, `3dp` frosted glass outer halo, `1px` minimal hairline rim, zero thick Material stroke, bold white text).
 

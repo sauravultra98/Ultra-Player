@@ -3050,8 +3050,11 @@ class MainActivity : AppCompatActivity() {
             elevation = 8f * d
         }
 
+        val selectedVideos = videoAdapter.getSelectedVideos()
+        val isMultiSelect = selectedVideos.size > 1
+
         val header = TextView(this).apply {
-            text = video.displayName
+            text = if (isMultiSelect) "${selectedVideos.size} videos selected" else video.displayName
             textSize = 13f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(palette.textPrimary)
@@ -3063,17 +3066,30 @@ class MainActivity : AppCompatActivity() {
 
         val isFav = prefs.isFavorite(video.uriString)
         data class MenuAction(val id: Int, val label: String, val iconRes: Int, val accentTint: Int? = null)
-        val actions = listOf(
-            MenuAction(1, "Play / Resume", R.drawable.ic_play, palette.primary),
-            MenuAction(2, "Start from Beginning", R.drawable.ic_replay_10),
-            MenuAction(9, "Mark as New", R.drawable.ic_video, palette.primary),
-            MenuAction(3, if (isFav) "Remove Favorite" else "Add to Favorites", R.drawable.ic_video),
-            MenuAction(4, "Properties", R.drawable.ic_storage_chip),
-            MenuAction(5, "Share", R.drawable.ic_forward_10),
-            MenuAction(7, "Copy to Folder", R.drawable.ic_folder),
-            MenuAction(8, "Move to Folder", R.drawable.ic_folder),
-            MenuAction(6, "Delete", R.drawable.ic_delete, Color.parseColor("#F43F5E"))
-        )
+        val actions = if (isMultiSelect) {
+            listOf(
+                MenuAction(9, "Mark as New (${selectedVideos.size})", R.drawable.ic_video, palette.primary),
+                MenuAction(3, "Add to Favorites", R.drawable.ic_video),
+                MenuAction(5, "Share (${selectedVideos.size})", R.drawable.ic_forward_10),
+                MenuAction(7, "Copy to Folder", R.drawable.ic_folder),
+                MenuAction(8, "Move to Folder", R.drawable.ic_folder),
+                MenuAction(10, "Select All", R.drawable.ic_video),
+                MenuAction(11, "Clear Selection", R.drawable.ic_close),
+                MenuAction(6, "Delete (${selectedVideos.size})", R.drawable.ic_delete, Color.parseColor("#F43F5E"))
+            )
+        } else {
+            listOf(
+                MenuAction(1, "Play / Resume", R.drawable.ic_play, palette.primary),
+                MenuAction(2, "Start from Beginning", R.drawable.ic_replay_10),
+                MenuAction(9, "Mark as New", R.drawable.ic_video, palette.primary),
+                MenuAction(3, if (isFav) "Remove Favorite" else "Add to Favorites", R.drawable.ic_video),
+                MenuAction(4, "Properties", R.drawable.ic_storage_chip),
+                MenuAction(5, "Share", R.drawable.ic_forward_10),
+                MenuAction(7, "Copy to Folder", R.drawable.ic_folder),
+                MenuAction(8, "Move to Folder", R.drawable.ic_folder),
+                MenuAction(6, "Delete", R.drawable.ic_delete, Color.parseColor("#F43F5E"))
+            )
+        }
 
         val list = currentDisplayedVideos()
         val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
@@ -3138,25 +3154,49 @@ class MainActivity : AppCompatActivity() {
                     1 -> launchPlayer(list, idx, forceStartOver = false)
                     2 -> launchPlayer(list, idx, forceStartOver = true)
                     9 -> {
-                        prefs.markAsNew(video.uriString)
+                        if (isMultiSelect) {
+                            selectedVideos.forEach { prefs.markAsNew(it.uriString) }
+                            Toast.makeText(this, "Marked ${selectedVideos.size} videos as New", Toast.LENGTH_SHORT).show()
+                            videoAdapter.clearSelection()
+                        } else {
+                            prefs.markAsNew(video.uriString)
+                        }
                         videoAdapter.notifyDataSetChanged()
                     }
                     3 -> {
-                        prefs.toggleFavorite(video.uriString)
+                        if (isMultiSelect) {
+                            selectedVideos.forEach { prefs.toggleFavorite(it.uriString) }
+                            Toast.makeText(this, "Updated favorites for ${selectedVideos.size} videos", Toast.LENGTH_SHORT).show()
+                            videoAdapter.clearSelection()
+                        } else {
+                            prefs.toggleFavorite(video.uriString)
+                        }
                         videoAdapter.notifyDataSetChanged()
                     }
                     4 -> showPropertiesDialog(video)
                     5 -> {
-                        val share = Intent(Intent.ACTION_SEND).apply {
-                            type = video.mimeType.ifBlank { "video/*" }
-                            putExtra(Intent.EXTRA_STREAM, Uri.parse(video.uriString))
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        if (isMultiSelect) {
+                            val uris = ArrayList(selectedVideos.map { Uri.parse(it.uriString) })
+                            val share = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                type = "video/*"
+                                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(Intent.createChooser(share, "Share ${uris.size} Videos"))
+                        } else {
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = video.mimeType.ifBlank { "video/*" }
+                                putExtra(Intent.EXTRA_STREAM, Uri.parse(video.uriString))
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(Intent.createChooser(share, "Share Video"))
                         }
-                        startActivity(Intent.createChooser(share, "Share Video"))
                     }
-                    6 -> deleteVideo(video)
-                    7 -> showFolderPickerDialog(video, isMove = false)
-                    8 -> showFolderPickerDialog(video, isMove = true)
+                    6 -> if (isMultiSelect) deleteSelectedVideos() else deleteVideo(video)
+                    7 -> if (isMultiSelect) transferSelectedVideos(isMove = false) else showFolderPickerDialog(video, isMove = false)
+                    8 -> if (isMultiSelect) transferSelectedVideos(isMove = true) else showFolderPickerDialog(video, isMove = true)
+                    10 -> videoAdapter.selectAll()
+                    11 -> videoAdapter.clearSelection()
                 }
             }
             root.addView(row)
@@ -3471,6 +3511,13 @@ class MainActivity : AppCompatActivity() {
         bar.clipToOutline = true
         bar.removeAllViews()
         val actions = listOf(
+            "New" to {
+                val sel = videoAdapter.getSelectedVideos()
+                sel.forEach { prefs.markAsNew(it.uriString) }
+                Toast.makeText(this, "Marked ${sel.size} videos as New", Toast.LENGTH_SHORT).show()
+                videoAdapter.clearSelection()
+                videoAdapter.notifyDataSetChanged()
+            },
             "Move" to { transferSelectedVideos(isMove = true) },
             "Copy" to { transferSelectedVideos(isMove = false) },
             "Delete" to { deleteSelectedVideos() },
