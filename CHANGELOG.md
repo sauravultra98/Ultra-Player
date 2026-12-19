@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.52
+- **Inset Video Footer Progress Bar, Lighter Glass Blur, Default-Visible Chips & Blurred Video Popup (`item_video_cinematic.xml`, `VideoAdapter`, `MainActivity`)**: Placed `progressWatched` inset below the title and `Resume` button inside the vertical `glassFooter` (`4dp` tall, `12dp` horizontal margin); lightened `glassFooter` blur tint for an airy frosted look; changed `filterChipsHiddenByLogo` default to `false` so action chips show by default on Folders and Videos tabs; and added live screen-region capture + 2-pass blur behind the `showVideoMenu` `PopupWindow`.
+
 ## v1.21.51
 - **Design 06 Elevated Glass Footer Video Cards & Mark as New (`item_video_cinematic.xml`, `VideoAdapter`, `PreferencesManager`, `MainActivity`)**: Redesigned Videos tab cinematic cards to an inset elevated frosted glass footer (`FrostedGlassBackdropDrawable` over the thumbnail) with `1px` specular rim, frosted glass halo rings behind the circular Play button (NEW/unplayed) and `Resume • XX:XX` pill (in-progress), `NEW` + duration badges floating above the footer, `CONTINUE WATCHING` badge, and `3dp` footer progress bar; added **"Mark as New"** to the video options popup (`prefs.markAsNew`) to clear resume progress and `CONTINUE WATCHING` state.
 

@@ -1617,7 +1617,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var filterChipsHiddenByLogo = true
+    private var filterChipsHiddenByLogo = false
 
     private fun updateTopScrollLayout() {
         val d = resources.displayMetrics.density
@@ -2879,26 +2879,33 @@ class MainActivity : AppCompatActivity() {
         val cardWidth = (248 * d).toInt()
         lateinit var popupWin: android.widget.PopupWindow
 
+        val cornerPx = 24f * d
+        val topCol = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#1E2028") else Color.parseColor("#FFFFFF"),
+            if (palette.isDark) 156 else 188
+        )
+        val botCol = ColorUtils.setAlphaComponent(
+            if (palette.isDark) Color.parseColor("#101218") else Color.parseColor("#EDF1F7"),
+            if (palette.isDark) 172 else 172
+        )
+        val tintLayer = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(topCol, botCol)
+        ).apply {
+            cornerRadius = cornerPx
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 82 else 175))
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
-            val topCol = ColorUtils.setAlphaComponent(
-                if (palette.isDark) Color.parseColor("#1A1A20") else Color.parseColor("#FFFFFF"),
-                if (palette.isDark) 216 else 232
-            )
-            val botCol = ColorUtils.setAlphaComponent(
-                if (palette.isDark) Color.parseColor("#101014") else Color.parseColor("#F4F6FA"),
-                if (palette.isDark) 204 else 220
-            )
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(topCol, botCol)
-            ).apply {
-                cornerRadius = 24f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 120))
+            background = tintLayer
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, cornerPx)
+                }
             }
             clipToOutline = true
-            elevation = 6f * d
+            elevation = 8f * d
         }
 
         val header = TextView(this).apply {
@@ -3024,6 +3031,70 @@ class MainActivity : AppCompatActivity() {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
             elevation = 12f * d
             showAsDropDown(anchor, (-cardWidth + anchor.width), (4 * d).toInt())
+        }
+        root.post {
+            try {
+                val w = root.width
+                val h = root.height
+                if (w <= 4 || h <= 4 || !popupWin.isShowing) return@post
+                val popLoc = IntArray(2)
+                val srcLoc = IntArray(2)
+                root.getLocationOnScreen(popLoc)
+                b.rootContainer.getLocationOnScreen(srcLoc)
+                val dx = (popLoc[0] - srcLoc[0]).toFloat()
+                val dy = (popLoc[1] - srcLoc[1]).toFloat()
+                val scale = 0.125f
+                val bw = (w * scale).toInt().coerceIn(16, 160)
+                val bh = (h * scale).toInt().coerceIn(16, 200)
+                val bmp = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888)
+                val cc = android.graphics.Canvas(bmp)
+                cc.scale(bw.toFloat() / w.toFloat(), bh.toFloat() / h.toFloat())
+                cc.translate(-dx, -dy)
+                b.rootContainer.draw(cc)
+                val pixels = IntArray(bw * bh)
+                val tmp = IntArray(bw * bh)
+                repeat(2) {
+                    val rad = if (it == 0) 4 else 3
+                    val div = rad * 2 + 1
+                    bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
+                    for (y in 0 until bh) {
+                        val row = y * bw
+                        var rS = 0; var gS = 0; var bS = 0
+                        for (i in -rad..rad) {
+                            val px = pixels[row + i.coerceIn(0, bw - 1)]
+                            rS += (px shr 16) and 0xFF; gS += (px shr 8) and 0xFF; bS += px and 0xFF
+                        }
+                        for (x in 0 until bw) {
+                            tmp[row + x] = (0xFF shl 24) or ((rS / div) shl 16) or ((gS / div) shl 8) or (bS / div)
+                            val pA = pixels[row + (x + rad + 1).coerceAtMost(bw - 1)]
+                            val pR = pixels[row + (x - rad).coerceAtLeast(0)]
+                            rS += ((pA shr 16) and 0xFF) - ((pR shr 16) and 0xFF)
+                            gS += ((pA shr 8) and 0xFF) - ((pR shr 8) and 0xFF)
+                            bS += (pA and 0xFF) - (pR and 0xFF)
+                        }
+                    }
+                    for (x in 0 until bw) {
+                        var rS = 0; var gS = 0; var bS = 0
+                        for (i in -rad..rad) {
+                            val py = tmp[i.coerceIn(0, bh - 1) * bw + x]
+                            rS += (py shr 16) and 0xFF; gS += (py shr 8) and 0xFF; bS += py and 0xFF
+                        }
+                        for (y in 0 until bh) {
+                            pixels[y * bw + x] = (0xFF shl 24) or ((rS / div) shl 16) or ((gS / div) shl 8) or (bS / div)
+                            val pA = tmp[(y + rad + 1).coerceAtMost(bh - 1) * bw + x]
+                            val pR = tmp[(y - rad).coerceAtLeast(0) * bw + x]
+                            rS += ((pA shr 16) and 0xFF) - ((pR shr 16) and 0xFF)
+                            gS += ((pA shr 8) and 0xFF) - ((pR shr 8) and 0xFF)
+                            bS += (pA and 0xFF) - (pR and 0xFF)
+                        }
+                    }
+                    bmp.setPixels(pixels, 0, bw, 0, 0, bw, bh)
+                }
+                val bmpDr = android.graphics.drawable.BitmapDrawable(resources, bmp)
+                root.background = android.graphics.drawable.LayerDrawable(arrayOf(bmpDr, tintLayer))
+                root.invalidate()
+            } catch (_: Exception) {
+            }
         }
     }
 

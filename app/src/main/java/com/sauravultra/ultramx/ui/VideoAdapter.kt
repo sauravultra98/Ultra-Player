@@ -926,11 +926,14 @@ class VideoAdapter(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
                 cornerRadiusPx = 16f * d,
-                tintTop = ColorUtils.setAlphaComponent(Color.parseColor("#14161C"), 118),
-                tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#0B0D12"), 150),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 92),
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 38 else 54),
+                tintBottom = ColorUtils.setAlphaComponent(
+                    Color.parseColor(if (palette.isDark) "#101218" else "#181A20"),
+                    if (palette.isDark) 102 else 88
+                ),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 96),
                 strokeWidthPx = 1f,
-                fallbackBgColor = Color.parseColor("#B0101218"),
+                fallbackBgColor = Color.parseColor(if (palette.isDark) "#8814161E" else "#7820242C"),
                 aggressive = true
             )
             b.glassFooter.clipToOutline = true
