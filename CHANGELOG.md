@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.54
+- **Glassmorphic Logo Icon Options, +3dp Logo Halo, Matching Profile Avatar & Crisp Pill/About Borders (`ic_logo_frosted_play`, `ic_logo_glass_prism`, `PreferencesManager`, `MainActivity`)**: Added selectable **ULTRA Player Logo Icon** options (`None`, `Frosted Play`, `Glass Prism`) in Themes; widened the `ULTRA Player` glass halo border by `+3dp` (`7dp` inset); applied the same frosted glass halo background to the top-right profile avatar and shrunk it by 20% (`45dp`); and applied a slightly darker `1.2dp` border across the floating dock, selected tab pill, and About tab cards & buttons for better visibility in both Light and Dark modes.
+
 ## v1.21.53
 - **Audio/Subtitle Language Labels, 3D Folder Card Edge Shadow, Bold Glass-Halo Logo & Refined Selected Tab Pill (`PlayerActivity`, `VideoAdapter`, `MainActivity`)**: Added `formatTrackLabel` so audio and subtitle selectors always display human-readable language names plus label/channel info (e.g., `Hindi • 5.1`, `English • Forced`); added a subtle 2-step dark outer edge shadow strictly on `FolderVH` cards for 3D depth without muddying the glass interior; made `"ULTRA Player"` fully bold with a double-layered frosted glass halo pill matching the Play FAB; and replaced the chalky selected bottom-nav pill with a sleek translucent glass pill (`1px` hairline rim).
 

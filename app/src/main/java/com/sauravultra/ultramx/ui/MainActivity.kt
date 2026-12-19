@@ -976,8 +976,8 @@ class MainActivity : AppCompatActivity() {
                 cornerRadiusPx = 999f * density,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
                 tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 78 else 160),
-                strokeWidthPx = 1f,
+                strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 110),
+                strokeWidthPx = 1.2f * density,
                 fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
                 aggressive = aggrGlass
             )
@@ -992,13 +992,28 @@ class MainActivity : AppCompatActivity() {
                 cornerRadius = 999f * density
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 65))
             }
-            val haloPad = (4 * density).toInt()
+            val haloPad = (7 * density).toInt()
             b.tvAppTitle.setTextColor(Color.WHITE)
             b.tvAppTitle.backgroundTintList = null
             b.tvAppTitle.background = android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
                 setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
             }
-            b.tvAppTitle.setPadding((18 * density).toInt(), (9 * density).toInt(), (18 * density).toInt(), (9 * density).toInt())
+            val iconRes = when (prefs.logoIconStyle) {
+                1 -> R.drawable.ic_logo_frosted_play
+                2 -> R.drawable.ic_logo_glass_prism
+                else -> 0
+            }
+            if (iconRes != 0) {
+                val dr = androidx.appcompat.content.res.AppCompatResources.getDrawable(this, iconRes)?.mutate()
+                val iconSz = (20 * density).toInt()
+                dr?.setBounds(0, 0, iconSz, iconSz)
+                b.tvAppTitle.setCompoundDrawablesRelative(dr, null, null, null)
+                b.tvAppTitle.compoundDrawablePadding = (7 * density).toInt()
+                b.tvAppTitle.setPadding((14 * density).toInt(), (10 * density).toInt(), (19 * density).toInt(), (10 * density).toInt())
+            } else {
+                b.tvAppTitle.setCompoundDrawablesRelative(null, null, null, null)
+                b.tvAppTitle.setPadding((19 * density).toInt(), (10 * density).toInt(), (19 * density).toInt(), (10 * density).toInt())
+            }
             b.tvAppTitle.clipToOutline = true
             b.tvAppTitle.elevation = 0f
             b.tvQuickSearchLabel.visibility = View.VISIBLE
@@ -1111,8 +1126,15 @@ class MainActivity : AppCompatActivity() {
         b.profileCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
+        val aboutCardBorder = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(Color.WHITE, 92)
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 105)
+        }
         listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
-            ThemeEngine.applyCardSurface(card, palette, cornerDp = 24f, elevated = true, clickableRipple = false, forceGlass = true)
+            ThemeEngine.applyCardSurface(card, palette, cornerDp = 24f, elevated = true, clickableRipple = false, showBorder = false, forceGlass = true)
+            val existingBg = card.background as? android.graphics.drawable.GradientDrawable
+            existingBg?.setStroke((1.2f * d).toInt().coerceAtLeast(1), aboutCardBorder)
         }
         b.tvAboutBody.visibility = View.GONE
         b.tvAboutChangelogBody.visibility = View.VISIBLE
@@ -1122,7 +1144,11 @@ class MainActivity : AppCompatActivity() {
         b.aboutChangelogCard.setOnClickListener {
             b.tvAboutChangelogBody.visibility = if (b.tvAboutChangelogBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        val accentStroke = ColorUtils.setAlphaComponent(Color.WHITE, 68)
+        val accentStroke = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(Color.WHITE, 105)
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#334155"), 90)
+        }
         b.btnEditProfileName.text = "Edit Name"
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
@@ -1132,7 +1158,7 @@ class MainActivity : AppCompatActivity() {
             btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
             btn.cornerRadius = (999 * d).toInt()
             btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
-            btn.strokeWidth = 1
+            btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
             btn.elevation = 0f
             btn.textSize = 11.5f
             btn.minHeight = 0
@@ -1146,10 +1172,26 @@ class MainActivity : AppCompatActivity() {
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(palette.textPrimary)
+        val avatarSz = (45 * d).toInt() // 20% smaller than 56dp
+        val avatarPad = (4 * d).toInt()
         b.ivProfileAvatar.layoutParams = b.ivProfileAvatar.layoutParams.apply {
-            width = (56 * d).toInt()
-            height = (56 * d).toInt()
+            width = avatarSz
+            height = avatarSz
         }
+        b.ivProfileAvatar.setPadding(avatarPad, avatarPad, avatarPad, avatarPad)
+        b.ivProfileAvatar.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = b.ivProfileAvatar,
+            backdropSourceProvider = headerSourceProvider,
+            cornerRadiusPx = 999f * d,
+            tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
+            tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
+            strokeColor = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 96) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 110),
+            strokeWidthPx = 1.2f * d,
+            fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
+            aggressive = aggrGlass
+        )
+        b.ivProfileAvatar.clipToOutline = true
+        b.ivProfileAvatar.elevation = 0f
         (b.tvProfileName.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin = (6 * d).toInt()
         b.tvChooseAvatarLabel.visibility = View.GONE
         b.avatarPickerRow.visibility = View.GONE
@@ -1249,7 +1291,11 @@ class MainActivity : AppCompatActivity() {
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
-        val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 55 else 145)
+        val dockStroke = if (palette.isDark) {
+            ColorUtils.setAlphaComponent(Color.WHITE, 92)
+        } else {
+            ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 112)
+        }
         val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
@@ -1267,7 +1313,7 @@ class MainActivity : AppCompatActivity() {
             tintTop = dockTintTop,
             tintBottom = dockTintBot,
             strokeColor = dockStroke,
-            strokeWidthPx = 1f,
+            strokeWidthPx = 1.2f * d,
             fallbackBgColor = dockFallback,
             aggressive = aggrGlass
         )
@@ -1630,16 +1676,16 @@ class MainActivity : AppCompatActivity() {
                     intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 168), ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 118))
                 }
                 val pillStroke = if (palette.isDark) {
-                    ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 96)
                 } else {
-                    ColorUtils.setAlphaComponent(palette.primary, 52)
+                    ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118)
                 }
                 container.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     pillColors
                 ).apply {
                     cornerRadius = 999f * d
-                    setStroke(1, pillStroke)
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), pillStroke)
                 }
                 container.elevation = 0f
             } else {
@@ -2624,6 +2670,15 @@ class MainActivity : AppCompatActivity() {
                     prefs.logoPillStyle = s; refreshAll()
                 }
             }
+        )
+        addSubTitle(cardBars, "ULTRA Player Logo Icon")
+        addChipRow(
+            cardBars,
+            listOf(
+                Triple("None", prefs.logoIconStyle == 0) { prefs.logoIconStyle = 0; refreshAll() },
+                Triple("Frosted Play", prefs.logoIconStyle == 1) { prefs.logoIconStyle = 1; refreshAll() },
+                Triple("Glass Prism", prefs.logoIconStyle == 2) { prefs.logoIconStyle = 2; refreshAll() }
+            )
         )
         addSeekSlider(cardBars, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
             prefs.dualToneBlurIntensity = it; refreshAll()

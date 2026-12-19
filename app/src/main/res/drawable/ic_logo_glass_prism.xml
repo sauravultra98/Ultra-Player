@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Back translucent glass prism triangle -->
+    <path
+        android:fillColor="#59FFFFFF"
+        android:strokeColor="#99FFFFFF"
+        android:strokeWidth="0.9"
+        android:pathData="M4.2,5.3C4.2,4.3 5.28,3.68 6.13,4.2L17.45,11.05C18.28,11.55 18.28,12.75 17.45,13.25L6.13,20.1C5.28,20.62 4.2,20.0 4.2,19.0V5.3Z" />
+    <!-- Front bright crisp overlapping glass prism triangle -->
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="0.8"
+        android:pathData="M8.6,6.1C8.6,5.25 9.52,4.72 10.25,5.16L19.65,10.95C20.36,11.38 20.36,12.42 19.65,12.85L10.25,18.64C9.52,19.08 8.6,18.55 8.6,17.7V6.1Z" />
+</vector>

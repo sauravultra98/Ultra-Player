@@ -361,6 +361,11 @@ class PreferencesManager(context: Context) {
         }.getOrDefault(LogoPillStyle.MULTICOLOR)
         set(value) = prefs.edit().putString(KEY_LOGO_PILL_STYLE, value.name).apply()
 
+    // 0 = None, 1 = Frosted Play Circle, 2 = 3D Glass Prism Play
+    var logoIconStyle: Int
+        get() = prefs.getInt("logo_icon_style", 1).coerceIn(0, 2)
+        set(value) = prefs.edit().putInt("logo_icon_style", value.coerceIn(0, 2)).apply()
+
     var glass3dEnabled: Boolean
         get() = prefs.getBoolean(KEY_GLASS_3D_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_GLASS_3D_ENABLED, value).apply()
