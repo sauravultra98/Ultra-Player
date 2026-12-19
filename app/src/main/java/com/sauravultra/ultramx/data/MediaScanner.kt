@@ -304,8 +304,8 @@ object MediaScanner {
         return withContext(thumbDispatcher) {
             thumbCache.get(cacheKey)?.let { return@withContext it }
 
-            // 1. Fast persistent disk cache (~2ms) — v2 skips stale black frames cached by older builds
-            val diskDir = File(context.cacheDir, "thumbs_v2")
+            // 1. Fast persistent disk cache (~2ms) — v3 skips stale empty/black frames
+            val diskDir = File(context.cacheDir, "thumbs_v3")
             val diskFile = File(diskDir, "$cacheKey.jpg")
             if (diskFile.exists() && diskFile.length() > 512L) {
                 val decoded = runCatching { android.graphics.BitmapFactory.decodeFile(diskFile.absolutePath) }.getOrNull()
@@ -320,8 +320,8 @@ object MediaScanner {
             val uri = Uri.parse(video.uriString)
             var bmp: Bitmap? = null
 
-            // 2. For unplayed videos, try Android's OS-cached thumbnail FIRST (~5ms vs 1000ms MMR),
-            //    but reject pure-black intro frames so they fall through to MediaMetadataRetriever.
+            // 2. For unplayed videos, try Android's OS-cached thumbnail FIRST (~5ms),
+            //    rejecting pure-black intro frames so they fall through to MediaMetadataRetriever.
             if (lastPositionMs <= 1500L) {
                 bmp = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -338,40 +338,55 @@ object MediaScanner {
                 }
             }
 
-            // 3. Fallback / resume-position decode via MediaMetadataRetriever at crisp 640x360
+            // 3. Robust fallback via MediaMetadataRetriever (URI first, then direct file path)
             if (bmp == null) {
                 val mmr = android.media.MediaMetadataRetriever()
                 try {
-                    mmr.setDataSource(context, uri)
-                    val targetUs = when {
-                        lastPositionMs > 1500L -> lastPositionMs * 1000L
-                        video.durationMs > 4000L -> (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
-                        else -> 1_000_000L
+                    val sourceSet = try {
+                        mmr.setDataSource(context, uri)
+                        true
+                    } catch (_: Exception) {
+                        if (video.path.isNotBlank() && File(video.path).exists()) {
+                            runCatching { mmr.setDataSource(video.path); true }.getOrDefault(false)
+                        } else {
+                            false
+                        }
                     }
-                    bmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                        mmr.getScaledFrameAtTime(
-                            targetUs,
-                            android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                            640,
-                            360
-                        )
-                    } else {
-                        mmr.getFrameAtTime(targetUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    }
-                    if (bmp != null && lastPositionMs <= 1500L && video.durationMs > 5000L && isNearBlackFrame(bmp)) {
-                        val candidateMs = listOf(
-                            (video.durationMs * 350L).coerceIn(5_000_000L, 45_000_000L),
-                            (video.durationMs * 550L).coerceIn(8_000_000L, 90_000_000L)
-                        )
-                        for (altUs in candidateMs) {
-                            val altBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                                mmr.getScaledFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 360)
-                            } else {
-                                mmr.getFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    if (sourceSet) {
+                        val primaryUs = when {
+                            lastPositionMs > 1500L -> lastPositionMs * 1000L
+                            video.durationMs > 4000L -> (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
+                            else -> 1_000_000L
+                        }
+                        val candidates = if (lastPositionMs > 1500L) {
+                            listOf(
+                                primaryUs to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                                primaryUs to android.media.MediaMetadataRetriever.OPTION_CLOSEST,
+                                2_000_000L to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            )
+                        } else {
+                            val dur = video.durationMs.coerceAtLeast(0L)
+                            listOf(
+                                primaryUs to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                                ((dur * 350L).coerceIn(5_000_000L, 45_000_000L)) to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                                ((dur * 550L).coerceIn(8_000_000L, 90_000_000L)) to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                                2_000_000L to android.media.MediaMetadataRetriever.OPTION_CLOSEST,
+                                0L to android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                            )
+                        }
+                        for ((tsUs, opt) in candidates) {
+                            val cand = try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                                    mmr.getScaledFrameAtTime(tsUs, opt, 640, 360)
+                                } else {
+                                    mmr.getFrameAtTime(tsUs, opt)
+                                }
+                            } catch (_: Exception) {
+                                null
                             }
-                            if (altBmp != null && !isNearBlackFrame(altBmp)) {
-                                bmp = altBmp
-                                break
+                            if (cand != null) {
+                                bmp = cand
+                                if (!isNearBlackFrame(cand)) break
                             }
                         }
                     }

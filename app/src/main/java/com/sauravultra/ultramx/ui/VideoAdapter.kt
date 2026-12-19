@@ -251,7 +251,36 @@ class FolderAdapter(
                         setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 28))
                         setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68))
                     }
-                    setOnClickListener { onFolderLongClick(folder, it) }
+                    var dotTapCount = 0
+                    var lastDotTapMs = 0L
+                    val singleTapHandler = android.os.Handler(android.os.Looper.getMainLooper())
+                    var pendingSingleTap: Runnable? = null
+                    setOnClickListener { btn ->
+                        val now = android.os.SystemClock.uptimeMillis()
+                        if (now - lastDotTapMs < 450L) {
+                            dotTapCount += 1
+                        } else {
+                            dotTapCount = 1
+                        }
+                        lastDotTapMs = now
+                        pendingSingleTap?.let { singleTapHandler.removeCallbacks(it) }
+                        if (dotTapCount >= 3) {
+                            dotTapCount = 0
+                            btn.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                            val collapsed = prefs.isFolderCollapsed(folder.bucketId)
+                            prefs.setFolderCollapsed(folder.bucketId, !collapsed)
+                            notifyDataSetChanged()
+                        } else {
+                            val r = Runnable {
+                                if (dotTapCount == 1) {
+                                    onFolderLongClick(folder, btn)
+                                }
+                                dotTapCount = 0
+                            }
+                            pendingSingleTap = r
+                            singleTapHandler.postDelayed(r, 340L)
+                        }
+                    }
                 }
                 topRow.addView(moreBtn)
                 container.addView(topRow)
@@ -1669,9 +1698,9 @@ class VideoAdapter(
             }
             (b.glassFooter.getChildAt(0) as? ViewGroup)?.setPadding(
                 if (isCompact) (8 * d).toInt() else (12 * d).toInt(),
-                if (isCompact) (5.5f * d).toInt() else (8 * d).toInt(),
+                if (isCompact) (4.5f * d).toInt() else (6.5f * d).toInt(),
                 if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
-                if (isCompact) (5 * d).toInt() else (7 * d).toInt()
+                if (isCompact) (4 * d).toInt() else (5.5f * d).toInt()
             )
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,

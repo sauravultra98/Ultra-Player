@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.21.74
+- **10-Item Polish Bundle: Bulletproof Thumbnails, Expandable Player Options, Long-Press Bar Customization, Triple-Tap Collapse, Modern Popups/Themes & Redesigned About Tab (`MediaScanner`, `PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
+  1. **Thumbnails (`MediaScanner`)**: Switched cache to `thumbs_v3`, added direct file-path fallback when content URI decoding fails, and tried multiple timestamps including `OPTION_CLOSEST` so all videos render thumbnails.
+  2. **Expandable Player Options (`PlayerActivity`)**: Capped the Options sheet at `9` toggles (`8` + `More ▾` / `Less ▴`).
+  3. **Long-Press Player Bar Customization (`PlayerActivity`, `PreferencesManager`)**: Long-pressing `playerTopBar` or `playerBottomBar` opens a live slider dialog to adjust width (`%`), height (`dp`), and vertical offset (`dp`) with Reset.
+  4. **Triple-Tap Collapse (`VideoAdapter`)**: Triple-tapping the 3-dot button on `5 Cards` / `5 Cards Pills` folders collapses/expands the card (single tap still opens the menu).
+  5. **Modern Header 3-Dot Popup (`MainActivity`)**: Upgraded `showViewOptionsSheet` pills to the logo-style 3-stop accent gradient and frosted unselected pills with `1px` hairline rims.
+  6. **Removed Dual-Tone Header Toggle (`MainActivity`)**: Removed the redundant toggle from Themes.
+  7. **Modern Themes Tab Buttons (`MainActivity`)**: Updated `addChipRow` chips to match the latest logo pill style.
+  8. **Videos Tab Frost Bar (-5%) (`VideoAdapter`)**: Tightened `glassFooter` vertical padding slightly further.
+  9. **Scroll Behind Top Bar Fix (`MainActivity`)**: Fixed `updateTopScrollLayout` to honor `prefs.cinematicScrollTopBar` in 3/5-card modes.
+  10. **Redesigned About Tab (`MainActivity`)**: Rebuilt `Video Storage Pool` with the bold `GB | Total GB` headline, thick multi-segment rounded pill bar, summary line, rounded folder legend pills with `+N More ▾` dialog, sleek dark pill buttons, and collapsible **What's New (Last 3 Versions)** card.
+
 ## v1.21.73
 - **Fine-Tune Video Card Height (+10%) & Blur Footer (-5%) (`VideoAdapter`)**: Increased `CinematicVH` video card height by `10%` in 5-card mode (`0.70f` → `0.77f`, min `140dp`) and tightened `glassFooter` vertical padding (`8dp`/`7dp` normal, `5.5dp`/`5dp` compact) so the frosted blur bar is ~5% sleeker.
 

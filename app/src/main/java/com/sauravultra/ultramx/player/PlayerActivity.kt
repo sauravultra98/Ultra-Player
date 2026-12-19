@@ -102,6 +102,7 @@ class PlayerActivity : AppCompatActivity() {
     private var isBackgroundPlayEnabled = false
     private var isUserSeeking = false
     private var isLoopSingle = false
+    private var toolsExpanded = false
     private var cinemaBarsEnabled = false
     private var cinemaBarAnimator: android.animation.ValueAnimator? = null
     private var wasStopped = false
@@ -1017,7 +1018,21 @@ class PlayerActivity : AppCompatActivity() {
             }
         )
 
-        actions.forEach { item ->
+        val visibleActions = if (!toolsExpanded && actions.size > 9) {
+            actions.take(8) + ToolItem("More ▾", true) {
+                toolsExpanded = true
+                rebuildToolsGrid()
+            }
+        } else if (actions.size > 9) {
+            actions + ToolItem("Less ▴", true) {
+                toolsExpanded = false
+                rebuildToolsGrid()
+            }
+        } else {
+            actions
+        }
+
+        visibleActions.forEach { item ->
             val btn = TextView(this).apply {
                 text = item.label
                 textSize = 12f
@@ -1735,10 +1750,20 @@ class PlayerActivity : AppCompatActivity() {
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
             height = (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
+            topMargin = (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
             height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
+            bottomMargin = (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+        }
+        b.playerTopBar.setOnLongClickListener {
+            showBarCustomizeDialog(isTopBar = true)
+            true
+        }
+        b.playerBottomBar.setOnLongClickListener {
+            showBarCustomizeDialog(isTopBar = false)
+            true
         }
 
         val thicknessDp = prefs.progressThicknessDp
@@ -2557,6 +2582,102 @@ class PlayerActivity : AppCompatActivity() {
         b.osdCenterCard.post { updateHudBlurRegions() }
         handler.removeCallbacks(hideOsdRunnable)
         handler.postDelayed(hideOsdRunnable, 900L)
+    }
+
+    private fun showBarCustomizeDialog(isTopBar: Boolean) {
+        val d = resources.displayMetrics.density
+        val title = if (isTopBar) "Customize Title Bar" else "Customize Progress Bar"
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+        }
+
+        fun addBarSlider(label: String, min: Int, max: Int, current: Int, suffix: String, onChange: (Int) -> Unit) {
+            val tv = TextView(this).apply {
+                text = "$label: $current$suffix"
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+                setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+            }
+            val sb = SeekBar(this).apply {
+                this.max = (max - min).coerceAtLeast(1)
+                progress = (current - min).coerceIn(0, this.max)
+                progressDrawable = ThemeEngine.createProgressDrawable(
+                    d, 4, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                )
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                        val v = min + p
+                        tv.text = "$label: $v$suffix"
+                        if (fromUser) onChange(v)
+                    }
+                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                })
+            }
+            body.addView(tv)
+            body.addView(sb)
+        }
+
+        fun applyLive() {
+            val lpTop = b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            lpTop.matchConstraintPercentWidth = prefs.playerTopBarWidthPct / 100f
+            lpTop.height = (prefs.playerTopBarHeightDp * d).toInt()
+            lpTop.topMargin = (prefs.playerTopBarOffsetDp * d).toInt()
+            b.playerTopBar.layoutParams = lpTop
+
+            val lpBot = b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            lpBot.matchConstraintPercentWidth = prefs.playerSeekWidthPct / 100f
+            lpBot.height = (prefs.playerBottomBarHeightDp * d).toInt()
+            lpBot.bottomMargin = (prefs.playerBottomBarOffsetDp * d).toInt()
+            b.playerBottomBar.layoutParams = lpBot
+            b.controlsOverlay.post { updateHudBlurRegions() }
+        }
+
+        if (isTopBar) {
+            addBarSlider("Width", 55, 100, prefs.playerTopBarWidthPct, "%") {
+                prefs.playerTopBarWidthPct = it; applyLive()
+            }
+            addBarSlider("Height", 56, 120, prefs.playerTopBarHeightDp, " dp") {
+                prefs.playerTopBarHeightDp = it; applyLive()
+            }
+            addBarSlider("Top Offset", 0, 120, prefs.playerTopBarOffsetDp, " dp") {
+                prefs.playerTopBarOffsetDp = it; applyLive()
+            }
+        } else {
+            addBarSlider("Width", 55, 100, prefs.playerSeekWidthPct, "%") {
+                prefs.playerSeekWidthPct = it; applyLive()
+            }
+            addBarSlider("Height", 56, 120, prefs.playerBottomBarHeightDp, " dp") {
+                prefs.playerBottomBarHeightDp = it; applyLive()
+            }
+            addBarSlider("Bottom Offset", 0, 120, prefs.playerBottomBarOffsetDp, " dp") {
+                prefs.playerBottomBarOffsetDp = it; applyLive()
+            }
+        }
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = title,
+            bodyView = body,
+            positiveText = "Done",
+            onPositive = {},
+            negativeText = "Reset",
+            onNegative = {
+                if (isTopBar) {
+                    prefs.playerTopBarWidthPct = 100
+                    prefs.playerTopBarHeightDp = 94
+                    prefs.playerTopBarOffsetDp = 0
+                } else {
+                    prefs.playerSeekWidthPct = 88
+                    prefs.playerBottomBarHeightDp = 94
+                    prefs.playerBottomBarOffsetDp = 0
+                }
+                applyLive()
+            }
+        )
     }
 
     private fun enterPipMode() {
