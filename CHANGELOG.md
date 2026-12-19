@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.77
+- **Compact Bar Customize Popup & Split Player Button Size Sliders (`PreferencesManager`, `PlayerActivity`)**: Refactored the long-press **Customize Title Bar / Progress Bar** dialog into a sleek 2-column compact layout with tighter vertical spacing (`22dp` pill SeekBars, `11sp` labels), split **Player Button Size** into **Center Button** (`playerButtonSizeScalePct`) and **Other Buttons** (`playerSideBtnSizeScalePct`) sliders for `Play` vs `Prev/10s/Next`, and synced slider thumbs on **Reset Defaults**.
+
 ## v1.21.76
 - **Symmetric Profile Card Layout (`MainActivity`)**: Rearranged the About tab top `profileCard` into a sleek 3-column layout with the circular profile avatar & name in the center, `✎ Edit Name` and `Themes` stacked on the **left**, and `Gallery Photo` and `Check OTA` stacked on the **right**. Removed default MaterialButton vertical insets (`insetTop = 0`, `insetBottom = 0`) and set a uniform `32dp` pill height so all 4 buttons align identically.
 

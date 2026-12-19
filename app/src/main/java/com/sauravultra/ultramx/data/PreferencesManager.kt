@@ -465,6 +465,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 130)).apply()
 
+    var playerSideBtnSizeScalePct: Int
+        get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 130)).apply()
+
     var playerUiOpacity: Int
         get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_UI_OPACITY, value.coerceIn(10, 100)).apply()
