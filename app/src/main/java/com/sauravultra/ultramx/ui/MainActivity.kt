@@ -1247,42 +1247,96 @@ class MainActivity : AppCompatActivity() {
             b.tvAboutChangelogTitle.text = if (open) "What's New (Last 3 Versions)   ▾" else "What's New (Last 3 Versions)   ›"
         }
         b.aboutAppCard.visibility = View.GONE
-        val mergedRowTag = "profile_merged_about_row"
-        var mergedRow = b.profileCard.findViewWithTag<LinearLayout>(mergedRowTag)
-        if (mergedRow == null) {
-            mergedRow = LinearLayout(this).apply {
-                tag = mergedRowTag
+        val heroTag = "profile_hero_3col"
+        var heroRow = b.profileCard.findViewWithTag<LinearLayout>(heroTag)
+        if (heroRow == null) {
+            // Hide the original empty button row after reparenting its children
+            val oldBtnRow = b.btnEditProfileName.parent as? android.view.ViewGroup
+            (b.ivProfilePreview.parent as? android.view.ViewGroup)?.removeView(b.ivProfilePreview)
+            (b.tvProfileName.parent as? android.view.ViewGroup)?.removeView(b.tvProfileName)
+            (b.btnEditProfileName.parent as? android.view.ViewGroup)?.removeView(b.btnEditProfileName)
+            (b.btnPickAvatarPhoto.parent as? android.view.ViewGroup)?.removeView(b.btnPickAvatarPhoto)
+            (b.btnOpenSettingsFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnOpenSettingsFromAbout)
+            (b.btnCheckOtaFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnCheckOtaFromAbout)
+            if (oldBtnRow != null && oldBtnRow != b.profileCard) {
+                oldBtnRow.visibility = View.GONE
+            }
+
+            heroRow = LinearLayout(this).apply {
+                tag = heroTag
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (6 * d).toInt() }
+                )
             }
-            (b.btnOpenSettingsFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnOpenSettingsFromAbout)
-            (b.btnCheckOtaFromAbout.parent as? android.view.ViewGroup)?.removeView(b.btnCheckOtaFromAbout)
-            b.btnOpenSettingsFromAbout.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (4 * d).toInt()
+
+            val leftCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (4 * d).toInt()
+            val centerCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = (12 * d).toInt()
+                    marginEnd = (12 * d).toInt()
+                }
             }
-            mergedRow.addView(b.btnOpenSettingsFromAbout)
-            mergedRow.addView(b.btnCheckOtaFromAbout)
-            b.profileCard.addView(mergedRow)
+            val rightCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val pillH = (32 * d).toInt()
+            val rowGap = (8 * d).toInt()
+            b.btnEditProfileName.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH).apply {
+                bottomMargin = rowGap
+            }
+            b.btnOpenSettingsFromAbout.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH)
+            b.btnPickAvatarPhoto.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH).apply {
+                bottomMargin = rowGap
+            }
+            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH)
+
+            leftCol.addView(b.btnEditProfileName)
+            leftCol.addView(b.btnOpenSettingsFromAbout)
+
+            centerCol.addView(b.ivProfilePreview)
+            centerCol.addView(b.tvProfileName)
+            (b.tvProfileName.layoutParams as? LinearLayout.LayoutParams)?.apply {
+                topMargin = (6 * d).toInt()
+            }
+            b.tvProfileName.textSize = 14f
+
+            rightCol.addView(b.btnPickAvatarPhoto)
+            rightCol.addView(b.btnCheckOtaFromAbout)
+
+            heroRow.addView(leftCol)
+            heroRow.addView(centerCol)
+            heroRow.addView(rightCol)
+            b.profileCard.addView(heroRow, 0)
         }
         b.btnEditProfileName.text = "✎ Edit Name"
-        b.btnOpenSettingsFromAbout.text = "Theme & Settings"
+        b.btnOpenSettingsFromAbout.text = "Themes"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
         b.btnCheckOtaFromAbout.text = "Check OTA"
-        val btnPadV = (6 * d).toInt()
-        val btnPadH = (8 * d).toInt()
+        val btnPadV = (4 * d).toInt()
+        val btnPadH = (6 * d).toInt()
         val btnFill = if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9")
         val btnStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38) else Color.parseColor("#CBD5E1")
         val btnTextCol = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
             btn.backgroundTintList = null
             btn.strokeWidth = 0
+            btn.insetTop = 0
+            btn.insetBottom = 0
             btn.cornerRadius = (999 * d).toInt()
             btn.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
@@ -1290,9 +1344,10 @@ class MainActivity : AppCompatActivity() {
                 setStroke(1, btnStroke)
             }
             btn.elevation = 0f
-            btn.textSize = 9.5f
+            btn.textSize = 10f
             btn.minHeight = 0
             btn.minimumHeight = 0
+            btn.maxLines = 1
             btn.setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
             btn.setTypeface(null, android.graphics.Typeface.BOLD)
             btn.gravity = android.view.Gravity.CENTER

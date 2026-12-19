@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.76
+- **Symmetric Profile Card Layout (`MainActivity`)**: Rearranged the About tab top `profileCard` into a sleek 3-column layout with the circular profile avatar & name in the center, `✎ Edit Name` and `Themes` stacked on the **left**, and `Gallery Photo` and `Check OTA` stacked on the **right**. Removed default MaterialButton vertical insets (`insetTop = 0`, `insetBottom = 0`) and set a uniform `32dp` pill height so all 4 buttons align identically.
+
 ## v1.21.75
 - **8-Item UI & Gesture Polish: Pill Sliders, Progress Bar Thickness, Player Button Size, Triple-Tap Collapse (Videos & Floating Nav), Inline Storage Pool Expansion & Merged Profile Card (`PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
   1. **Saturation-Style Pill Sliders (`PlayerActivity`)**: Upgraded long-press player bar popup sliders to thick pill saturation-style seekbars (`seekbar_thumb_pill` + `8dp` rounded track, `splitTrack = false`).
