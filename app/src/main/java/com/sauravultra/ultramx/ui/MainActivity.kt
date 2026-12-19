@@ -1980,30 +1980,30 @@ class MainActivity : AppCompatActivity() {
             val isExpanded = expandedThemeCards.contains(title)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
+                setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (12 * d).toInt() }
             }
             if (prefs.aggressiveGlassBlur) {
-                card.background = ThemeEngine.frostedGradientDrawable(this, palette, 22f, elevated = true)
-                card.elevation = if (palette.isDark) 0f else 6f * d
+                card.background = ThemeEngine.frostedGradientDrawable(this, palette, 24f, elevated = true)
+                card.elevation = 0f
             } else {
                 val glassColors = if (palette.isDark) {
                     intArrayOf(Color.parseColor("#CC18181C"), Color.parseColor("#99101014"))
                 } else {
-                    intArrayOf(Color.parseColor("#E6FFFFFF"), Color.parseColor("#B8FFFFFF"))
+                    intArrayOf(Color.parseColor("#EEFFFFFF"), Color.parseColor("#D8FFFFFF"))
                 }
-                val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
+                val glassStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 56) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
                 card.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     glassColors
                 ).apply {
-                    cornerRadius = 22f * d
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), glassStroke)
+                    cornerRadius = 24f * d
+                    setStroke(1, glassStroke)
                 }
-                card.elevation = if (palette.isDark) 0f else 8f * d
+                card.elevation = if (palette.isDark) 0f else 4f * d
             }
 
             val contentContainer = LinearLayout(this).apply {
@@ -2012,36 +2012,89 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, (10 * d).toInt(), 0, 0)
             }
 
-            // 48dp colored gradient icon medallion
-            val (medallionColors, medallionSymbol) = when {
+            // 56dp double-layered glass halo medallion + crisp vector glyph
+            val (medallionColors, medallionIconRes) = when {
                 title.contains("Theme", ignoreCase = true) ->
-                    intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48")) to "◐"
+                    intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48")) to R.drawable.ic_theme_contrast
                 title.contains("Folder", ignoreCase = true) ->
-                    intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#2563EB")) to "⊞"
+                    intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#2563EB")) to R.drawable.ic_theme_grid
                 title.contains("Dual-Tone", ignoreCase = true) || title.contains("Header", ignoreCase = true) ->
-                    intArrayOf(Color.parseColor("#A855F7"), Color.parseColor("#7C3AED")) to "≡"
+                    intArrayOf(Color.parseColor("#A855F7"), Color.parseColor("#7C3AED")) to R.drawable.ic_theme_layers
                 title.contains("Video", ignoreCase = true) ->
-                    intArrayOf(Color.parseColor("#EC4899"), Color.parseColor("#DB2777")) to "▶"
+                    intArrayOf(Color.parseColor("#EC4899"), Color.parseColor("#DB2777")) to R.drawable.ic_theme_play
                 else ->
-                    intArrayOf(Color.parseColor("#F59E0B"), Color.parseColor("#D97706")) to "Aa"
+                    intArrayOf(Color.parseColor("#F59E0B"), Color.parseColor("#D97706")) to 0
             }
-            val medallion = TextView(this).apply {
-                text = medallionSymbol
-                textSize = if (medallionSymbol == "Aa") 18f else 24f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()).apply {
-                    marginEnd = (14 * d).toInt()
+            val medColorTop = medallionColors[0]
+            val medColorBot = medallionColors[1]
+            val medGlow = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                gradientRadius = 30f * d
+                colors = intArrayOf(
+                    ColorUtils.setAlphaComponent(medColorTop, if (palette.isDark) 96 else 56),
+                    Color.TRANSPARENT
+                )
+            }
+            val medOuterHalo = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                if (palette.isDark) intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 64)
+                ) else intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 230),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), 165)
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(
+                    1,
+                    if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 72)
+                    else ColorUtils.setAlphaComponent(medColorTop, 55)
+                )
+            }
+            val medInnerCore = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.blendARGB(medColorTop, Color.WHITE, 0.16f),
+                    medColorTop,
+                    medColorBot
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 95))
+            }
+            val medallion = android.widget.FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt()).apply {
+                    marginEnd = (12 * d).toInt()
                 }
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    medallionColors
-                ).apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                background = android.graphics.drawable.LayerDrawable(arrayOf(medGlow, medOuterHalo, medInnerCore)).apply {
+                    val haloInset = (2 * d).toInt()
+                    val coreInset = (7 * d).toInt()
+                    setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
+                    setLayerInset(2, coreInset, coreInset, coreInset, coreInset)
                 }
-                elevation = 4f * d
+                if (medallionIconRes != 0) {
+                    addView(ImageView(this@MainActivity).apply {
+                        setImageResource(medallionIconRes)
+                        setColorFilter(Color.WHITE)
+                        val iconSz = (21 * d).toInt()
+                        layoutParams = android.widget.FrameLayout.LayoutParams(iconSz, iconSz, Gravity.CENTER)
+                    })
+                } else {
+                    addView(TextView(this@MainActivity).apply {
+                        text = "Aa"
+                        textSize = 18.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        gravity = Gravity.CENTER
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                            Gravity.CENTER
+                        )
+                    })
+                }
             }
 
             // Live preview badge
@@ -2052,36 +2105,36 @@ class MainActivity : AppCompatActivity() {
                 title.contains("Video", ignoreCase = true) -> "16:9 Cinema"
                 else -> "Default DPI"
             }
-            val badgeColor = medallionColors[0]
+            val badgeColor = medColorTop
             val badgePill = TextView(this).apply {
                 text = badgeText
                 textSize = 10f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(badgeColor)
-                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                setPadding((9 * d).toInt(), (4 * d).toInt(), (9 * d).toInt(), (4 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginEnd = (8 * d).toInt() }
                 background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
-                    setColor(ColorUtils.setAlphaComponent(badgeColor, 26))
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(badgeColor, 76))
+                    setColor(ColorUtils.setAlphaComponent(badgeColor, if (palette.isDark) 36 else 22))
+                    setStroke(1, ColorUtils.setAlphaComponent(badgeColor, 85))
                 }
             }
 
-            // 30dp circular chevron button
+            // 34dp circular glass chevron button
             val chevronTv = TextView(this).apply {
                 text = if (isExpanded) "⌄" else "›"
-                textSize = 16f
+                textSize = 17f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(Color.parseColor("#E11D48"))
                 gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt())
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), 20))
-                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), 51))
+                    setColor(ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), if (palette.isDark) 32 else 18))
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.parseColor("#E11D48"), 68))
                 }
             }
 
@@ -2093,7 +2146,7 @@ class MainActivity : AppCompatActivity() {
             }
             textCol.addView(TextView(this).apply {
                 text = title
-                textSize = 15.5f
+                textSize = 15f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#09090B"))
             })

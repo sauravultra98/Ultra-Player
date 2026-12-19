@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.48
+- **Redesigned Themes Tab Medallions & Cards (`MainActivity`, `ic_theme_contrast`, `ic_theme_grid`, `ic_theme_layers`, `ic_theme_play`)**: Upgraded the Themes tab cards to `24dp` rounded frosted glass with `56dp` double-layered glass halo medallions, soft ambient colored glow, crisp vector glyphs (`contrast`, `2x2 grid`, `stacked layers`, `rounded play`, and `Aa`), subtle `1px` borders on badge pills, and `34dp` circular glass chevron buttons.
+
 ## v1.21.47
 - **Light Mode Folder Halo, Scrub Preview Placement & 165Hz Smoothness (`VideoAdapter`, `PlayerActivity`, `FrostedGlassBackdropDrawable`, `MainActivity`)**: Made the `FolderVH` outer glass halo clearly visible in Light Mode (`#64748B` -> `#475569` slate glass with `1px` rim); attached `scrubPreviewCard` to `controlsOverlay` so it anchors directly above the seekbar instead of the top of the screen and drops stale async frames; and optimized `FrostedGlassBackdropDrawable` (`1/8` downsample, reusable `IntArray` buffers, `24ms` capture throttle) + `RecyclerView` caching (`10` views) for buttery 165Hz scrolling.
 
