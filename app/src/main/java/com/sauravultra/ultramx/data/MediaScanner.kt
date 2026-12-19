@@ -304,21 +304,24 @@ object MediaScanner {
         return withContext(thumbDispatcher) {
             thumbCache.get(cacheKey)?.let { return@withContext it }
 
-            // 1. Fast persistent disk cache (~2ms)
-            val diskDir = File(context.cacheDir, "thumbs")
+            // 1. Fast persistent disk cache (~2ms) — v2 skips stale black frames cached by older builds
+            val diskDir = File(context.cacheDir, "thumbs_v2")
             val diskFile = File(diskDir, "$cacheKey.jpg")
             if (diskFile.exists() && diskFile.length() > 512L) {
                 val decoded = runCatching { android.graphics.BitmapFactory.decodeFile(diskFile.absolutePath) }.getOrNull()
-                if (decoded != null) {
+                if (decoded != null && !isNearBlackFrame(decoded)) {
                     thumbCache.put(cacheKey, decoded)
                     return@withContext decoded
+                } else {
+                    runCatching { diskFile.delete() }
                 }
             }
 
             val uri = Uri.parse(video.uriString)
             var bmp: Bitmap? = null
 
-            // 2. For unplayed videos, try Android's OS-cached thumbnail FIRST (~5ms vs 1000ms MMR)
+            // 2. For unplayed videos, try Android's OS-cached thumbnail FIRST (~5ms vs 1000ms MMR),
+            //    but reject pure-black intro frames so they fall through to MediaMetadataRetriever.
             if (lastPositionMs <= 1500L) {
                 bmp = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -330,15 +333,18 @@ object MediaScanner {
                 } catch (_: Exception) {
                     null
                 }
+                if (bmp != null && isNearBlackFrame(bmp)) {
+                    bmp = null
+                }
             }
 
-            // 3. Fallback / resume-position decode via MediaMetadataRetriever at crisp 640x360 (4x faster)
+            // 3. Fallback / resume-position decode via MediaMetadataRetriever at crisp 640x360
             if (bmp == null) {
                 val mmr = android.media.MediaMetadataRetriever()
                 try {
                     mmr.setDataSource(context, uri)
                     val targetUs = when {
-                        lastPositionMs > 0L -> lastPositionMs * 1000L
+                        lastPositionMs > 1500L -> lastPositionMs * 1000L
                         video.durationMs > 4000L -> (video.durationMs * 120L).coerceIn(3_000_000L, 25_000_000L)
                         else -> 1_000_000L
                     }
@@ -352,15 +358,21 @@ object MediaScanner {
                     } else {
                         mmr.getFrameAtTime(targetUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     }
-                    if (bmp != null && lastPositionMs == 0L && video.durationMs > 5000L && isNearBlackFrame(bmp)) {
-                        val altUs = (video.durationMs * 350L).coerceIn(5_000_000L, 45_000_000L)
-                        val altBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                            mmr.getScaledFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 360)
-                        } else {
-                            mmr.getFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                        }
-                        if (altBmp != null && !isNearBlackFrame(altBmp)) {
-                            bmp = altBmp
+                    if (bmp != null && lastPositionMs <= 1500L && video.durationMs > 5000L && isNearBlackFrame(bmp)) {
+                        val candidateMs = listOf(
+                            (video.durationMs * 350L).coerceIn(5_000_000L, 45_000_000L),
+                            (video.durationMs * 550L).coerceIn(8_000_000L, 90_000_000L)
+                        )
+                        for (altUs in candidateMs) {
+                            val altBmp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                                mmr.getScaledFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 360)
+                            } else {
+                                mmr.getFrameAtTime(altUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                            }
+                            if (altBmp != null && !isNearBlackFrame(altBmp)) {
+                                bmp = altBmp
+                                break
+                            }
                         }
                     }
                 } catch (_: Exception) {
@@ -374,10 +386,12 @@ object MediaScanner {
 
             if (bmp != null) {
                 thumbCache.put(cacheKey, bmp)
-                runCatching {
-                    if (!diskDir.exists()) diskDir.mkdirs()
-                    java.io.FileOutputStream(diskFile).use { out ->
-                        bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
+                if (!isNearBlackFrame(bmp)) {
+                    runCatching {
+                        if (!diskDir.exists()) diskDir.mkdirs()
+                        java.io.FileOutputStream(diskFile).use { out ->
+                            bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
+                        }
                     }
                 }
             }

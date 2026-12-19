@@ -2556,16 +2556,15 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun buildPipParams(): PictureInPictureParams {
-        val w = currentVideoSize.width.coerceAtLeast(16)
-        val h = currentVideoSize.height.coerceAtLeast(9)
-        val ratio = Rational(w, h).let {
-            val f = it.toFloat()
-            when {
-                f > 2.35f -> Rational(235, 100)
-                f < 0.45f -> Rational(45, 100)
-                else -> it
-            }
+        val ratioFloat = if (cinemaBarsEnabled) {
+            2.35f
+        } else if (currentVideoSize.height > 0) {
+            (currentVideoSize.width * currentVideoSize.pixelWidthHeightRatio) / currentVideoSize.height.toFloat()
+        } else {
+            16f / 9f
         }
+        val clamped = ratioFloat.coerceIn(0.45f, 2.35f)
+        val ratio = Rational((clamped * 1000f).roundToInt(), 1000)
         val isPlaying = exoPlayer?.isPlaying == true
         val actions = listOf(
             RemoteAction(
@@ -2587,10 +2586,13 @@ class PlayerActivity : AppCompatActivity() {
                 PendingIntent.getBroadcast(this, 12, Intent(ACTION_PIP_FWD).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
             )
         )
-        return PictureInPictureParams.Builder()
+        val builder = PictureInPictureParams.Builder()
             .setAspectRatio(ratio)
             .setActions(actions)
-            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -2600,10 +2602,21 @@ class PlayerActivity : AppCompatActivity() {
             b.filterStudioSheet.visibility = View.GONE
             b.playerToolsSheet.visibility = View.GONE
             b.btnUnlockCorner.visibility = View.GONE
+            b.osdVerticalCard.visibility = View.GONE
+            b.osdCenterCard.visibility = View.GONE
+            b.pill2xSpeed.visibility = View.GONE
+            scrubPreviewCard?.visibility = View.GONE
             b.cinemaBarTop.visibility = View.GONE
             b.cinemaBarBottom.visibility = View.GONE
+            b.glSurfaceView.setPopupBlur(0f)
+            b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
+            b.videoContainer.post { applyAspectAndZoom() }
         } else {
-            b.videoContainer.post { applyCinemaBars(cinemaBarsEnabled, animate = false) }
+            b.videoContainer.post {
+                applyAspectAndZoom()
+                applyCinemaBars(cinemaBarsEnabled, animate = false)
+                updateHudBlurRegions()
+            }
             setControlsVisible(true)
         }
     }

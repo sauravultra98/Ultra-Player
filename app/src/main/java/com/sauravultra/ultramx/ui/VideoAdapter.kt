@@ -932,7 +932,7 @@ class VideoAdapter(
             b.cardRoot.elevation = if (palette.isDark) 0f else 2f * d
             b.scrimOverlay.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#38000000"), Color.TRANSPARENT, Color.parseColor("#66000000"))
+                intArrayOf(Color.parseColor("#1A000000"), Color.TRANSPARENT, Color.parseColor("#33000000"))
             )
 
             // Inset Elevated Glass Footer with live 30% frosted blur over the thumbnail

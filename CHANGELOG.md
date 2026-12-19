@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.59
+- **Fix Black Unplayed Thumbnails, Lighter Video Scrim, Synced PiP Floating Window UI & Logo-Style About Buttons (`MediaScanner`, `VideoAdapter`, `PlayerActivity`, `MainActivity`)**: Switched thumbnail disk cache to `thumbs_v2`, rejected near-black frames from both disk cache and OS-cached `loadThumbnail` so unplayed videos fall through cleanly to `MediaMetadataRetriever` (retrying at `35%` and `55%` if needed), and stopped caching black frames; lightened the video card gradient scrim (`#1A`/`#33`); synced PiP aspect ratio with `pixelWidthHeightRatio` / `cinemaBarsEnabled`, enabled seamless resize on API 31+, and hid OSDs and ghost GL HUD blur regions inside PiP while restoring them on exit; and restyled the 4 About tab buttons to match the `ULTRA Player` logo pill (3-stop accent gradient, `3dp` frosted glass outer halo, `1px` minimal hairline rim, zero thick Material stroke, bold white text).
+
 ## v1.21.58
 - **Silky-Smooth Player UI Frosted Glass Blur (`VideoGlSurfaceView`)**: Upgraded `sampleFrostedBlur` from a sparse 24-tap spiral to a dense 64-tap deterministic golden-angle Gaussian disk (preserving the exact blur radius and frosted tint, with softer center weighting) and masked `uSharpness` out inside `hudMask` regions so Player UI top/bottom glass bars never show dotty or pixelated undersampling on sharp 4K frames. All other app blurs remain untouched.
 

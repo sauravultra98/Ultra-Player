@@ -1144,21 +1144,41 @@ class MainActivity : AppCompatActivity() {
         b.aboutChangelogCard.setOnClickListener {
             b.tvAboutChangelogBody.visibility = if (b.tvAboutChangelogBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
-        val accentStroke = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, 105)
-        } else {
-            ColorUtils.setAlphaComponent(Color.parseColor("#334155"), 90)
-        }
         b.btnEditProfileName.text = "Edit Name"
         b.btnOpenSettingsFromAbout.text = "Theme & Settings"
         b.btnPickAvatarPhoto.text = "Gallery Photo"
         b.btnCheckOtaFromAbout.text = "Check OTA"
-        val btnPadV = (7 * d).toInt()
+        val btnPadV = (8 * d).toInt()
+        val btnHaloPad = (3 * d).toInt()
         listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
-            btn.backgroundTintList = android.content.res.ColorStateList.valueOf(palette.primary)
+            val outerHalo = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                targetView = btn,
+                backdropSourceProvider = { b.aboutProfileContainer },
+                cornerRadiusPx = 999f * d,
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
+                tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
+                strokeWidthPx = 1f,
+                fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
+                aggressive = aggrGlass
+            )
+            val innerCore = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
+                    palette.primary,
+                    ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
+            }
+            btn.backgroundTintList = null
+            btn.strokeWidth = 0
             btn.cornerRadius = (999 * d).toInt()
-            btn.strokeColor = android.content.res.ColorStateList.valueOf(accentStroke)
-            btn.strokeWidth = (1.2f * d).toInt().coerceAtLeast(1)
+            btn.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
+                setLayerInset(1, btnHaloPad, btnHaloPad, btnHaloPad, btnHaloPad)
+            }
             btn.elevation = 0f
             btn.textSize = 11.5f
             btn.minHeight = 0
