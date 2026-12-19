@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.64
+- **Fix Black Blur Window on Videos Tab (`FrostedGlassBackdropDrawable`, `VideoAdapter`)**: Added `forceRefresh()` to bypass the `24ms` capture throttle whenever a video thumbnail finishes loading so `glassFooter` immediately blurs the real thumbnail instead of keeping an initial black frame cached, and lightened the frosted footer tint/fallback for an airy translucent glass look.
+
 ## v1.21.63
 - **1:1 Showcase 5-Card Folder Card Design (`VideoAdapter`)**: Upgraded the `5 Cards` toggle mode in `FolderVH` to match the reference showcase card exactly — dark diagonal accent-to-charcoal container (`24dp` corners, `1px` rim, soft shadow), rounded-rectangle solid accent folder pill with uppercase name, outlined glass metadata pills (`Videos`, `Size`, highest quality `4K • HD` / `1080p`), `NEW` badge, circular frosted `⋮` menu button, upright 5-card stepped pyramid carousel with centered frosted play button, and an overlapping frosted glass bottom footer featuring the single-line hero title + inline metadata and 4 mini rounded 16:9 thumbnail preview cards with `+N more` count. `3 Cards` mode remains unchanged.
 

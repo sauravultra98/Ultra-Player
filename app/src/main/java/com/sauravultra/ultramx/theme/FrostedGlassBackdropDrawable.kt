@@ -62,6 +62,11 @@ class FrostedGlassBackdropDrawable(
         )
     }
 
+    fun forceRefresh() {
+        lastCaptureMs = 0L
+        invalidateSelf()
+    }
+
     override fun draw(canvas: Canvas) {
         if (isCapturing) return
         val w = bounds.width()

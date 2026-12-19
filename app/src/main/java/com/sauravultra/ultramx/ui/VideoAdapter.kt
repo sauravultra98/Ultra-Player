@@ -1457,14 +1457,14 @@ class VideoAdapter(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
                 cornerRadiusPx = footerCorner,
-                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 38 else 54),
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 74),
                 tintBottom = ColorUtils.setAlphaComponent(
-                    Color.parseColor(if (palette.isDark) "#101218" else "#181A20"),
-                    if (palette.isDark) 102 else 88
+                    Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
+                    if (palette.isDark) 82 else 68
                 ),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 96),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 112),
                 strokeWidthPx = 1f,
-                fallbackBgColor = Color.parseColor(if (palette.isDark) "#8814161E" else "#7820242C"),
+                fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), 120),
                 aggressive = true
             )
             b.glassFooter.clipToOutline = true
@@ -1636,6 +1636,7 @@ class VideoAdapter(
                 }
                 if (bmp != null) {
                     b.ivThumb.setImageBitmap(bmp)
+                    (b.glassFooter.background as? com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable)?.forceRefresh()
                     b.glassFooter.invalidate()
                 }
             }
