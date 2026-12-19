@@ -522,6 +522,20 @@ class PlayerActivity : AppCompatActivity() {
         return ((containerH - targetVisibleHeight) / 2f).toInt().coerceAtLeast(0)
     }
 
+    private fun applyCinemaControlInsets(offsetPx: Int) {
+        val topLp = b.playerTopBar.layoutParams as? ViewGroup.MarginLayoutParams
+        if (topLp != null && topLp.topMargin != offsetPx) {
+            topLp.topMargin = offsetPx
+            b.playerTopBar.layoutParams = topLp
+        }
+        val botLp = b.playerBottomBar.layoutParams as? ViewGroup.MarginLayoutParams
+        if (botLp != null && botLp.bottomMargin != offsetPx) {
+            botLp.bottomMargin = offsetPx
+            b.playerBottomBar.layoutParams = botLp
+        }
+        b.controlsOverlay.post { updateHudBlurRegions() }
+    }
+
     private fun applyCinemaBars(enabled: Boolean, animate: Boolean) {
         cinemaBarAnimator?.cancel()
         val w = b.videoContainer.width
@@ -530,13 +544,16 @@ class PlayerActivity : AppCompatActivity() {
 
         val targetHeight = if (enabled) computeCinemaBarHeight(w, h) else 0
         val startHeight = b.cinemaBarTop.layoutParams?.height?.coerceAtLeast(0) ?: 0
+        val targetOffset = if (enabled) (h * 0.10f).toInt() else 0
+        val startOffset = (b.playerTopBar.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
 
-        if (!animate || startHeight == targetHeight) {
+        if (!animate || (startHeight == targetHeight && startOffset == targetOffset)) {
             b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = targetHeight }
             b.cinemaBarBottom.layoutParams = b.cinemaBarBottom.layoutParams.apply { height = targetHeight }
             val vis = if (targetHeight > 0) View.VISIBLE else View.GONE
             b.cinemaBarTop.visibility = vis
             b.cinemaBarBottom.visibility = vis
+            applyCinemaControlInsets(targetOffset)
             return
         }
 
@@ -545,13 +562,16 @@ class PlayerActivity : AppCompatActivity() {
             b.cinemaBarBottom.visibility = View.VISIBLE
         }
 
-        cinemaBarAnimator = android.animation.ValueAnimator.ofInt(startHeight, targetHeight).apply {
+        cinemaBarAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 260L
             interpolator = android.view.animation.DecelerateInterpolator()
             addUpdateListener { anim ->
-                val cur = anim.animatedValue as Int
+                val f = anim.animatedValue as Float
+                val cur = (startHeight + (targetHeight - startHeight) * f).toInt()
+                val curOffset = (startOffset + (targetOffset - startOffset) * f).toInt()
                 b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = cur }
                 b.cinemaBarBottom.layoutParams = b.cinemaBarBottom.layoutParams.apply { height = cur }
+                applyCinemaControlInsets(curOffset)
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
@@ -559,6 +579,7 @@ class PlayerActivity : AppCompatActivity() {
                         b.cinemaBarTop.visibility = View.GONE
                         b.cinemaBarBottom.visibility = View.GONE
                     }
+                    b.controlsOverlay.post { updateHudBlurRegions() }
                 }
             })
             start()

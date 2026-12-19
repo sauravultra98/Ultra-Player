@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.65
+- **10% Top/Bottom Padding on Player Controls When Cinema Bars Active (`PlayerActivity`)**: Added `applyCinemaControlInsets` so toggling **Cinema Bars** ON smoothly animates `playerTopBar` down by `10%` of viewport height and `playerBottomBar` up by `10%` in lockstep with the `2.35:1` letterbox bars (refreshing GL HUD blur regions continuously), restoring `0dp` margins cleanly when toggled OFF.
+
 ## v1.21.64
 - **Fix Black Blur Window on Videos Tab (`FrostedGlassBackdropDrawable`, `VideoAdapter`)**: Added `forceRefresh()` to bypass the `24ms` capture throttle whenever a video thumbnail finishes loading so `glassFooter` immediately blurs the real thumbnail instead of keeping an initial black frame cached, and lightened the frosted footer tint/fallback for an airy translucent glass look.
 
