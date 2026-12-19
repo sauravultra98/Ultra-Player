@@ -405,6 +405,26 @@ class PreferencesManager(context: Context) {
                 .apply()
         }
 
+    fun isFolderCollapsed(bucketId: Long): Boolean {
+        return prefs.getStringSet("collapsed_folders", emptySet())?.contains(bucketId.toString()) == true
+    }
+
+    fun setFolderCollapsed(bucketId: Long, collapsed: Boolean) {
+        val next = prefs.getStringSet("collapsed_folders", emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (collapsed) next.add(bucketId.toString()) else next.remove(bucketId.toString())
+        prefs.edit().putStringSet("collapsed_folders", next).apply()
+    }
+
+    fun isVideoCollapsed(uri: String): Boolean {
+        return prefs.getStringSet("collapsed_videos", emptySet())?.contains(uri) == true
+    }
+
+    fun setVideoCollapsed(uri: String, collapsed: Boolean) {
+        val next = prefs.getStringSet("collapsed_videos", emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (collapsed) next.add(uri) else next.remove(uri)
+        prefs.edit().putStringSet("collapsed_videos", next).apply()
+    }
+
     var playerTopBarWidthPct: Int
         get() = prefs.getInt(KEY_PLAYER_TOP_WIDTH_PCT, 100).coerceIn(50, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()

@@ -3192,6 +3192,12 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        val isCollapsed = prefs.isFolderCollapsed(folder.bucketId)
+        addMenuBtn(if (isCollapsed) "Expand Card" else "Collapse Card to Row") {
+            prefs.setFolderCollapsed(folder.bucketId, !isCollapsed)
+            folderAdapter.notifyDataSetChanged()
+        }
+
         addMenuBtn(if (isHidden) "Unhide Folder" else "Hide Folder") {
             prefs.setFolderHidden(folder.bucketId, !isHidden)
             Toast.makeText(
@@ -3311,9 +3317,11 @@ class MainActivity : AppCompatActivity() {
 
         val isFav = prefs.isFavorite(video.uriString)
         data class MenuAction(val id: Int, val label: String, val iconRes: Int, val accentTint: Int? = null)
+        val isVideoCollapsed = prefs.isVideoCollapsed(video.uriString)
         val actions = if (isMultiSelect) {
             listOf(
                 MenuAction(9, "Mark as New (${selectedVideos.size})", R.drawable.ic_video, palette.primary),
+                MenuAction(12, "Collapse / Expand (${selectedVideos.size})", R.drawable.ic_folder),
                 MenuAction(3, "Add to Favorites", R.drawable.ic_video),
                 MenuAction(5, "Share (${selectedVideos.size})", R.drawable.ic_forward_10),
                 MenuAction(7, "Copy to Folder", R.drawable.ic_folder),
@@ -3327,6 +3335,7 @@ class MainActivity : AppCompatActivity() {
                 MenuAction(1, "Play / Resume", R.drawable.ic_play, palette.primary),
                 MenuAction(2, "Start from Beginning", R.drawable.ic_replay_10),
                 MenuAction(9, "Mark as New", R.drawable.ic_video, palette.primary),
+                MenuAction(12, if (isVideoCollapsed) "Expand Card" else "Collapse Card to Row", R.drawable.ic_folder),
                 MenuAction(3, if (isFav) "Remove Favorite" else "Add to Favorites", R.drawable.ic_video),
                 MenuAction(4, "Properties", R.drawable.ic_storage_chip),
                 MenuAction(5, "Share", R.drawable.ic_forward_10),
@@ -3405,6 +3414,16 @@ class MainActivity : AppCompatActivity() {
                             videoAdapter.clearSelection()
                         } else {
                             prefs.markAsNew(video.uriString)
+                        }
+                        videoAdapter.notifyDataSetChanged()
+                    }
+                    12 -> {
+                        if (isMultiSelect) {
+                            val next = !isVideoCollapsed
+                            selectedVideos.forEach { prefs.setVideoCollapsed(it.uriString, next) }
+                            videoAdapter.clearSelection()
+                        } else {
+                            prefs.setVideoCollapsed(video.uriString, !isVideoCollapsed)
                         }
                         videoAdapter.notifyDataSetChanged()
                     }

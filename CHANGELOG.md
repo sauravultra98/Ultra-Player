@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.71
+- **Collapse Card to Row (Folders & Videos) & Matched Videos Tab Frost Layer (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Added persisted **Collapse Card to Row / Expand Card** toggles in both the folder 3-dot menu (`showFolderMenu`) and the video 3-dot menu (`showVideoMenu`, single and multi-select); collapsing a `5 Cards` / `5 Cards Pills` folder card shows only the sleek header row, while collapsing a video card hides the big thumbnail/scrim/badges and leaves a compact row with title, metadata, play/resume button, and `⋮`; and matched `CinematicVH.glassFooter` frost elevation (`6dp`), `15dp` corner radius, and post-layout `forceRefresh()` to the Folder tab frosted footer.
+
 ## v1.21.70
 - **Sleeker 5-Card Banner Height (-7%), Context-Aware Themes Tab & Live Carousel Previews (`VideoAdapter`, `MainActivity`)**: Reduced the 5-card carousel banner height by ~7% (`136dp` → `126dp`) for a wider cinematic aspect ratio; reorganized **Homepage Folder & Icon Style** in Themes so only applicable toggles appear (carousel options only for 1 column, `4 Rows / 3 Rows` only for `3 Cards`, `Folder & Icon Shape` only for classic/grid layouts); and added a live miniature preview window dynamically reflecting **3 Cards**, **5 Cards**, **5 Cards Pills** (with `▶ Resume` pill + progress bar + mini thumbnails), or classic/grid cards.
 

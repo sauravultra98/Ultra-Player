@@ -257,7 +257,11 @@ class FolderAdapter(
                 container.addView(topRow)
 
                 // --- 5-CARD UPRIGHT STEPPED PYRAMID CAROUSEL (Always 5 visible + smooth horizontal swipe) ---
-                if (validVideos.isNotEmpty()) {
+                val isFolderCollapsed = prefs.isFolderCollapsed(folder.bucketId)
+                if (isFolderCollapsed) {
+                    vg.setPadding((4 * d).toInt(), (11 * d).toInt(), (4 * d).toInt(), (11 * d).toInt())
+                }
+                if (validVideos.isNotEmpty() && !isFolderCollapsed) {
                     val heroH = 126
                     var swipeStartX = 0f
                     var swipeStartY = 0f
@@ -1663,10 +1667,10 @@ class VideoAdapter(
                 if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
                 if (isCompact) (6 * d).toInt() else (9 * d).toInt()
             )
-            b.glassFooter.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = footerCorner,
+                cornerRadiusPx = if (isCompact) 13f * d else 15f * d,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 74),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -1677,6 +1681,9 @@ class VideoAdapter(
                 fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), 120),
                 aggressive = true
             )
+            b.glassFooter.background = footerDrawable
+            b.glassFooter.elevation = 6f * d
+            b.glassFooter.translationZ = 6f * d
             b.glassFooter.clipToOutline = true
 
             // Frosted glass halo backing ring behind Play / Resume buttons
@@ -1838,16 +1845,46 @@ class VideoAdapter(
             }
             b.btnMore.setColorFilter(Color.WHITE)
 
-            b.ivThumb.setImageDrawable(null)
-            thumbJob?.cancel()
-            thumbJob = scope.launch(Dispatchers.Main) {
-                val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    MediaScanner.loadThumbnail(b.root.context, video)
+            val isVideoCollapsed = prefs.isVideoCollapsed(video.uriString)
+            if (isVideoCollapsed) {
+                thumbJob?.cancel()
+                b.ivThumb.visibility = View.GONE
+                b.scrimOverlay.visibility = View.GONE
+                b.tvTopBadge.visibility = View.GONE
+                b.midBadgesRow.visibility = View.GONE
+                b.btnMore.visibility = View.VISIBLE
+                b.btnMore.elevation = 8f * d
+                (b.glassFooter.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                    marginStart = (4 * d).toInt()
+                    marginEnd = (42 * d).toInt()
+                    topMargin = (4 * d).toInt()
+                    bottomMargin = (4 * d).toInt()
                 }
-                if (bmp != null) {
-                    b.ivThumb.setImageBitmap(bmp)
-                    (b.glassFooter.background as? com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable)?.forceRefresh()
-                    b.glassFooter.invalidate()
+                b.cardRoot.setPadding(0, 0, 0, 0)
+            } else {
+                b.ivThumb.visibility = View.VISIBLE
+                b.scrimOverlay.visibility = View.VISIBLE
+                b.tvTopBadge.visibility = View.VISIBLE
+                (b.glassFooter.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                    val fm = if (isCompact) (5 * d).toInt() else (8 * d).toInt()
+                    marginStart = fm
+                    marginEnd = fm
+                    topMargin = 0
+                    bottomMargin = fm
+                }
+                b.ivThumb.setImageDrawable(null)
+                thumbJob?.cancel()
+                thumbJob = scope.launch(Dispatchers.Main) {
+                    val bmp = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        MediaScanner.loadThumbnail(b.root.context, video)
+                    }
+                    if (bmp != null) {
+                        b.ivThumb.setImageBitmap(bmp)
+                        b.ivThumb.post {
+                            footerDrawable.forceRefresh()
+                            b.glassFooter.invalidate()
+                        }
+                    }
                 }
             }
             val isSelected = video.uriString in selectedUris
