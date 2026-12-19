@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.63
+- **1:1 Showcase 5-Card Folder Card Design (`VideoAdapter`)**: Upgraded the `5 Cards` toggle mode in `FolderVH` to match the reference showcase card exactly — dark diagonal accent-to-charcoal container (`24dp` corners, `1px` rim, soft shadow), rounded-rectangle solid accent folder pill with uppercase name, outlined glass metadata pills (`Videos`, `Size`, highest quality `4K • HD` / `1080p`), `NEW` badge, circular frosted `⋮` menu button, upright 5-card stepped pyramid carousel with centered frosted play button, and an overlapping frosted glass bottom footer featuring the single-line hero title + inline metadata and 4 mini rounded 16:9 thumbnail preview cards with `+N more` count. `3 Cards` mode remains unchanged.
+
 ## v1.21.62
 - **Multi-Select Highlight in Videos, Frosted Multi-Select Popup & 5-Card Stepped Folder Carousel Toggle (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added clear multi-select highlighting on `CinematicVH` cards (`3dp` accent border, subtle accent tint overlay, `✓ SELECTED` badge, dimmed unselected cards); updated the bottom multi-select bar to a compact frosted pill with `All`, `Clear`, and an accent **`Options ⋮`** button that opens the same frosted liquid-glass popup menu cleanly above the bar; and added a **3 Cards / 5 Cards** carousel toggle in Themes (`folderCarousel5Card`) implementing the symmetrical 5-card stepped pyramid carousel (`-2`, `-1`, hero `0`, `+1`, `+2`) while keeping the 3-card layout unchanged when toggled off.
 
