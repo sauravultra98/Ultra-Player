@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.73
+- **Fine-Tune Video Card Height (+10%) & Blur Footer (-5%) (`VideoAdapter`)**: Increased `CinematicVH` video card height by `10%` in 5-card mode (`0.70f` → `0.77f`, min `140dp`) and tightened `glassFooter` vertical padding (`8dp`/`7dp` normal, `5.5dp`/`5dp` compact) so the frosted blur bar is ~5% sleeker.
+
 ## v1.21.72
 - **30% Shorter Video Cards in 5-Card Mode, Expand All / Collapse All Toggle & Thumbnail on Collapsed Video Rows (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Reduced `CinematicVH` video card height by `30%` when `folderCarouselStyle >= 1`; added a context-aware frosted **`Collapse All` / `Expand All`** pill chip at the end of the filter row (both cinematic and classic modes) plus **Collapse All / Expand All Folders** in `showFolderMenu`; and kept the real video thumbnail visible (`70dp` sleek row with frosted glass strip + `forceRefresh()`) when a video card is collapsed instead of rendering blank.
 

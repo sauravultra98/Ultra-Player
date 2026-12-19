@@ -1635,7 +1635,7 @@ class VideoAdapter(
                 } else {
                     (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
                 }
-                if (prefs.folderCarouselStyle >= 1) (baseH * 0.70f).toInt().coerceAtLeast((128 * d).toInt()) else baseH
+                if (prefs.folderCarouselStyle >= 1) (baseH * 0.77f).toInt().coerceAtLeast((140 * d).toInt()) else baseH
             }
             b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -1669,9 +1669,9 @@ class VideoAdapter(
             }
             (b.glassFooter.getChildAt(0) as? ViewGroup)?.setPadding(
                 if (isCompact) (8 * d).toInt() else (12 * d).toInt(),
-                if (isCompact) (7 * d).toInt() else (10 * d).toInt(),
+                if (isCompact) (5.5f * d).toInt() else (8 * d).toInt(),
                 if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
-                if (isCompact) (6 * d).toInt() else (9 * d).toInt()
+                if (isCompact) (5 * d).toInt() else (7 * d).toInt()
             )
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
