@@ -1347,7 +1347,7 @@ class MainActivity : AppCompatActivity() {
                 menuBody.addView(tv)
             }
             addMenuBtn("✎  Edit Name") { showEditProfileNameDialog() }
-            addMenuBtn("🖼  Gallery Photo") { pickAvatarLauncher.launch(arrayOf("image/*")) }
+            addMenuBtn("🖼  Gallery Photo") { avatarPickerLauncher.launch(arrayOf("image/*")) }
             ThemeEngine.showStyledDialog(
                 context = this,
                 palette = palette,
