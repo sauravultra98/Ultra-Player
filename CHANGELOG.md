@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.21.87
+- **Fix All 4 Customize Popup Root Causes: Pill Bg Chips, Target Pill Index Alignment, Live Carousel Controls & Synced Preview (`VideoAdapter`, `MainActivity`)**:
+  1. **Added `Pill Bg` Selector Chips (`MainActivity`, `VideoAdapter`)**: Added compact **`Glass` / `Accent` / `Dark` / `Clear`** chips inside both Folder and Video customize dialogs and wired `folderPillBgStyle` across `folderPill`, header meta pills, and `playBtn`.
+  2. **Fixed Folder `Target Pill` Index Mapping (`VideoAdapter`)**: Aligned every check to the dropdown (`0 = All Pills`, `1 = Folder Pill`, `2 = Meta Pills (Size/Quality)`, `3 = Play Button`, `4 = Frosted Footer`) and scaled `playBtn` inner icon padding proportionally.
+  3. **Wired Carousel Sliders (`VideoAdapter`)**: Connected `folderCarouselBorderAlpha` to the 5-card carousel rims and `folderCarouselCardCount` (`3..5`) to hide outer flanks when set to `3` or `4`.
+  4. **Synced Live Mini Preview (`MainActivity`)**: Updated `updatePreview()` to reflect `Pill Bg`, `Target Pill`, border, blur, frost height, chip/pill size, and radius live.
+
 ## v1.21.86
 - **Fix `Saurav Ultra` Pill Text Color (`MainActivity`)**: Removed the late `b.tvProfileName.setTextColor(palette.textPrimary)` override so the logo-style accent pill always displays crisp **white** bold text in both Light and Dark themes.
 
