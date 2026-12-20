@@ -1941,7 +1941,13 @@ class VideoAdapter(
                 }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
-                b.tvDuration.textSize = if (isCompact) 8.5f else 10.5f
+                b.tvDuration.textSize = if (isCompact) 10.2f else 12.6f
+                b.tvDuration.setPadding(
+                    (if (isCompact) 8.5f else 11f * d).toInt().let { if (isCompact) (8.5f * d).toInt() else (11f * d).toInt() },
+                    if (isCompact) (3f * d).toInt() else (4f * d).toInt(),
+                    if (isCompact) (8.5f * d).toInt() else (11f * d).toInt(),
+                    if (isCompact) (3f * d).toInt() else (4f * d).toInt()
+                )
                 b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 8f * d
                     setColor(Color.parseColor("#88000000"))

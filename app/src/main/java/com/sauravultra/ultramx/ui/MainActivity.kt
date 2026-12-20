@@ -4720,6 +4720,7 @@ class MainActivity : AppCompatActivity() {
         previewCard.addView(previewChip)
         previewCard.addView(previewSpacer)
         previewCard.addView(previewPill)
+        previewCard.visibility = View.GONE
         body.addView(previewCard)
 
         fun updatePreview() {

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.93
+- **Duration Pill +20%, Hide Unused Preview Strip & Live Blur on Player Customize Popup (`VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
+  1. **Videos Tab Duration Pill +20% (`VideoAdapter`)**: Increased `tvDuration` text size by 20% (`8.5f` → `10.2f`, `10.5f` → `12.6f`) and scaled pill padding proportionally.
+  2. **Removed Unused Mini Preview Strip (`MainActivity`)**: Hidden `previewCard` inside the Folder/Video customize dialogs.
+  3. **Live Window Blur on Player Customize Popup (`PlayerActivity`)**: Enabled Android 12+ `FLAG_BLUR_BEHIND` with `blurBehindRadius` driven by `prefs.popupMenuBlur`.
+
 ## v1.21.92
 - **Segmented Pill Tab Bar in Customize Popups (`MainActivity`)**: Replaced the `Target Pill` `Spinner` dropdown with the sleek horizontal scrollable **segmented pill tab bar** matching the concept image (rounded hairline container, solid accent active pill with bold white text). Tapping any tab filters sliders live for that element.
 

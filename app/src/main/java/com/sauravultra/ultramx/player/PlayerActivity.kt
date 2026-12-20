@@ -3019,6 +3019,12 @@ class PlayerActivity : AppCompatActivity() {
         card.addView(topHeader)
         card.addView(body)
         dialog.setContentView(card)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            dialog.window?.attributes = dialog.window?.attributes?.apply {
+                blurBehindRadius = ((prefs.popupMenuBlur.coerceIn(0, 100) / 100f) * 48f).toInt().coerceAtLeast(18)
+            }
+        }
         dialog.show()
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.86f).toInt().coerceAtMost((560 * d).toInt()),
