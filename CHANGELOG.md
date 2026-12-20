@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.89
+- **Dropdown-Filtered Customize Sliders & Carousel Height (`MainActivity`)**: Added `visibleForTargets` filtering in `showCompactGridCustomizeDialog` so selecting an item in the **Target Pill** dropdown shows only the controls that apply to that element, and renamed `Card Height` to **`Carousel Height`** (`50..200 dp`).
+
 ## v1.21.88
 - **Restore Original Pill Styling & Remove `Pill Bg` Chips (`MainActivity`, `VideoAdapter`)**: Removed the `Pill Bg` chip selector from both customize dialogs and restored the original clean accent/frosted glass backgrounds on `folderPill`, header meta pills, 5-card `playBtn`, and `CinematicVH.actionHalo`. Kept carousel card count (`3..5`) and carousel border controls intact.
 

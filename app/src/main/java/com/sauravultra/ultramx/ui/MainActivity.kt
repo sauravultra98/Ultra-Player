@@ -4663,6 +4663,7 @@ class MainActivity : AppCompatActivity() {
         val current: Int,
         val defaultVal: Int,
         val suffix: String,
+        val visibleForTargets: Set<Int>? = null,
         val onChange: (Int) -> Unit
     )
 
@@ -4938,28 +4939,45 @@ class MainActivity : AppCompatActivity() {
             return cell
         }
 
-        sliders.chunked(2).forEach { pair ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-            }
-            val left = makeCell(pair[0])
-            left.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = if (pair.size > 1) (8 * d).toInt() else 0
-            }
-            row.addView(left)
-            if (pair.size > 1) {
-                val right = makeCell(pair[1])
-                right.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (8 * d).toInt()
-                }
-                row.addView(right)
-            }
-            body.addView(row)
+        val sliderContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
+
+        fun rebuildSliderRows(targetIdx: Int) {
+            sliderContainer.removeAllViews()
+            resetters.clear()
+            val visibleSpecs = sliders.filter { spec ->
+                spec.visibleForTargets == null || spec.visibleForTargets.contains(targetIdx)
+            }
+            visibleSpecs.chunked(2).forEach { pair ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                val left = makeCell(pair[0])
+                left.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = if (pair.size > 1) (8 * d).toInt() else 0
+                }
+                row.addView(left)
+                if (pair.size > 1) {
+                    val right = makeCell(pair[1])
+                    right.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = (8 * d).toInt()
+                    }
+                    row.addView(right)
+                }
+                sliderContainer.addView(row)
+            }
+        }
+        rebuildSliderRows(initialPillTarget)
+        body.addView(sliderContainer)
 
         body.addView(TextView(this).apply {
             text = "Reset All Defaults"
@@ -5009,34 +5027,34 @@ class MainActivity : AppCompatActivity() {
                 folderAdapter.notifyDataSetChanged()
             },
             sliders = listOf(
-                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "") {
+                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "", setOf(0, 1, 2, 4)) {
                     prefs.folderCardBorderAlpha = it
                 },
-                CompactSliderSpec("Card Height", 50, 200, prefs.folderCardHeightDp, 126, " dp") {
+                CompactSliderSpec("Carousel Height", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0)) {
                     prefs.folderCardHeightDp = it
                 },
-                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%") {
-                    prefs.folderPillSizePct = it
-                },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp") {
-                    prefs.folderPillRadiusDp = it
-                },
-                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%") {
-                    prefs.folderChipSizePct = it
-                },
-                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%") {
-                    prefs.folderFrostBlurPct = it
-                },
-                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp") {
-                    prefs.folderFrostHeightDp = it
-                },
-                CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "") {
+                CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "", setOf(0)) {
                     prefs.folderCarouselCardCount = it
                 },
-                CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "") {
+                CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "", setOf(0)) {
                     prefs.folderCarouselBorderAlpha = it
                 },
-                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp") {
+                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(0, 1, 2, 3)) {
+                    prefs.folderPillSizePct = it
+                },
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(0, 1, 2, 4)) {
+                    prefs.folderPillRadiusDp = it
+                },
+                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(0, 2)) {
+                    prefs.folderChipSizePct = it
+                },
+                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%", setOf(0, 4)) {
+                    prefs.folderFrostBlurPct = it
+                },
+                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(0, 4)) {
+                    prefs.folderFrostHeightDp = it
+                },
+                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(0, 4)) {
                     prefs.folderBottomThumbRadiusDp = it
                 }
             ),
