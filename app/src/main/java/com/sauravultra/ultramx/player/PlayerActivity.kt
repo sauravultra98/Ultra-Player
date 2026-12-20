@@ -1932,7 +1932,7 @@ class PlayerActivity : AppCompatActivity() {
         val blurStrength = if (openSheet != null) {
             (prefs.popupMenuBlur.coerceIn(25, 100) / 68f).coerceIn(0.85f, 1.45f)
         } else {
-            ((prefs.playerBarBlurPct.coerceIn(0, 100) / 100f) * 1.65f).coerceIn(0f, 1.8f)
+            ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
         }
         b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength)
     }
@@ -2881,7 +2881,7 @@ class PlayerActivity : AppCompatActivity() {
         )
         // Row 2: Blur Level & Corner Radius (both bars)
         addSliderPair(
-            makeSliderCell("Bar Blur", 0, 100, prefs.playerBarBlurPct, 70, "%") {
+            makeSliderCell("Bar Blur", 0, 200, prefs.playerBarBlurPct, 70, "%") {
                 prefs.playerBarBlurPct = it; applyLive()
             },
             makeSliderCell("Corner Radius", 0, 48, prefs.playerBarCornerRadiusDp, 48, " dp") {

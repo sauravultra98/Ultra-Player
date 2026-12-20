@@ -172,38 +172,71 @@ class FolderAdapter(
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     maxWidth = (124 * d).toInt()
+                    val hChipScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
+                        (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
+                    val hRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) {
+                        prefs.folderPillRadiusDp.coerceIn(0, 32) * d
+                    } else {
+                        9.5f * d
+                    }
+                    val hMetaRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) {
+                        prefs.folderPillRadiusDp.coerceIn(0, 32) * d
+                    } else {
+                        999f * d
+                    }
+                    val hBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
                     val dr = androidx.appcompat.content.res.AppCompatResources.getDrawable(vg.context, iconRes)?.mutate()
-                    val isz = (14 * d).toInt()
+                    val isz = (14 * d * hChipScale).toInt().coerceAtLeast((9 * d).toInt())
                     dr?.setBounds(0, 0, isz, isz)
                     dr?.setTint(Color.WHITE)
                     setCompoundDrawablesRelative(dr, null, null, null)
-                    compoundDrawablePadding = (6 * d).toInt()
-                    setPadding((11 * d).toInt(), (6.5f * d).toInt(), (12 * d).toInt(), (6.5f * d).toInt())
+                    compoundDrawablePadding = (6 * d * hChipScale).toInt()
+                    setPadding(
+                        (11 * d * hChipScale).toInt(),
+                        (6.5f * d * hChipScale).toInt(),
+                        (12 * d * hChipScale).toInt(),
+                        (6.5f * d * hChipScale).toInt()
+                    )
+                    textSize = (11.5f * hChipScale).coerceIn(8.5f, 16f)
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         intArrayOf(accentLight, accent, accentDark)
                     ).apply {
-                        cornerRadius = 9.5f * d
-                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 52))
+                        cornerRadius = hRadPx
+                        setStroke(if (hBorderA > 0) 1 else 0, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (hBorderA * 0.45f).toInt()))
                     }
                 }
                 topRow.addView(folderPill)
 
+                val hChipScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
+                    (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
+                val hMetaRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) {
+                    prefs.folderPillRadiusDp.coerceIn(0, 32) * d
+                } else {
+                    999f * d
+                }
+                val hBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
+
                 fun addHeaderMetaPill(txt: String) {
                     topRow.addView(TextView(vg.context).apply {
                         text = txt
-                        textSize = 10.1f
+                        textSize = (10.1f * hChipScale).coerceIn(7.5f, 14f)
                         setTextColor(Color.parseColor("#E8EDF4"))
                         maxLines = 1
-                        setPadding((8 * d).toInt(), (4.5f * d).toInt(), (8 * d).toInt(), (4.5f * d).toInt())
+                        setPadding(
+                            (8 * d * hChipScale).toInt(),
+                            (4.5f * d * hChipScale).toInt(),
+                            (8 * d * hChipScale).toInt(),
+                            (4.5f * d * hChipScale).toInt()
+                        )
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
+                            cornerRadius = hMetaRadPx
                             setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 22))
-                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 62))
+                            setStroke(if (hBorderA > 0) 1 else 0, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (hBorderA * 0.55f).toInt()))
                         }
                     })
                 }
@@ -221,16 +254,21 @@ class FolderAdapter(
                 if (hasUnwatched) {
                     topRow.addView(TextView(vg.context).apply {
                         text = "NEW"
-                        textSize = 9.1f
+                        textSize = (9.1f * hChipScale).coerceIn(7f, 13f)
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(Color.WHITE)
-                        setPadding((8 * d).toInt(), (3.5f * d).toInt(), (8 * d).toInt(), (3.5f * d).toInt())
+                        setPadding(
+                            (8 * d * hChipScale).toInt(),
+                            (3.5f * d * hChipScale).toInt(),
+                            (8 * d * hChipScale).toInt(),
+                            (3.5f * d * hChipScale).toInt()
+                        )
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
+                            cornerRadius = hMetaRadPx
                             setColor(accent)
                         }
                     })
@@ -241,15 +279,17 @@ class FolderAdapter(
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, 1, 1f)
                 })
 
+                val moreBtnSz = (32 * d * hChipScale).toInt().coerceIn((24 * d).toInt(), (42 * d).toInt())
                 val moreBtn = ImageView(vg.context).apply {
                     setImageResource(R.drawable.ic_more)
                     setColorFilter(Color.WHITE)
-                    setPadding((7.5f * d).toInt(), (7.5f * d).toInt(), (7.5f * d).toInt(), (7.5f * d).toInt())
-                    layoutParams = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt())
+                    val mp = (7.5f * d * hChipScale).toInt()
+                    setPadding(mp, mp, mp, mp)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(moreBtnSz, moreBtnSz)
                     background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 28))
-                        setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 68))
+                        setStroke(if (hBorderA > 0) 1 else 0, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (hBorderA * 0.55f).toInt()))
                     }
                     var dotTapCount = 0
                     var lastDotTapMs = 0L

@@ -470,8 +470,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 130)).apply()
 
     var playerBarBlurPct: Int
-        get() = prefs.getInt("player_bar_blur_pct", 70).coerceIn(0, 100)
-        set(value) = prefs.edit().putInt("player_bar_blur_pct", value.coerceIn(0, 100)).apply()
+        get() = prefs.getInt("player_bar_blur_pct", 70).coerceIn(0, 200)
+        set(value) = prefs.edit().putInt("player_bar_blur_pct", value.coerceIn(0, 200)).apply()
 
     var playerBarCornerRadiusDp: Int
         get() = prefs.getInt("player_bar_corner_dp", 48).coerceIn(0, 48)

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.82
+- **5-Card Header Pills Wiring, Higher Player Bar Blur Max (200%) & Frosted Glass Profile Name Pill (`VideoAdapter`, `PreferencesManager`, `PlayerActivity`, `MainActivity`)**:
+  1. **5-Card Header Pills Wired (`VideoAdapter`)**: Connected `folderChipSizePct`, `folderPillSizePct`, `folderPillRadiusDp`, `folderCardBorderAlpha`, and `folderPillTarget` directly to all 5-card carousel header pills (`[📁 Folder]`, count, size, `4K • HD`, `NEW`, and `⋮`).
+  2. **Higher Player Bar Blur Max (`PreferencesManager`, `PlayerActivity`)**: Increased **Bar Blur** slider and `playerBarBlurPct` range from `0..100%` to **`0..200%`** (`0..3.3x` blur strength).
+  3. **Frosted Glass Profile Name Pill (`MainActivity`)**: Styled the **`Saurav Ultra`** pill above **`Check OTA`** with a translucent frosted glass `TOP_BOTTOM` gradient, hairline white rim, and subtle elevation matching the folder card frosted pills.
+
 ## v1.21.81
 - **Complete Chip/Pill Wiring & Live Mini Preview (`VideoAdapter`, `MainActivity`)**:
   1. **Folder Card Chip & Pill Wiring (`VideoAdapter`)**: Wired `folderChipSizePct`, `folderPillSizePct`, `folderPillRadiusDp`, `folderCardBorderAlpha`, and `folderPillTarget` directly into the folder card header chips (`Videos`, `Size`) and 5-card play button (`playBtn`).

@@ -1356,11 +1356,24 @@ class MainActivity : AppCompatActivity() {
             setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
             setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
         }
-        b.tvProfileName.background = android.graphics.drawable.GradientDrawable().apply {
+        b.tvProfileName.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            if (palette.isDark) {
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 52),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), 92)
+                )
+            } else {
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 235),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#E2E8F0"), 195)
+                )
+            }
+        ).apply {
             cornerRadius = 999f * d
-            setColor(if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F8FAFC"))
-            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#DCE3EC"))
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 112 else 220))
         }
+        b.tvProfileName.elevation = 4f * d
         b.tvProfileName.setTextColor(palette.textPrimary)
 
         val openProfileEditPopup = View.OnClickListener {
