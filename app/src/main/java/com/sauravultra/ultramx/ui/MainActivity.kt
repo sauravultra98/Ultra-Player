@@ -4762,83 +4762,84 @@ class MainActivity : AppCompatActivity() {
             onLiveRefresh()
         }
 
+        var tabBarRefresh: ((Int) -> Unit)? = null
+        var activeTabIdx = initialPillTarget.coerceIn(0, (pillTargetOptions?.lastIndex ?: 0))
+        val sliderContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
         if (!pillTargetOptions.isNullOrEmpty() && onPillTargetChange != null) {
-            val dropRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding((10 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (6 * d).toInt() }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 12f * d
-                    setColor(if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9"))
-                    setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 42) else Color.parseColor("#CBD5E1"))
-                }
-            }
-            dropRow.addView(TextView(this).apply {
+            body.addView(TextView(this).apply {
                 text = "Target Pill:"
                 textSize = 11.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.textSecondary)
                 layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = (8 * d).toInt() }
+                ).apply { bottomMargin = (4 * d).toInt() }
             })
-            val spinner = android.widget.Spinner(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f)
-                setPopupBackgroundDrawable(
-                    android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(
-                            if (palette.isDark) Color.parseColor("#E620232B") else Color.parseColor("#F5FFFFFF"),
-                            if (palette.isDark) Color.parseColor("#E616181E") else Color.parseColor("#F0F1F5F9")
-                        )
-                    ).apply {
-                        cornerRadius = 16f * d
-                        setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#CBD5E1"))
-                    }
-                )
-                adapter = object : android.widget.ArrayAdapter<String>(
-                    this@MainActivity,
-                    android.R.layout.simple_spinner_item,
-                    pillTargetOptions
-                ) {
-                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                        return (super.getView(position, convertView, parent) as TextView).apply {
-                            textSize = 11.5f
-                            setTypeface(null, android.graphics.Typeface.BOLD)
-                            setTextColor(palette.primary)
-                        }
-                    }
-                    override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                        return (super.getDropDownView(position, convertView, parent) as TextView).apply {
-                            textSize = 12f
-                            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
-                            setTextColor(palette.textPrimary)
-                            setBackgroundColor(Color.TRANSPARENT)
-                        }
-                    }
-                }
-                setSelection(initialPillTarget.coerceIn(0, pillTargetOptions.lastIndex))
-                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                    var initialized = false
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                        if (!initialized) {
-                            initialized = true
-                            return
-                        }
-                        onPillTargetChange(position)
-                        wrappedRefresh()
-                    }
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            val hScroll = android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * d).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#1D2028"), 210) else Color.parseColor("#EEF2F6"))
+                    setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#CBD5E1"))
                 }
             }
-            dropRow.addView(spinner)
-            body.addView(dropRow)
-            resetters.add { spinner.setSelection(0) }
+            val tabRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                val pad = (3 * d).toInt()
+                setPadding(pad, pad, pad, pad)
+            }
+            val tabViews = mutableListOf<TextView>()
+            fun styleTabs(selectedIdx: Int) {
+                tabViews.forEachIndexed { idx, tv ->
+                    val sel = idx == selectedIdx
+                    tv.setTextColor(if (sel) Color.WHITE else palette.textSecondary)
+                    tv.background = if (sel) {
+                        android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(palette.primary)
+                        }
+                    } else null
+                }
+            }
+            pillTargetOptions.forEachIndexed { idx, label ->
+                val tv = TextView(this).apply {
+                    text = label
+                    textSize = 11f
+                    maxLines = 1
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = android.view.Gravity.CENTER
+                    setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                    setOnClickListener {
+                        activeTabIdx = idx
+                        onPillTargetChange(idx)
+                        styleTabs(idx)
+                        tabBarRefresh?.invoke(idx)
+                        wrappedRefresh()
+                    }
+                }
+                tabViews.add(tv)
+                tabRow.addView(tv)
+            }
+            styleTabs(activeTabIdx)
+            hScroll.addView(tabRow)
+            body.addView(hScroll)
+            resetters.add {
+                activeTabIdx = 0
+                styleTabs(0)
+            }
         }
 
         fun makeCell(spec: CompactSliderSpec): LinearLayout {
@@ -4939,14 +4940,6 @@ class MainActivity : AppCompatActivity() {
             return cell
         }
 
-        val sliderContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
         fun rebuildSliderRows(targetIdx: Int) {
             sliderContainer.removeAllViews()
             resetters.clear()
@@ -4976,7 +4969,8 @@ class MainActivity : AppCompatActivity() {
                 sliderContainer.addView(row)
             }
         }
-        rebuildSliderRows(initialPillTarget)
+        tabBarRefresh = { rebuildSliderRows(it) }
+        rebuildSliderRows(activeTabIdx)
         body.addView(sliderContainer)
 
         body.addView(TextView(this).apply {

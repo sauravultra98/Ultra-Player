@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.92
+- **Segmented Pill Tab Bar in Customize Popups (`MainActivity`)**: Replaced the `Target Pill` `Spinner` dropdown with the sleek horizontal scrollable **segmented pill tab bar** matching the concept image (rounded hairline container, solid accent active pill with bold white text). Tapping any tab filters sliders live for that element.
+
 ## v1.21.91
 - **Strict Tab-Level Persistence, Target-Filtered Video Sliders & 3-Dot Overlap Fix (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
   1. **Tab-Isolated Resume Pill Prefs (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Split `resumePillSizePct` into `folderResumePillSizePct` and `videoResumePillSizePct` so Folder and Video tab customizations never overwrite each other when switching tabs.
