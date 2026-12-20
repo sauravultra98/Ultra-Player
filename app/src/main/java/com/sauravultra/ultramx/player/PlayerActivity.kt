@@ -2677,7 +2677,7 @@ class PlayerActivity : AppCompatActivity() {
                 textSize = 11f
                 maxLines = 1
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.WHITE)
+                setTextColor(palette.textPrimary)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val tvVal = TextView(this).apply {
@@ -2690,7 +2690,7 @@ class PlayerActivity : AppCompatActivity() {
                 text = "↺"
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 190))
+                setTextColor(palette.textSecondary)
                 setPadding((5 * d).toInt(), 0, (2 * d).toInt(), 0)
             }
             headerRow.addView(tvLabel)
@@ -2710,7 +2710,7 @@ class PlayerActivity : AppCompatActivity() {
                 splitTrack = false
                 thumb = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
                 progressDrawable = ThemeEngine.createProgressDrawable(
-                    d, 7, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                    d, 7, palette.primary, ColorUtils.setAlphaComponent(palette.textPrimary, 56)
                 )
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2730,7 +2730,7 @@ class PlayerActivity : AppCompatActivity() {
             val tick = View(this).apply {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 99f * d
-                    setColor(ColorUtils.setAlphaComponent(Color.WHITE, 190))
+                    setColor(ColorUtils.setAlphaComponent(palette.textPrimary, 175))
                 }
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     (2.5f * d).toInt().coerceAtLeast(2),
@@ -2938,16 +2938,22 @@ class PlayerActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            val bgTop = ColorUtils.setAlphaComponent(
+                if (palette.isDark) Color.parseColor("#181818") else Color.parseColor("#FFFFFF"),
+                if (palette.isDark) 196 else 212
+            )
+            val bgBot = ColorUtils.setAlphaComponent(
+                if (palette.isDark) Color.parseColor("#101010") else Color.parseColor("#F5F5F5"),
+                if (palette.isDark) 180 else 196
+            )
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.parseColor("#1E222B"), 215),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#111318"), 225)
-                )
+                intArrayOf(bgTop, bgBot)
             ).apply {
-                cornerRadius = 20f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 72))
+                cornerRadius = 24f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 110))
             }
+            elevation = 6f * d
         }
 
         val topHeader = LinearLayout(this).apply {
@@ -2959,7 +2965,7 @@ class PlayerActivity : AppCompatActivity() {
             text = title
             textSize = 13.5f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(palette.textPrimary)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         topHeader.addView(TextView(this).apply {

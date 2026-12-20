@@ -501,7 +501,11 @@ class FolderAdapter(
                     val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
-                        cornerRadiusPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d,
+                        cornerRadiusPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 4) {
+                            prefs.folderPillRadiusDp.coerceIn(0, 32) * d
+                        } else {
+                            15f * d
+                        },
                         tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)),
                         tintBottom = ColorUtils.setAlphaComponent(
                             Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -1768,7 +1772,11 @@ class VideoAdapter(
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
+                cornerRadiusPx = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 2) {
+                    prefs.videoPillRadiusDp.coerceIn(0, 32) * d
+                } else {
+                    if (isCompact) 13f * d else 15f * d
+                },
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),

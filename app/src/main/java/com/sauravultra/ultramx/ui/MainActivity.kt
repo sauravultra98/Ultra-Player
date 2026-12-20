@@ -1356,25 +1356,14 @@ class MainActivity : AppCompatActivity() {
             setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
             setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
         }
-        b.tvProfileName.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            if (palette.isDark) {
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 52),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), 92)
-                )
-            } else {
-                intArrayOf(
-                    Color.parseColor("#E8EEF5"),
-                    Color.parseColor("#D5DFEC")
-                )
-            }
-        ).apply {
-            cornerRadius = 999f * d
-            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 112) else Color.parseColor("#94A3B8"))
-        }
-        b.tvProfileName.elevation = 4f * d
-        b.tvProfileName.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
+        ThemeEngine.applyPillSurface(
+            b.tvProfileName,
+            palette.primary,
+            ColorUtils.setAlphaComponent(Color.WHITE, 45),
+            999f,
+            palette.primary
+        )
+        b.tvProfileName.setTextColor(Color.WHITE)
 
         val openProfileEditPopup = View.OnClickListener {
             val menuBody = LinearLayout(this).apply {

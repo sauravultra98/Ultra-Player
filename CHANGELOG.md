@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.85
+- **Logo-Style Profile Pill, Decoupled Footer Radius & Saturation-Style Player Customize Popup (`MainActivity`, `VideoAdapter`, `PlayerActivity`)**:
+  1. **`Saurav Ultra` Pill (`MainActivity`)**: Styled identically to the **ULTRA Player** logo pill using `ThemeEngine.applyPillSurface(palette.primary, white@45, 999f, palette.primary)` with crisp bold white text.
+  2. **Decoupled Chip vs Footer Radius (`VideoAdapter`)**: Adjusting chip/pill radius no longer modifies the frosted footer corner radius unless **`Frosted Footer` / `Frosted Bar`** (or `All Pills`) is explicitly selected in the **Target Pill** dropdown.
+  3. **Saturation-Style Player Customize Popup (`PlayerActivity`)**: Matched `showBarCustomizeDialog` to `filterStudioSheet` with adaptive light/dark frosted gradient, `24dp` corner radius, and theme-aware `palette.textPrimary` labels, tracks, reset buttons, and default ticks.
+
 ## v1.21.84
 - **Modernized +10s OSD Pill, Dark Frosted Player Customize Popup & Light-Theme Saurav Ultra Pill (`PlayerActivity`, `MainActivity`)**:
   1. **Modernized `+10s / -10s` OSD Pill (`PlayerActivity`)**: Replaced the tall square card with a sleek rounded frosted glass pill (`cornerRadius = 999dp`, compact horizontal padding, hairline white rim, elevation).
