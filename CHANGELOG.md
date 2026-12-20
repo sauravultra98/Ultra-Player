@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.88
+- **Restore Original Pill Styling & Remove `Pill Bg` Chips (`MainActivity`, `VideoAdapter`)**: Removed the `Pill Bg` chip selector from both customize dialogs and restored the original clean accent/frosted glass backgrounds on `folderPill`, header meta pills, 5-card `playBtn`, and `CinematicVH.actionHalo`. Kept carousel card count (`3..5`) and carousel border controls intact.
+
 ## v1.21.87
 - **Fix All 4 Customize Popup Root Causes: Pill Bg Chips, Target Pill Index Alignment, Live Carousel Controls & Synced Preview (`VideoAdapter`, `MainActivity`)**:
   1. **Added `Pill Bg` Selector Chips (`MainActivity`, `VideoAdapter`)**: Added compact **`Glass` / `Accent` / `Dark` / `Clear`** chips inside both Folder and Video customize dialogs and wired `folderPillBgStyle` across `folderPill`, header meta pills, and `playBtn`.

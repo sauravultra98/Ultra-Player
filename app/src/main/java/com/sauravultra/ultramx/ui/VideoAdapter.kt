@@ -193,15 +193,9 @@ class FolderAdapter(
                         (6.5f * d * hChipScale).toInt()
                     )
                     textSize = (11.5f * hChipScale).coerceIn(8.5f, 16f)
-                    val folderPillColors = when (prefs.folderPillBgStyle) {
-                        0 -> intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 56), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#1A1D24"), 110))
-                        2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
-                        3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-                        else -> intArrayOf(accentLight, accent, accentDark)
-                    }
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        folderPillColors
+                        intArrayOf(accentLight, accent, accentDark)
                     ).apply {
                         cornerRadius = hRadPx
                         setStroke(if (hBorderA > 0) 1 else 0, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (hBorderA * 0.45f).toInt()))
@@ -217,12 +211,6 @@ class FolderAdapter(
                     999f * d
                 }
                 val hBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
-                val metaBgColors = when (prefs.folderPillBgStyle) {
-                    1 -> intArrayOf(accent, accentDark)
-                    2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
-                    3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-                    else -> intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 26), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 14))
-                }
 
                 fun addHeaderMetaPill(txt: String) {
                     topRow.addView(TextView(vg.context).apply {
@@ -240,11 +228,9 @@ class FolderAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
-                        background = android.graphics.drawable.GradientDrawable(
-                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                            metaBgColors
-                        ).apply {
+                        background = android.graphics.drawable.GradientDrawable().apply {
                             cornerRadius = hMetaRadPx
+                            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 22))
                             setStroke(if (hBorderA > 0) 1 else 0, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (hBorderA * 0.55f).toInt()))
                         }
                     })
@@ -470,15 +456,12 @@ class FolderAdapter(
                         }
                         elevation = 14f * d
                         translationZ = 14f * d
-                        val pbColors = when (prefs.folderPillBgStyle) {
-                            1 -> intArrayOf(accent, accentDark)
-                            2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
-                            3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-                            else -> intArrayOf(androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 104), androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 48))
-                        }
                         background = android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                            pbColors
+                            intArrayOf(
+                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 104),
+                                androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 48)
+                            )
                         ).apply {
                             shape = android.graphics.drawable.GradientDrawable.OVAL
                             setStroke(fStrokeW, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, fBorder.coerceAtLeast(0)))
@@ -1824,15 +1807,12 @@ class VideoAdapter(
             b.actionHalo.scaleX = 1f
             b.actionHalo.scaleY = 1f
             b.actionHalo.setPadding(haloPad, haloPad, haloPad, haloPad)
-            val haloColors = when (prefs.videoPillBgStyle) {
-                1 -> intArrayOf(palette.primary, ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.16f))
-                2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
-                3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-                else -> intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 56), ColorUtils.setAlphaComponent(Color.WHITE, 26))
-            }
             b.actionHalo.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                haloColors
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 56),
+                    ColorUtils.setAlphaComponent(Color.WHITE, 26)
+                )
             ).apply {
                 shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
                 if (isHeroResume) {

@@ -4739,28 +4739,18 @@ class MainActivity : AppCompatActivity() {
                 setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#1D222B") else Color.WHITE, fillA))
                 setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, borderA.coerceIn(0, 220)))
             }
-            val pillBgColors = when (bgStyle) {
-                1 -> intArrayOf(palette.primary, ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.16f))
-                2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
-                3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
-                else -> intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 180), ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 22 else 120))
-            }
             previewChip.scaleX = chipScale.coerceIn(0.75f, 1.25f)
             previewChip.scaleY = chipScale.coerceIn(0.75f, 1.25f)
-            previewChip.background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                pillBgColors
-            ).apply {
+            previewChip.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = pillRad
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 28))
                 setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, (borderA * 0.6f).toInt()))
             }
             previewPill.scaleX = pillScale.coerceIn(0.75f, 1.25f)
             previewPill.scaleY = pillScale.coerceIn(0.75f, 1.25f)
-            previewPill.background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                pillBgColors
-            ).apply {
+            previewPill.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = pillRad
+                setColor(palette.primary)
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
             }
         }
@@ -4770,62 +4760,6 @@ class MainActivity : AppCompatActivity() {
             updatePreview()
             onLiveRefresh()
         }
-
-        // Compact Pill Bg selector chips (Glass / Accent / Dark / Clear)
-        val bgOptions = listOf("Glass", "Accent", "Dark", "Clear")
-        val bgRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (6 * d).toInt() }
-        }
-        bgRow.addView(TextView(this).apply {
-            text = "Pill Bg:"
-            textSize = 11f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(palette.textSecondary)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (6 * d).toInt() }
-        })
-        val bgChipViews = mutableListOf<TextView>()
-        fun styleBgChips() {
-            val activeIdx = if (isFolderDlg) prefs.folderPillBgStyle else prefs.videoPillBgStyle
-            bgChipViews.forEachIndexed { idx, tv ->
-                val sel = idx == activeIdx
-                tv.setTextColor(if (sel) Color.WHITE else palette.textPrimary)
-                tv.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 999f * d
-                    setColor(if (sel) palette.primary else if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#E2E8F0"))
-                    setStroke(1, if (sel) ColorUtils.setAlphaComponent(Color.WHITE, 72) else ColorUtils.setAlphaComponent(palette.textPrimary, 42))
-                }
-            }
-        }
-        bgOptions.forEachIndexed { idx, label ->
-            val tv = TextView(this).apply {
-                text = label
-                textSize = 10f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                gravity = android.view.Gravity.CENTER
-                setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx < bgOptions.lastIndex) marginEnd = (4 * d).toInt()
-                }
-                setOnClickListener {
-                    if (isFolderDlg) prefs.folderPillBgStyle = idx else prefs.videoPillBgStyle = idx
-                    styleBgChips()
-                    wrappedRefresh()
-                }
-            }
-            bgChipViews.add(tv)
-            bgRow.addView(tv)
-        }
-        styleBgChips()
-        body.addView(bgRow)
-        resetters.add { styleBgChips() }
 
         if (!pillTargetOptions.isNullOrEmpty() && onPillTargetChange != null) {
             val dropRow = LinearLayout(this).apply {
