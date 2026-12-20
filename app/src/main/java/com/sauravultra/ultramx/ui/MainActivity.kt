@@ -5056,6 +5056,9 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(0, 4)) {
                     prefs.folderBottomThumbRadiusDp = it
+                },
+                CompactSliderSpec("Resume Pill", 70, 130, prefs.resumePillSizePct, 100, "%", setOf(0, 3, 4)) {
+                    prefs.resumePillSizePct = it
                 }
             ),
             onResetAll = {
@@ -5071,6 +5074,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.folderCarouselCardCount = 5
                 prefs.folderCarouselBorderAlpha = 136
                 prefs.folderBottomThumbRadiusDp = 10
+                prefs.resumePillSizePct = 100
             }
         )
     }
@@ -5102,6 +5106,9 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
                     prefs.videoCardHeightPct = it
+                },
+                CompactSliderSpec("Resume Pill", 70, 130, prefs.resumePillSizePct, 100, "%", setOf(0, 1)) {
+                    prefs.resumePillSizePct = it
                 }
             ),
             onResetAll = {
@@ -5112,6 +5119,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.videoFrostBlurPct = 65
                 prefs.videoFrostHeightDp = 6
                 prefs.videoCardHeightPct = 100
+                prefs.resumePillSizePct = 100
             }
         )
     }

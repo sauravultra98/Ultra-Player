@@ -571,6 +571,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("video_card_height_pct", 100).coerceIn(60, 140)
         set(value) = prefs.edit().putInt("video_card_height_pct", value.coerceIn(60, 140)).apply()
 
+    var resumePillSizePct: Int
+        get() = prefs.getInt("resume_pill_size_pct", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("resume_pill_size_pct", value.coerceIn(70, 130)).apply()
+
     var playerUiOpacity: Int
         get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_UI_OPACITY, value.coerceIn(10, 100)).apply()

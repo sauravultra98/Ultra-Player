@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.90
+- **Resume Pill Size Control on Both Tabs (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added a **`Resume Pill`** slider (`70%..130%`) to both the **Folders** and **Videos** tab customize popups, wired live to the **`▶ Resume • XX:XX`** pill on `5 Cards Pills` folders and `CinematicVH` video cards.
+
 ## v1.21.89
 - **Dropdown-Filtered Customize Sliders & Carousel Height (`MainActivity`)**: Added `visibleForTargets` filtering in `showCompactGridCustomizeDialog` so selecting an item in the **Target Pill** dropdown shows only the controls that apply to that element, and renamed `Card Height` to **`Carousel Height`** (`50..200 dp`).
 
