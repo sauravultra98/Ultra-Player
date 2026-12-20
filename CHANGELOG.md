@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.21.83
+- **Carousel & Pill Customization Fixes, 50dp Min Card Height & Pill Background Styles (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
+  1. **Resume / Play Pill Fix (`VideoAdapter`)**: Removed `scaleX`/`scaleY` clipping on `CinematicVH.actionHalo`, replaced with clean proportional padding scaling and wired `videoPillBgStyle` (`Glass`, `Accent`, `Dark`, `Clear`).
+  2. **50dp Min Card Height (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Lowered `folderCardHeightDp` minimum from `85 dp` to **`50 dp`**.
+  3. **Carousel & Bottom Card Controls (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added `Carousel Cards` (`3..5`), `Carousel Border` (`0..220`), and `Bottom Rad` (`0..24 dp`) sliders to the Folder customize popup and wired them into `FolderAdapter.submit()` `styleKey`.
+  4. **Separated Folder Pill vs Meta Pills Targets (`MainActivity`)**: Updated the Folder **Target Pill** dropdown to separate `Folder Pill`, `Meta Pills (Size/Quality)`, `Play Button`, and `Frosted Footer`.
+  5. **Pill Background Style Preferences (`PreferencesManager`, `VideoAdapter`)**: Added `folderPillBgStyle` and `videoPillBgStyle` (`Glass`, `Accent`, `Dark`, `Clear`).
+
 ## v1.21.82
 - **5-Card Header Pills Wiring, Higher Player Bar Blur Max (200%) & Frosted Glass Profile Name Pill (`VideoAdapter`, `PreferencesManager`, `PlayerActivity`, `MainActivity`)**:
   1. **5-Card Header Pills Wired (`VideoAdapter`)**: Connected `folderChipSizePct`, `folderPillSizePct`, `folderPillRadiusDp`, `folderCardBorderAlpha`, and `folderPillTarget` directly to all 5-card carousel header pills (`[📁 Folder]`, count, size, `4K • HD`, `NEW`, and `⋮`).

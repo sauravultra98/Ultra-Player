@@ -5009,7 +5009,7 @@ class MainActivity : AppCompatActivity() {
     private fun showFolderCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Folder Cards",
-            pillTargetOptions = listOf("All Pills", "Play Button", "Frosted Footer", "Header Pills"),
+            pillTargetOptions = listOf("All Pills", "Folder Pill", "Meta Pills (Size/Quality)", "Play Button", "Frosted Footer"),
             initialPillTarget = prefs.folderPillTarget,
             onPillTargetChange = { prefs.folderPillTarget = it },
             onLiveRefresh = {
@@ -5018,6 +5018,9 @@ class MainActivity : AppCompatActivity() {
             sliders = listOf(
                 CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "") {
                     prefs.folderCardBorderAlpha = it
+                },
+                CompactSliderSpec("Card Height", 50, 200, prefs.folderCardHeightDp, 126, " dp") {
+                    prefs.folderCardHeightDp = it
                 },
                 CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%") {
                     prefs.folderPillSizePct = it
@@ -5034,19 +5037,29 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp") {
                     prefs.folderFrostHeightDp = it
                 },
-                CompactSliderSpec("Card Height", 85, 200, prefs.folderCardHeightDp, 126, " dp") {
-                    prefs.folderCardHeightDp = it
+                CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "") {
+                    prefs.folderCarouselCardCount = it
+                },
+                CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "") {
+                    prefs.folderCarouselBorderAlpha = it
+                },
+                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp") {
+                    prefs.folderBottomThumbRadiusDp = it
                 }
             ),
             onResetAll = {
                 prefs.folderPillTarget = 0
+                prefs.folderPillBgStyle = 0
                 prefs.folderCardBorderAlpha = 136
+                prefs.folderCardHeightDp = 126
                 prefs.folderPillSizePct = 100
                 prefs.folderPillRadiusDp = 24
                 prefs.folderChipSizePct = 100
                 prefs.folderFrostBlurPct = 65
                 prefs.folderFrostHeightDp = 8
-                prefs.folderCardHeightDp = 126
+                prefs.folderCarouselCardCount = 5
+                prefs.folderCarouselBorderAlpha = 136
+                prefs.folderBottomThumbRadiusDp = 10
             }
         )
     }

@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderChipSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -331,7 +331,7 @@ class FolderAdapter(
                     vg.setPadding((4 * d).toInt(), (11 * d).toInt(), (4 * d).toInt(), (11 * d).toInt())
                 }
                 if (validVideos.isNotEmpty() && !isFolderCollapsed) {
-                    val heroH = prefs.folderCardHeightDp.coerceIn(85, 200)
+                    val heroH = prefs.folderCardHeightDp.coerceIn(50, 200)
                     var swipeStartX = 0f
                     var swipeStartY = 0f
                     var swipeActive = false
@@ -1663,7 +1663,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1788,19 +1788,22 @@ class VideoAdapter(
             val isHeroResume = prefs.getSavedPosition(video.uriString) > 1500L && video.durationMs > 0L
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isUnwatched = !prefs.isWatched(video.uriString) && !isHeroResume
-            val haloPad = if (isCompact) (3 * d).toInt() else (5 * d).toInt()
             val vPillScale = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 1) {
                 (prefs.videoPillSizePct.coerceIn(70, 130) / 100f)
             } else 1f
-            b.actionHalo.scaleX = vPillScale
-            b.actionHalo.scaleY = vPillScale
+            val haloPad = ((if (isCompact) 3f else 5f) * d * vPillScale).toInt().coerceAtLeast((2 * d).toInt())
+            b.actionHalo.scaleX = 1f
+            b.actionHalo.scaleY = 1f
             b.actionHalo.setPadding(haloPad, haloPad, haloPad, haloPad)
+            val haloColors = when (prefs.videoPillBgStyle) {
+                1 -> intArrayOf(palette.primary, ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.16f))
+                2 -> intArrayOf(Color.parseColor("#CC14171D"), Color.parseColor("#CC0E1014"))
+                3 -> intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT)
+                else -> intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 56), ColorUtils.setAlphaComponent(Color.WHITE, 26))
+            }
             b.actionHalo.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 56),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 26)
-                )
+                haloColors
             ).apply {
                 shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
                 if (isHeroResume) {

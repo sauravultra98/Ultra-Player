@@ -515,12 +515,32 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("folder_frost_height_dp", value.coerceIn(2, 32)).apply()
 
     var folderCardHeightDp: Int
-        get() = prefs.getInt("folder_card_height_dp", 126).coerceIn(85, 200)
-        set(value) = prefs.edit().putInt("folder_card_height_dp", value.coerceIn(85, 200)).apply()
+        get() = prefs.getInt("folder_card_height_dp", 126).coerceIn(50, 200)
+        set(value) = prefs.edit().putInt("folder_card_height_dp", value.coerceIn(50, 200)).apply()
 
     var folderChipSizePct: Int
         get() = prefs.getInt("folder_chip_size_pct", 100).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("folder_chip_size_pct", value.coerceIn(70, 130)).apply()
+
+    var folderCarouselCardCount: Int
+        get() = prefs.getInt("folder_carousel_count", 5).coerceIn(3, 5)
+        set(value) = prefs.edit().putInt("folder_carousel_count", value.coerceIn(3, 5)).apply()
+
+    var folderCarouselBorderAlpha: Int
+        get() = prefs.getInt("folder_carousel_border_alpha", 136).coerceIn(0, 220)
+        set(value) = prefs.edit().putInt("folder_carousel_border_alpha", value.coerceIn(0, 220)).apply()
+
+    var folderBottomThumbRadiusDp: Int
+        get() = prefs.getInt("folder_bottom_thumb_rad_dp", 10).coerceIn(0, 24)
+        set(value) = prefs.edit().putInt("folder_bottom_thumb_rad_dp", value.coerceIn(0, 24)).apply()
+
+    var folderPillBgStyle: Int
+        get() = prefs.getInt("folder_pill_bg_style", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("folder_pill_bg_style", value.coerceIn(0, 3)).apply()
+
+    var videoPillBgStyle: Int
+        get() = prefs.getInt("video_pill_bg_style", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("video_pill_bg_style", value.coerceIn(0, 3)).apply()
 
     // Videos tab long-press profile customizations
     var videoCardBorderAlpha: Int
