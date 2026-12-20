@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.91
+- **Strict Tab-Level Persistence, Target-Filtered Video Sliders & 3-Dot Overlap Fix (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
+  1. **Tab-Isolated Resume Pill Prefs (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Split `resumePillSizePct` into `folderResumePillSizePct` and `videoResumePillSizePct` so Folder and Video tab customizations never overwrite each other when switching tabs.
+  2. **Filtered Video Tab Sliders (`MainActivity`)**: Added `visibleForTargets` to every Video customize slider so changing the target shows only relevant controls.
+  3. **Fixed 3-Dot Overlap on Video Cards (`VideoAdapter`)**: Capped `CinematicVH.tvActionPill` `maxWidth`, `height`, and horizontal padding with `ellipsize = END` so scaling up the Resume pill never overlaps the 3-dot menu icon.
+
 ## v1.21.90
 - **Resume Pill Size Control on Both Tabs (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added a **`Resume Pill`** slider (`70%..130%`) to both the **Folders** and **Videos** tab customize popups, wired live to the **`▶ Resume • XX:XX`** pill on `5 Cards Pills` folders and `CinematicVH` video cards.
 

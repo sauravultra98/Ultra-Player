@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.resumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -614,7 +614,7 @@ class FolderAdapter(
                             tvFooterMeta.text = "${heroVid.resolutionBadge} • ${MediaScanner.formatSize(heroVid.sizeBytes)} • ${folder.name}"
                             val savedMs = prefs.getSavedPosition(heroVid.uriString)
                             if (savedMs > 1500L && heroVid.durationMs > 0L) {
-                                val rScale = prefs.resumePillSizePct.coerceIn(70, 130) / 100f
+                                val rScale = prefs.folderResumePillSizePct.coerceIn(70, 130) / 100f
                                 tvResumePill.text = "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
                                 tvResumePill.textSize = (10.5f * rScale).coerceIn(8f, 15f)
                                 tvResumePill.setPadding(
@@ -1679,7 +1679,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.resumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1897,12 +1897,14 @@ class VideoAdapter(
                 } else {
                     "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
                 }
-                val rScale = prefs.resumePillSizePct.coerceIn(70, 130) / 100f
-                b.tvActionPill.textSize = (if (isCompact) 9f else 11.5f) * rScale
-                val rPadH = ((if (isCompact) 8f else 14f) * d * rScale).toInt()
+                val rScale = prefs.videoResumePillSizePct.coerceIn(70, 130) / 100f
+                b.tvActionPill.textSize = ((if (isCompact) 9f else 11.5f) * rScale).coerceIn(7.5f, 14f)
+                val rPadH = ((if (isCompact) 8f else 14f) * d * rScale).toInt().coerceAtMost((18 * d).toInt())
                 b.tvActionPill.setPadding(rPadH, 0, rPadH, 0)
+                b.tvActionPill.maxWidth = (targetW * if (isCompact) 0.56f else 0.44f).toInt()
+                b.tvActionPill.ellipsize = android.text.TextUtils.TruncateAt.END
                 b.tvActionPill.layoutParams = b.tvActionPill.layoutParams.apply {
-                    height = ((if (isCompact) 26f else 34f) * d * rScale).toInt().coerceIn((20 * d).toInt(), (48 * d).toInt())
+                    height = ((if (isCompact) 26f else 34f) * d * rScale).toInt().coerceIn((20 * d).toInt(), (44 * d).toInt())
                 }
                 b.tvActionPill.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d

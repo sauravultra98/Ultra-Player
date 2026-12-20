@@ -575,6 +575,14 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("resume_pill_size_pct", 100).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("resume_pill_size_pct", value.coerceIn(70, 130)).apply()
 
+    var folderResumePillSizePct: Int
+        get() = prefs.getInt("folder_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("folder_resume_pill_pct", value.coerceIn(70, 130)).apply()
+
+    var videoResumePillSizePct: Int
+        get() = prefs.getInt("video_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("video_resume_pill_pct", value.coerceIn(70, 130)).apply()
+
     var playerUiOpacity: Int
         get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_UI_OPACITY, value.coerceIn(10, 100)).apply()
