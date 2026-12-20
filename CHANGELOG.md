@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.21.81
+- **Complete Chip/Pill Wiring & Live Mini Preview (`VideoAdapter`, `MainActivity`)**:
+  1. **Folder Card Chip & Pill Wiring (`VideoAdapter`)**: Wired `folderChipSizePct`, `folderPillSizePct`, `folderPillRadiusDp`, `folderCardBorderAlpha`, and `folderPillTarget` directly into the folder card header chips (`Videos`, `Size`) and 5-card play button (`playBtn`).
+  2. **Live Mini Preview in Customize Popups (`MainActivity`)**: Added a live preview strip at the top of both **Folder** and **Video** customize dialogs showing border, frosted blur/height, chip size, pill size, and corner radius updating in real time alongside the card list as you drag any slider.
+
 ## v1.21.80
 - **Tab-Level Isolation, Default Indicators + Per-Tweak Reset, Folder Chip Size, Reference Profile Card, Frosted Dropdown & Top-Header Player Customize Popup (`PreferencesManager`, `VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
   1. **Tab-Level Isolation (`MainActivity`)**: Folder card tweaks now strictly update `folderAdapter` (removed `Video Height` from Folder dialog) and Video card tweaks strictly update `videoAdapter`.

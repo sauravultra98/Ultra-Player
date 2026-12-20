@@ -4680,6 +4680,81 @@ class MainActivity : AppCompatActivity() {
         }
         val resetters = mutableListOf<() -> Unit>()
 
+        // Live mini preview showing real border, chip, pill & frost changes
+        val isFolderDlg = title.contains("Folder", ignoreCase = true)
+        val previewCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (6 * d).toInt() }
+        }
+        val previewChip = TextView(this).apply {
+            text = if (isFolderDlg) "12 Videos · 4.2 GB" else "1080p · 420 MB"
+            textSize = 9.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(palette.textPrimary)
+            setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (8 * d).toInt() }
+        }
+        val previewSpacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        }
+        val previewPill = TextView(this).apply {
+            text = if (isFolderDlg) "▶ Play" else "▶ Resume"
+            textSize = 10f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+        }
+        previewCard.addView(previewChip)
+        previewCard.addView(previewSpacer)
+        previewCard.addView(previewPill)
+        body.addView(previewCard)
+
+        fun updatePreview() {
+            val borderA = if (isFolderDlg) prefs.folderCardBorderAlpha else prefs.videoCardBorderAlpha
+            val blurPct = if (isFolderDlg) prefs.folderFrostBlurPct else prefs.videoFrostBlurPct
+            val frostPad = ((if (isFolderDlg) prefs.folderFrostHeightDp else prefs.videoFrostHeightDp).coerceIn(2, 24) * d * 0.65f).toInt().coerceAtLeast((3 * d).toInt())
+            val pillScale = (if (isFolderDlg) prefs.folderPillSizePct else prefs.videoPillSizePct) / 100f
+            val pillRad = (if (isFolderDlg) prefs.folderPillRadiusDp else prefs.videoPillRadiusDp) * d
+            val chipScale = if (isFolderDlg) prefs.folderChipSizePct / 100f else pillScale
+            val fillA = (28 + (blurPct * 1.4f)).toInt().coerceIn(20, 185)
+            previewCard.setPadding((10 * d).toInt(), frostPad, (10 * d).toInt(), frostPad)
+            previewCard.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = pillRad.coerceAtMost(20f * d)
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#1D222B") else Color.WHITE, fillA))
+                setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, borderA.coerceIn(0, 220)))
+            }
+            previewChip.scaleX = chipScale.coerceIn(0.75f, 1.25f)
+            previewChip.scaleY = chipScale.coerceIn(0.75f, 1.25f)
+            previewChip.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = pillRad
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 28))
+                setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, (borderA * 0.6f).toInt()))
+            }
+            previewPill.scaleX = pillScale.coerceIn(0.75f, 1.25f)
+            previewPill.scaleY = pillScale.coerceIn(0.75f, 1.25f)
+            previewPill.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = pillRad
+                setColor(palette.primary)
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+            }
+        }
+        updatePreview()
+
+        val wrappedRefresh = {
+            updatePreview()
+            onLiveRefresh()
+        }
+
         if (!pillTargetOptions.isNullOrEmpty() && onPillTargetChange != null) {
             val dropRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -4749,7 +4824,7 @@ class MainActivity : AppCompatActivity() {
                             return
                         }
                         onPillTargetChange(position)
-                        onLiveRefresh()
+                        wrappedRefresh()
                     }
                     override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
                 }
@@ -4816,7 +4891,7 @@ class MainActivity : AppCompatActivity() {
                         tvVal.text = "$v${spec.suffix}"
                         if (fromUser) {
                             spec.onChange(v)
-                            onLiveRefresh()
+                            wrappedRefresh()
                         }
                     }
                     override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
@@ -4846,7 +4921,7 @@ class MainActivity : AppCompatActivity() {
                 sb.progress = (spec.defaultVal - spec.min).coerceIn(0, sb.max)
                 tvVal.text = "${spec.defaultVal}${spec.suffix}"
                 spec.onChange(spec.defaultVal)
-                onLiveRefresh()
+                wrappedRefresh()
             }
             btnResetOne.setOnClickListener { doResetOne() }
             resetters.add {

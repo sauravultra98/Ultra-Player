@@ -410,7 +410,8 @@ class FolderAdapter(
 
                     // Centered frosted circular glass play button
                     val playBtn = android.widget.FrameLayout(vg.context).apply {
-                        val ps = (40 * d * (prefs.folderPillSizePct / 100f)).toInt().coerceAtLeast((28 * d).toInt())
+                        val psScale = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 1) (prefs.folderPillSizePct / 100f) else 1f
+                        val ps = (40 * d * psScale).toInt().coerceAtLeast((28 * d).toInt())
                         layoutParams = android.widget.FrameLayout.LayoutParams(ps, ps, android.view.Gravity.CENTER).apply {
                             bottomMargin = (8 * d).toInt()
                         }
@@ -989,14 +990,22 @@ class FolderAdapter(
                     val pillStrokeColor = if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 96) else Color.parseColor("#CBD5E1")
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
                     val pillIconTint = if (palette.isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
-                    val iconSz = (11 * d).toInt()
+                    val chipScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
+                        (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
+                    val chipRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) {
+                        prefs.folderPillRadiusDp.coerceIn(0, 32) * d
+                    } else {
+                        999f * d
+                    }
+                    val chipBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
+                    val iconSz = (11 * d * chipScale).toInt().coerceAtLeast((8 * d).toInt())
                     listOf(
                         Pair("${folder.videos.size} Videos", R.drawable.ic_video),
                         Pair(MediaScanner.formatSize(folder.totalSizeBytes), R.drawable.ic_storage_chip)
                     ).forEach { (label, iconRes) ->
                         metaPillsRow.addView(TextView(vg.context).apply {
                             text = label
-                            textSize = 9.5f
+                            textSize = (9.5f * chipScale).coerceIn(7.5f, 14f)
                             typeface = android.graphics.Typeface.DEFAULT_BOLD
                             setTextColor(pillTextColor)
                             gravity = android.view.Gravity.CENTER
@@ -1005,22 +1014,24 @@ class FolderAdapter(
                                 dr.setBounds(0, 0, iconSz, iconSz)
                                 androidx.core.graphics.drawable.DrawableCompat.setTint(dr, pillIconTint)
                                 setCompoundDrawablesRelative(dr, null, null, null)
-                                compoundDrawablePadding = (4 * d).toInt()
+                                compoundDrawablePadding = (4 * d * chipScale).toInt()
                             }
-                            setPadding((7 * d).toInt(), 0, (7 * d).toInt(), 0)
+                            val hPad = (7 * d * chipScale).toInt().coerceAtLeast((5 * d).toInt())
+                            setPadding(hPad, 0, hPad, 0)
+                            val chipH = (22 * d * chipScale).toInt().coerceIn((16 * d).toInt(), (32 * d).toInt())
                             layoutParams = android.widget.LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                                (22 * d).toInt()
+                                chipH
                             ).apply { marginEnd = (4 * d).toInt() }
                             val basePill = android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                                 pillColors
                             ).apply {
-                                cornerRadius = 999f * d
+                                cornerRadius = chipRadPx
                                 setStroke(
-                                    1,
-                                    if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 55)
-                                    else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#94A3B8"), 110)
+                                    if (chipBorderA > 0) 1 else 0,
+                                    if (palette.isDark) androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, (chipBorderA * 0.6f).toInt())
+                                    else androidx.core.graphics.ColorUtils.setAlphaComponent(Color.parseColor("#94A3B8"), (chipBorderA * 0.7f).toInt().coerceIn(0, 220))
                                 )
                             }
                             val glossBand = android.graphics.drawable.GradientDrawable(
@@ -1029,10 +1040,10 @@ class FolderAdapter(
                                     androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 48 else 185),
                                     Color.TRANSPARENT
                                 )
-                            ).apply { cornerRadius = 999f * d }
+                            ).apply { cornerRadius = chipRadPx }
                             background = android.graphics.drawable.LayerDrawable(arrayOf(basePill, glossBand)).apply {
                                 val pad = (1 * d).toInt().coerceAtLeast(1)
-                                setLayerInset(1, pad, pad, pad, (11 * d).toInt())
+                                setLayerInset(1, pad, pad, pad, (chipH * 0.5f).toInt())
                             }
                             elevation = 3.5f * d
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
