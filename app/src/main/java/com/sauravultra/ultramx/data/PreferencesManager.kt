@@ -502,6 +502,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("folder_pill_radius_dp", 24).coerceIn(0, 32)
         set(value) = prefs.edit().putInt("folder_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
+    var folderPillTarget: Int
+        get() = prefs.getInt("folder_pill_target", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("folder_pill_target", value.coerceIn(0, 3)).apply()
+
     var folderFrostBlurPct: Int
         get() = prefs.getInt("folder_frost_blur_pct", 65).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("folder_frost_blur_pct", value.coerceIn(0, 100)).apply()
@@ -526,6 +530,10 @@ class PreferencesManager(context: Context) {
     var videoPillRadiusDp: Int
         get() = prefs.getInt("video_pill_radius_dp", 24).coerceIn(0, 32)
         set(value) = prefs.edit().putInt("video_pill_radius_dp", value.coerceIn(0, 32)).apply()
+
+    var videoPillTarget: Int
+        get() = prefs.getInt("video_pill_target", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("video_pill_target", value.coerceIn(0, 3)).apply()
 
     var videoFrostBlurPct: Int
         get() = prefs.getInt("video_frost_blur_pct", 65).coerceIn(0, 100)

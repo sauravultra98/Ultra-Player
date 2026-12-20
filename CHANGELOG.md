@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.79
+- **Fix Live Customization Controls, Target Pill Dropdown & Logo-Style Check OTA Button (`PreferencesManager`, `VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
+  1. **Live Controls Fixed (`VideoAdapter`, `MainActivity`, `PlayerActivity`)**: Added all folder and video customization prefs (`Border`, `Pill Size`, `Pill Radius`, `Pill Target`, `Frost Blur`, `Frost Height`, `Card Height`, `Video Height`) to `FolderAdapter.submit()` and `VideoAdapter.submit()` `styleKey`s so changes rebind immediately; replaced full pool-clearing `renderCurrentView()` during slider drags with direct `notifyDataSetChanged()` for instant smooth preview without scroll reset; and bumped SeekBar height from `22dp` → `30dp` across customization dialogs.
+  2. **Target Pill Dropdown (`PreferencesManager`, `MainActivity`, `VideoAdapter`)**: Added a sleek **Target Pill** dropdown (`Spinner`) in both **Folder** and **Video** customize popups (`All Pills`, `Play Button` / `Play / Resume Pill`, `Frosted Footer` / `Frosted Bar`, `Header Pills` / `Meta Pills`).
+  3. **Logo-Style Check OTA Button (`MainActivity`)**: Styled **`Check OTA`** with `ThemeEngine.applyPillSurface(palette.primary, white@45, 32f, palette.primary)` and bold white text to match the **ULTRA Player** logo pill.
+
 ## v1.21.78
 - **Unified 2-Column Customizations, Edge Blend, Long-Press Profile Popups, Expanded What's New & Instant Scrub Preview (`PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
   1. **Player UI Long-Press Popup (`PlayerActivity`, `PreferencesManager`)**: Added **Bar Blur** (`0..100%`), **Corner Radius** (`0..48 dp`), **Title Icon Size** (`28..52 dp`), **Bar Border** (`0..200`), **Edge Blend** (`0..100%` horizontal edge fade & margin blend), lowered minimum **Height** from `56 dp` → **`40 dp`**, unified **Width** and **Height** so both bars follow the same sliders, and removed the duplicate bar sliders from Themes.

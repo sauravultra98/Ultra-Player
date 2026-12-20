@@ -2698,7 +2698,7 @@ class PlayerActivity : AppCompatActivity() {
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    (22 * d).toInt()
+                    (30 * d).toInt()
                 )
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {

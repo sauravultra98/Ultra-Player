@@ -1370,21 +1370,22 @@ class MainActivity : AppCompatActivity() {
             strokeWidth = 0
             insetTop = 0
             insetBottom = 0
-            cornerRadius = (999 * d).toInt()
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 999f * d
-                setColor(btnFill)
-                setStroke(1, btnStroke)
-            }
-            elevation = 0f
-            textSize = 11f
+            cornerRadius = (32 * d).toInt()
+            ThemeEngine.applyPillSurface(
+                this,
+                palette.primary,
+                ColorUtils.setAlphaComponent(Color.WHITE, 45),
+                32f,
+                palette.primary
+            )
+            textSize = 11.5f
             minHeight = 0
             minimumHeight = 0
             maxLines = 1
-            setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
+            setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = android.view.Gravity.CENTER
-            setTextColor(android.content.res.ColorStateList.valueOf(btnTextCol))
+            setTextColor(Color.WHITE)
             invalidate()
         }
         updateAboutStorageCard()
@@ -4626,6 +4627,10 @@ class MainActivity : AppCompatActivity() {
     private fun showCompactGridCustomizeDialog(
         title: String,
         sliders: List<CompactSliderSpec>,
+        pillTargetOptions: List<String>? = null,
+        initialPillTarget: Int = 0,
+        onPillTargetChange: ((Int) -> Unit)? = null,
+        onLiveRefresh: () -> Unit = { renderCurrentView() },
         onResetAll: () -> Unit
     ) {
         val d = resources.displayMetrics.density
@@ -4635,12 +4640,79 @@ class MainActivity : AppCompatActivity() {
         }
         val resetters = mutableListOf<() -> Unit>()
 
+        if (!pillTargetOptions.isNullOrEmpty() && onPillTargetChange != null) {
+            val dropRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((10 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * d).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 12f * d
+                    setColor(if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9"))
+                    setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 42) else Color.parseColor("#CBD5E1"))
+                }
+            }
+            dropRow.addView(TextView(this).apply {
+                text = "Target Pill:"
+                textSize = 11.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textSecondary)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+            })
+            val spinner = android.widget.Spinner(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f)
+                adapter = object : android.widget.ArrayAdapter<String>(
+                    this@MainActivity,
+                    android.R.layout.simple_spinner_item,
+                    pillTargetOptions
+                ) {
+                    override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        return (super.getView(position, convertView, parent) as TextView).apply {
+                            textSize = 11.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(palette.primary)
+                        }
+                    }
+                    override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                        return (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                            textSize = 12f
+                            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+                            setTextColor(palette.textPrimary)
+                            setBackgroundColor(if (palette.isDark) Color.parseColor("#181A20") else Color.WHITE)
+                        }
+                    }
+                }
+                setSelection(initialPillTarget.coerceIn(0, pillTargetOptions.lastIndex))
+                onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                    var initialized = false
+                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                        if (!initialized) {
+                            initialized = true
+                            return
+                        }
+                        onPillTargetChange(position)
+                        onLiveRefresh()
+                    }
+                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                }
+            }
+            dropRow.addView(spinner)
+            body.addView(dropRow)
+            resetters.add { spinner.setSelection(0) }
+        }
+
         fun makeCell(spec: CompactSliderSpec): LinearLayout {
             val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, (5 * d).toInt(), 0, (1 * d).toInt())
+                setPadding(0, (4 * d).toInt(), 0, 0)
             }
             val tvLabel = TextView(this).apply {
                 text = spec.label
@@ -4666,17 +4738,20 @@ class MainActivity : AppCompatActivity() {
                 splitTrack = false
                 thumb = androidx.core.content.ContextCompat.getDrawable(this@MainActivity, R.drawable.seekbar_thumb_pill)
                 progressDrawable = ThemeEngine.createProgressDrawable(
-                    d, 7, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                    d, 8, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    (22 * d).toInt()
+                    (30 * d).toInt()
                 )
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
                         val v = spec.min + p
                         tvVal.text = "$v${spec.suffix}"
-                        if (fromUser) spec.onChange(v)
+                        if (fromUser) {
+                            spec.onChange(v)
+                            onLiveRefresh()
+                        }
                     }
                     override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
                     override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
@@ -4737,7 +4812,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 onResetAll()
                 resetters.forEach { it() }
-                renderCurrentView()
+                onLiveRefresh()
             }
         })
 
@@ -4747,37 +4822,45 @@ class MainActivity : AppCompatActivity() {
             title = title,
             bodyView = body,
             positiveText = "Done",
-            onPositive = { renderCurrentView() }
+            onPositive = { onLiveRefresh() }
         )
     }
 
     private fun showFolderCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Folder Cards",
+            pillTargetOptions = listOf("All Pills", "Play Button", "Frosted Footer", "Header Pills"),
+            initialPillTarget = prefs.folderPillTarget,
+            onPillTargetChange = { prefs.folderPillTarget = it },
+            onLiveRefresh = {
+                folderAdapter.notifyDataSetChanged()
+                videoAdapter.notifyDataSetChanged()
+            },
             sliders = listOf(
                 CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "") {
-                    prefs.folderCardBorderAlpha = it; renderCurrentView()
+                    prefs.folderCardBorderAlpha = it
                 },
                 CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%") {
-                    prefs.folderPillSizePct = it; renderCurrentView()
+                    prefs.folderPillSizePct = it
                 },
                 CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp") {
-                    prefs.folderPillRadiusDp = it; renderCurrentView()
+                    prefs.folderPillRadiusDp = it
                 },
                 CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%") {
-                    prefs.folderFrostBlurPct = it; renderCurrentView()
+                    prefs.folderFrostBlurPct = it
                 },
                 CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp") {
-                    prefs.folderFrostHeightDp = it; renderCurrentView()
+                    prefs.folderFrostHeightDp = it
                 },
                 CompactSliderSpec("Card Height", 85, 200, prefs.folderCardHeightDp, 126, " dp") {
-                    prefs.folderCardHeightDp = it; renderCurrentView()
+                    prefs.folderCardHeightDp = it
                 },
                 CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
-                    prefs.videoCardHeightPct = it; renderCurrentView()
+                    prefs.videoCardHeightPct = it
                 }
             ),
             onResetAll = {
+                prefs.folderPillTarget = 0
                 prefs.folderCardBorderAlpha = 136
                 prefs.folderPillSizePct = 100
                 prefs.folderPillRadiusDp = 24
@@ -4792,27 +4875,34 @@ class MainActivity : AppCompatActivity() {
     private fun showVideoCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Video Cards",
+            pillTargetOptions = listOf("All Pills", "Play / Resume Pill", "Frosted Bar", "Meta Pills"),
+            initialPillTarget = prefs.videoPillTarget,
+            onPillTargetChange = { prefs.videoPillTarget = it },
+            onLiveRefresh = {
+                videoAdapter.notifyDataSetChanged()
+            },
             sliders = listOf(
                 CompactSliderSpec("Video Border", 0, 220, prefs.videoCardBorderAlpha, 112, "") {
-                    prefs.videoCardBorderAlpha = it; renderCurrentView()
+                    prefs.videoCardBorderAlpha = it
                 },
                 CompactSliderSpec("Pill Size", 70, 130, prefs.videoPillSizePct, 100, "%") {
-                    prefs.videoPillSizePct = it; renderCurrentView()
+                    prefs.videoPillSizePct = it
                 },
                 CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp") {
-                    prefs.videoPillRadiusDp = it; renderCurrentView()
+                    prefs.videoPillRadiusDp = it
                 },
                 CompactSliderSpec("Bar Blur", 0, 100, prefs.videoFrostBlurPct, 65, "%") {
-                    prefs.videoFrostBlurPct = it; renderCurrentView()
+                    prefs.videoFrostBlurPct = it
                 },
                 CompactSliderSpec("Bar Height", 2, 28, prefs.videoFrostHeightDp, 6, " dp") {
-                    prefs.videoFrostHeightDp = it; renderCurrentView()
+                    prefs.videoFrostHeightDp = it
                 },
                 CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
-                    prefs.videoCardHeightPct = it; renderCurrentView()
+                    prefs.videoCardHeightPct = it
                 }
             ),
             onResetAll = {
+                prefs.videoPillTarget = 0
                 prefs.videoCardBorderAlpha = 112
                 prefs.videoPillSizePct = 100
                 prefs.videoPillRadiusDp = 24

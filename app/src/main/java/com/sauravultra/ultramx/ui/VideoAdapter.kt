@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.videoCardHeightPct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1612,7 +1612,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1738,6 +1738,11 @@ class VideoAdapter(
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isUnwatched = !prefs.isWatched(video.uriString) && !isHeroResume
             val haloPad = if (isCompact) (3 * d).toInt() else (5 * d).toInt()
+            val vPillScale = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 1) {
+                (prefs.videoPillSizePct.coerceIn(70, 130) / 100f)
+            } else 1f
+            b.actionHalo.scaleX = vPillScale
+            b.actionHalo.scaleY = vPillScale
             b.actionHalo.setPadding(haloPad, haloPad, haloPad, haloPad)
             b.actionHalo.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1747,7 +1752,11 @@ class VideoAdapter(
                 )
             ).apply {
                 shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
-                if (isHeroResume) cornerRadius = 999f * d
+                if (isHeroResume) {
+                    cornerRadius = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 1) {
+                        prefs.videoPillRadiusDp.coerceIn(0, 32) * d
+                    } else 999f * d
+                }
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 140))
             }
 
