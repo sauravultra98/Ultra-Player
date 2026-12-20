@@ -1365,16 +1365,16 @@ class MainActivity : AppCompatActivity() {
                 )
             } else {
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 235),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#E2E8F0"), 195)
+                    Color.parseColor("#E8EEF5"),
+                    Color.parseColor("#D5DFEC")
                 )
             }
         ).apply {
             cornerRadius = 999f * d
-            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 112 else 220))
+            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 112) else Color.parseColor("#94A3B8"))
         }
         b.tvProfileName.elevation = 4f * d
-        b.tvProfileName.setTextColor(palette.textPrimary)
+        b.tvProfileName.setTextColor(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"))
 
         val openProfileEditPopup = View.OnClickListener {
             val menuBody = LinearLayout(this).apply {

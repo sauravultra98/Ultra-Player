@@ -1621,13 +1621,15 @@ class PlayerActivity : AppCompatActivity() {
             b.osdCenterCard.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                    ColorUtils.setAlphaComponent(Color.BLACK, 48)
+                    ColorUtils.setAlphaComponent(Color.WHITE, 48),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), 92)
                 )
             ).apply {
-                cornerRadius = 20f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 95))
+                cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 118))
             }
+            b.osdCenterCard.setPadding((22 * d).toInt(), (10 * d).toInt(), (22 * d).toInt(), (10 * d).toInt())
+            b.osdCenterCard.elevation = 6f * d
             b.osdVerticalLabel.setTextColor(Color.WHITE)
             b.osdVerticalIcon.setColorFilter(Color.WHITE)
             val osdIconSize = (34 * d).toInt()
@@ -2675,7 +2677,7 @@ class PlayerActivity : AppCompatActivity() {
                 textSize = 11f
                 maxLines = 1
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textPrimary)
+                setTextColor(Color.WHITE)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val tvVal = TextView(this).apply {
@@ -2688,7 +2690,7 @@ class PlayerActivity : AppCompatActivity() {
                 text = "↺"
                 textSize = 12f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.textSecondary)
+                setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 190))
                 setPadding((5 * d).toInt(), 0, (2 * d).toInt(), 0)
             }
             headerRow.addView(tvLabel)
@@ -2939,12 +2941,12 @@ class PlayerActivity : AppCompatActivity() {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#F5FFFFFF"),
-                    if (palette.isDark) Color.parseColor("#E612141A") else Color.parseColor("#F2F1F5F9")
+                    ColorUtils.setAlphaComponent(Color.parseColor("#1E222B"), 215),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#111318"), 225)
                 )
             ).apply {
                 cornerRadius = 20f * d
-                setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 58) else Color.parseColor("#CBD5E1"))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 72))
             }
         }
 
@@ -2957,7 +2959,7 @@ class PlayerActivity : AppCompatActivity() {
             text = title
             textSize = 13.5f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(palette.textPrimary)
+            setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         topHeader.addView(TextView(this).apply {

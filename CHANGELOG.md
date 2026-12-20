@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.84
+- **Modernized +10s OSD Pill, Dark Frosted Player Customize Popup & Light-Theme Saurav Ultra Pill (`PlayerActivity`, `MainActivity`)**:
+  1. **Modernized `+10s / -10s` OSD Pill (`PlayerActivity`)**: Replaced the tall square card with a sleek rounded frosted glass pill (`cornerRadius = 999dp`, compact horizontal padding, hairline white rim, elevation).
+  2. **Player Bar Customize Popup Contrast (`PlayerActivity`)**: Switched the customize dialog card to a translucent dark frosted glass surface with crisp white labels, visible inactive tracks, and visible white default tick markers regardless of light/dark app theme.
+  3. **Light-Theme `Saurav Ultra` Pill (`MainActivity`)**: Gave the profile name pill above **`Check OTA`** a distinct frosted slate gradient (`#E8EEF5` → `#D5DFEC`), `#94A3B8` border, and `#0F172A` bold text in light theme so it pops clearly.
+
 ## v1.21.83
 - **Carousel & Pill Customization Fixes, 50dp Min Card Height & Pill Background Styles (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
   1. **Resume / Play Pill Fix (`VideoAdapter`)**: Removed `scaleX`/`scaleY` clipping on `CinematicVH.actionHalo`, replaced with clean proportional padding scaling and wired `videoPillBgStyle` (`Glass`, `Accent`, `Dark`, `Clear`).
