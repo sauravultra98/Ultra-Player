@@ -1432,7 +1432,7 @@ class MainActivity : AppCompatActivity() {
         }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
-        b.tvProfileName.setTextColor(palette.textPrimary)
+        b.tvProfileName.setTextColor(Color.WHITE)
         val avatarSz = (45 * d).toInt() // 20% smaller than 56dp
         val avatarPad = (3 * d).toInt()
         b.ivProfileAvatar.layoutParams = b.ivProfileAvatar.layoutParams.apply {

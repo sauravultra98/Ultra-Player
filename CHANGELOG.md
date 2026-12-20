@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.86
+- **Fix `Saurav Ultra` Pill Text Color (`MainActivity`)**: Removed the late `b.tvProfileName.setTextColor(palette.textPrimary)` override so the logo-style accent pill always displays crisp **white** bold text in both Light and Dark themes.
+
 ## v1.21.85
 - **Logo-Style Profile Pill, Decoupled Footer Radius & Saturation-Style Player Customize Popup (`MainActivity`, `VideoAdapter`, `PlayerActivity`)**:
   1. **`Saurav Ultra` Pill (`MainActivity`)**: Styled identically to the **ULTRA Player** logo pill using `ThemeEngine.applyPillSurface(palette.primary, white@45, 999f, palette.primary)` with crisp bold white text.
