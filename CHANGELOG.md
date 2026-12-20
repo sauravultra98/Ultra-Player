@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.21.94
+- **Duration Pill on Already-Played Videos (`VideoAdapter`)**: Kept `midBadgesRow` + `tvDuration` visible (with +20% size and padding) on already-played / resume videos in the **Videos** tab (`CinematicVH`), keeping `NEW` hidden.
+
 ## v1.21.93
 - **Duration Pill +20%, Hide Unused Preview Strip & Live Blur on Player Customize Popup (`VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
   1. **Videos Tab Duration Pill +20% (`VideoAdapter`)**: Increased `tvDuration` text size by 20% (`8.5f` → `10.2f`, `10.5f` → `12.6f`) and scaled pill padding proportionally.

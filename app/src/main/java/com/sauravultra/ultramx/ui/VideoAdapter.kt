@@ -1889,7 +1889,22 @@ class VideoAdapter(
                     setColor(Color.parseColor("#88000000"))
                     setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 78))
                 }
-                b.midBadgesRow.visibility = View.GONE
+                b.midBadgesRow.visibility = View.VISIBLE
+                b.tvNewBadge.visibility = View.GONE
+                b.tvDuration.visibility = View.VISIBLE
+                b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
+                b.tvDuration.textSize = if (isCompact) 10.2f else 12.6f
+                b.tvDuration.setPadding(
+                    if (isCompact) (8.5f * d).toInt() else (11f * d).toInt(),
+                    if (isCompact) (3f * d).toInt() else (4f * d).toInt(),
+                    if (isCompact) (8.5f * d).toInt() else (11f * d).toInt(),
+                    if (isCompact) (3f * d).toInt() else (4f * d).toInt()
+                )
+                b.tvDuration.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 8f * d
+                    setColor(Color.parseColor("#88000000"))
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 52))
+                }
                 b.ivPlayCircle.visibility = View.GONE
                 b.tvActionPill.visibility = View.VISIBLE
                 b.tvActionPill.text = if (isCompact) {
