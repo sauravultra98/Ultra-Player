@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.21.78
+- **Unified 2-Column Customizations, Edge Blend, Long-Press Profile Popups, Expanded What's New & Instant Scrub Preview (`PreferencesManager`, `PlayerActivity`, `VideoAdapter`, `MainActivity`)**:
+  1. **Player UI Long-Press Popup (`PlayerActivity`, `PreferencesManager`)**: Added **Bar Blur** (`0..100%`), **Corner Radius** (`0..48 dp`), **Title Icon Size** (`28..52 dp`), **Bar Border** (`0..200`), **Edge Blend** (`0..100%` horizontal edge fade & margin blend), lowered minimum **Height** from `56 dp` → **`40 dp`**, unified **Width** and **Height** so both bars follow the same sliders, and removed the duplicate bar sliders from Themes.
+  2. **Expandable Options Popup (`PlayerActivity`)**: Increased visible Options limit from `9` to **`12`** (`11` + `More ▾` / `Less ▴`).
+  3. **Folder Tab Profile Long-Press Popup (`MainActivity`, `VideoAdapter`)**: Long-pressing the profile avatar on the **Folders** tab opens a compact **2-column** popup for `Card Border`, `Pill Size`, `Pill Radius`, `Frost Blur`, `Frost Height`, `Card Height`, and `Video Height`.
+  4. **Videos Tab Profile Long-Press Popup (`MainActivity`, `VideoAdapter`)**: Long-pressing the profile avatar on the **Videos** tab opens a compact **2-column** popup for `Video Border`, `Pill Size`, `Pill Radius`, `Bar Blur`, `Bar Height`, and `Video Height`.
+  5. **About / Profile Card Polish (`MainActivity`)**: **What's New** is now expanded by default, the profile card shows only the **`Check OTA`** button, and tapping the profile avatar/name opens a popup for **`Edit Name`** and **`Gallery Photo`**.
+  6. **Instant Progress Bar Scrub Preview (`PlayerActivity`)**: Fixed the dropped-frame condition while actively dragging, lowered throttle (`1500ms` → `350ms`), and added direct file-path + `OPTION_CLOSEST` fallbacks so preview frames appear instantaneously.
+  7. **Compact 2-Column Grids**: All player, folder, and video customization dialogs render in sleek 2-column grids to fit more controls on a single screen.
+
 ## v1.21.77
 - **Compact Bar Customize Popup & Split Player Button Size Sliders (`PreferencesManager`, `PlayerActivity`)**: Refactored the long-press **Customize Title Bar / Progress Bar** dialog into a sleek 2-column compact layout with tighter vertical spacing (`22dp` pill SeekBars, `11sp` labels), split **Player Button Size** into **Center Button** (`playerButtonSizeScalePct`) and **Other Buttons** (`playerSideBtnSizeScalePct`) sliders for `Play` vs `Prev/10s/Next`, and synced slider thumbs on **Reset Defaults**.
 

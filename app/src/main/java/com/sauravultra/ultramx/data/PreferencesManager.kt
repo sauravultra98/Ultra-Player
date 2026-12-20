@@ -446,12 +446,12 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_WIDTH_PCT, value.coerceIn(50, 100)).apply()
 
     var playerTopBarHeightDp: Int
-        get() = prefs.getInt(KEY_PLAYER_TOP_HEIGHT_DP, 94).coerceIn(56, 120)
-        set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_HEIGHT_DP, value.coerceIn(56, 120)).apply()
+        get() = prefs.getInt(KEY_PLAYER_TOP_HEIGHT_DP, 94).coerceIn(40, 120)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_TOP_HEIGHT_DP, value.coerceIn(40, 120)).apply()
 
     var playerBottomBarHeightDp: Int
-        get() = prefs.getInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, 94).coerceIn(56, 120)
-        set(value) = prefs.edit().putInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, value.coerceIn(56, 120)).apply()
+        get() = prefs.getInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, 94).coerceIn(40, 120)
+        set(value) = prefs.edit().putInt(KEY_PLAYER_BOTTOM_HEIGHT_DP, value.coerceIn(40, 120)).apply()
 
     var playerTopBarOffsetDp: Int
         get() = prefs.getInt("player_top_offset_dp", 0).coerceIn(0, 120)
@@ -468,6 +468,76 @@ class PreferencesManager(context: Context) {
     var playerSideBtnSizeScalePct: Int
         get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 130)).apply()
+
+    var playerBarBlurPct: Int
+        get() = prefs.getInt("player_bar_blur_pct", 70).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("player_bar_blur_pct", value.coerceIn(0, 100)).apply()
+
+    var playerBarCornerRadiusDp: Int
+        get() = prefs.getInt("player_bar_corner_dp", 48).coerceIn(0, 48)
+        set(value) = prefs.edit().putInt("player_bar_corner_dp", value.coerceIn(0, 48)).apply()
+
+    var playerTitleIconSizeDp: Int
+        get() = prefs.getInt("player_title_icon_dp", 38).coerceIn(28, 52)
+        set(value) = prefs.edit().putInt("player_title_icon_dp", value.coerceIn(28, 52)).apply()
+
+    var playerBarBorderAlpha: Int
+        get() = prefs.getInt("player_bar_border_alpha", 55).coerceIn(0, 200)
+        set(value) = prefs.edit().putInt("player_bar_border_alpha", value.coerceIn(0, 200)).apply()
+
+    var playerBarEdgeBlendPct: Int
+        get() = prefs.getInt("player_bar_edge_blend_pct", 0).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("player_bar_edge_blend_pct", value.coerceIn(0, 100)).apply()
+
+    // Folder tab long-press profile customizations
+    var folderCardBorderAlpha: Int
+        get() = prefs.getInt("folder_card_border_alpha", 136).coerceIn(0, 220)
+        set(value) = prefs.edit().putInt("folder_card_border_alpha", value.coerceIn(0, 220)).apply()
+
+    var folderPillSizePct: Int
+        get() = prefs.getInt("folder_pill_size_pct", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("folder_pill_size_pct", value.coerceIn(70, 130)).apply()
+
+    var folderPillRadiusDp: Int
+        get() = prefs.getInt("folder_pill_radius_dp", 24).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("folder_pill_radius_dp", value.coerceIn(0, 32)).apply()
+
+    var folderFrostBlurPct: Int
+        get() = prefs.getInt("folder_frost_blur_pct", 65).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("folder_frost_blur_pct", value.coerceIn(0, 100)).apply()
+
+    var folderFrostHeightDp: Int
+        get() = prefs.getInt("folder_frost_height_dp", 8).coerceIn(2, 32)
+        set(value) = prefs.edit().putInt("folder_frost_height_dp", value.coerceIn(2, 32)).apply()
+
+    var folderCardHeightDp: Int
+        get() = prefs.getInt("folder_card_height_dp", 126).coerceIn(85, 200)
+        set(value) = prefs.edit().putInt("folder_card_height_dp", value.coerceIn(85, 200)).apply()
+
+    // Videos tab long-press profile customizations
+    var videoCardBorderAlpha: Int
+        get() = prefs.getInt("video_card_border_alpha", 112).coerceIn(0, 220)
+        set(value) = prefs.edit().putInt("video_card_border_alpha", value.coerceIn(0, 220)).apply()
+
+    var videoPillSizePct: Int
+        get() = prefs.getInt("video_pill_size_pct", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("video_pill_size_pct", value.coerceIn(70, 130)).apply()
+
+    var videoPillRadiusDp: Int
+        get() = prefs.getInt("video_pill_radius_dp", 24).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("video_pill_radius_dp", value.coerceIn(0, 32)).apply()
+
+    var videoFrostBlurPct: Int
+        get() = prefs.getInt("video_frost_blur_pct", 65).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("video_frost_blur_pct", value.coerceIn(0, 100)).apply()
+
+    var videoFrostHeightDp: Int
+        get() = prefs.getInt("video_frost_height_dp", 6).coerceIn(2, 28)
+        set(value) = prefs.edit().putInt("video_frost_height_dp", value.coerceIn(2, 28)).apply()
+
+    var videoCardHeightPct: Int
+        get() = prefs.getInt("video_card_height_pct", 100).coerceIn(60, 140)
+        set(value) = prefs.edit().putInt("video_card_height_pct", value.coerceIn(60, 140)).apply()
 
     var playerUiOpacity: Int
         get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)

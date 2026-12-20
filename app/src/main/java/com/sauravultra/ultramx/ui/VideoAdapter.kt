@@ -291,7 +291,7 @@ class FolderAdapter(
                     vg.setPadding((4 * d).toInt(), (11 * d).toInt(), (4 * d).toInt(), (11 * d).toInt())
                 }
                 if (validVideos.isNotEmpty() && !isFolderCollapsed) {
-                    val heroH = 126
+                    val heroH = prefs.folderCardHeightDp.coerceIn(85, 200)
                     var swipeStartX = 0f
                     var swipeStartY = 0f
                     var swipeActive = false
@@ -394,11 +394,13 @@ class FolderAdapter(
 
                     // Strictly symmetrical 5 visible tiers (2 Left + Hero + 2 Right) with delicate hairline rims:
                     // OuterL: 2dp..30dp (28dp exposed) | InnerL: 30dp..62dp (32dp exposed) | HERO: 62dp..W-62dp | InnerR | OuterR
-                    val ivOuterL = make5Card(80, outerH, 2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 64, 1)
-                    val ivOuterR = make5Card(80, outerH, 2, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, 64, 1)
-                    val ivInnerL = make5Card(92, innerH, 30, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 96, 1)
-                    val ivInnerR = make5Card(92, innerH, 30, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, 96, 1)
-                    val ivHero = make5Card(0, heroH, 62, android.view.Gravity.CENTER, 12f, 1f, 14f, 136, (1f * d).toInt().coerceAtLeast(1))
+                    val fBorder = prefs.folderCardBorderAlpha.coerceIn(0, 220)
+                    val fStrokeW = if (fBorder > 0) (1f * d).toInt().coerceAtLeast(1) else 0
+                    val ivOuterL = make5Card(80, outerH, 2, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, (fBorder * 0.47f).toInt(), fStrokeW)
+                    val ivOuterR = make5Card(80, outerH, 2, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 2f, 0.58f, 10f, (fBorder * 0.47f).toInt(), fStrokeW)
+                    val ivInnerL = make5Card(92, innerH, 30, android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, (fBorder * 0.71f).toInt(), fStrokeW)
+                    val ivInnerR = make5Card(92, innerH, 30, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL, 6f, 0.86f, 12f, (fBorder * 0.71f).toInt(), fStrokeW)
+                    val ivHero = make5Card(0, heroH, 62, android.view.Gravity.CENTER, 12f, 1f, 14f, fBorder, fStrokeW)
 
                     deck.addView(ivOuterL)
                     deck.addView(ivOuterR)
@@ -408,7 +410,7 @@ class FolderAdapter(
 
                     // Centered frosted circular glass play button
                     val playBtn = android.widget.FrameLayout(vg.context).apply {
-                        val ps = (40 * d).toInt()
+                        val ps = (40 * d * (prefs.folderPillSizePct / 100f)).toInt().coerceAtLeast((28 * d).toInt())
                         layoutParams = android.widget.FrameLayout.LayoutParams(ps, ps, android.view.Gravity.CENTER).apply {
                             bottomMargin = (8 * d).toInt()
                         }
@@ -422,7 +424,7 @@ class FolderAdapter(
                             )
                         ).apply {
                             shape = android.graphics.drawable.GradientDrawable.OVAL
-                            setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, 195))
+                            setStroke(fStrokeW, androidx.core.graphics.ColorUtils.setAlphaComponent(Color.WHITE, fBorder.coerceAtLeast(0)))
                         }
                         addView(ImageView(vg.context).apply {
                             setImageResource(R.drawable.ic_play)
@@ -440,12 +442,14 @@ class FolderAdapter(
                     container.addView(deck)
 
                     // --- OVERLAPPING LIGHT FROSTED GLASS BOTTOM FOOTER (4dp edge-to-edge) ---
+                    val frostVPad = (prefs.folderFrostHeightDp.coerceIn(2, 32) * d).toInt()
+                    val fBlurFactor = (prefs.folderFrostBlurPct.coerceIn(0, 100) / 65f).coerceIn(0f, 1.55f)
                     val footer = android.widget.LinearLayout(vg.context).apply {
                         orientation = android.widget.LinearLayout.VERTICAL
                         elevation = 16f * d
                         translationZ = 16f * d
                         clipToOutline = true
-                        setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
+                        setPadding((10 * d).toInt(), frostVPad, (10 * d).toInt(), (frostVPad - (1 * d).toInt()).coerceAtLeast((2 * d).toInt()))
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
@@ -456,15 +460,15 @@ class FolderAdapter(
                     val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
-                        cornerRadiusPx = 15f * d,
-                        tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 74),
+                        cornerRadiusPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d,
+                        tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)),
                         tintBottom = ColorUtils.setAlphaComponent(
                             Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
-                            if (palette.isDark) 82 else 68
+                            ((if (palette.isDark) 82 else 68) * fBlurFactor).toInt().coerceIn(0, 195)
                         ),
-                        strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 112),
-                        strokeWidthPx = 1f,
-                        fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), 120),
+                        strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, fBorder.coerceIn(0, 220)),
+                        strokeWidthPx = if (fBorder > 0) 1f else 0f,
+                        fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * fBlurFactor).toInt().coerceIn(0, 180)),
                         aggressive = true
                     )
                     footer.background = footerBlur
@@ -1664,13 +1668,19 @@ class VideoAdapter(
                 } else {
                     (targetW * 9f / 16f).toInt().coerceAtLeast((196 * d).toInt())
                 }
-                if (prefs.folderCarouselStyle >= 1) (baseH * 0.77f).toInt().coerceAtLeast((140 * d).toInt()) else baseH
+                val styledH = if (prefs.folderCarouselStyle >= 1) (baseH * 0.77f).toInt().coerceAtLeast((140 * d).toInt()) else baseH
+                (styledH * (prefs.videoCardHeightPct.coerceIn(60, 140) / 100f)).toInt().coerceAtLeast((110 * d).toInt())
             }
+            val vBorder = prefs.videoCardBorderAlpha.coerceIn(0, 220)
             b.cardRoot.foreground = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = (if (isCompact) 16f else 18f) * d
                 setColor(Color.TRANSPARENT)
-                setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 55) else ColorUtils.setAlphaComponent(Color.BLACK, 28))
+                setStroke(
+                    if (vBorder > 0) 1 else 0,
+                    if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, vBorder)
+                    else ColorUtils.setAlphaComponent(Color.BLACK, (vBorder * 0.55f).toInt())
+                )
             }
             b.ivThumb.layoutParams = b.ivThumb.layoutParams.apply {
                 width = ViewGroup.LayoutParams.MATCH_PARENT
@@ -1696,24 +1706,26 @@ class VideoAdapter(
                 marginEnd = fm
                 bottomMargin = fm
             }
+            val vFrostPad = (prefs.videoFrostHeightDp.coerceIn(2, 28) * d).toInt()
+            val vBlurFactor = (prefs.videoFrostBlurPct.coerceIn(0, 100) / 65f).coerceIn(0f, 1.55f)
             (b.glassFooter.getChildAt(0) as? ViewGroup)?.setPadding(
                 if (isCompact) (8 * d).toInt() else (12 * d).toInt(),
-                if (isCompact) (4.5f * d).toInt() else (6.5f * d).toInt(),
+                vFrostPad,
                 if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
-                if (isCompact) (4 * d).toInt() else (5.5f * d).toInt()
+                (vFrostPad - (1 * d).toInt()).coerceAtLeast((2 * d).toInt())
             )
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = if (isCompact) 13f * d else 15f * d,
-                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 74),
+                cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
-                    if (palette.isDark) 82 else 68
+                    ((if (palette.isDark) 82 else 68) * vBlurFactor).toInt().coerceIn(0, 195)
                 ),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, 112),
-                strokeWidthPx = 1f,
-                fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), 120),
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(0, 220)),
+                strokeWidthPx = if (vBorder > 0) 1f else 0f,
+                fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * vBlurFactor).toInt().coerceIn(0, 180)),
                 aggressive = true
             )
             b.glassFooter.background = footerDrawable

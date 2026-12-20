@@ -269,6 +269,19 @@ class MainActivity : AppCompatActivity() {
             renderCurrentView()
             updateNavSelection()
         }
+        b.ivProfileAvatar.setOnLongClickListener {
+            when (currentTab) {
+                Tab.FOLDERS -> {
+                    showFolderCustomizeDialog()
+                    true
+                }
+                Tab.VIDEOS -> {
+                    showVideoCustomizeDialog()
+                    true
+                }
+                else -> false
+            }
+        }
 
         val toggleSearch = View.OnClickListener {
             val showing = b.searchBarCard.visibility == View.VISIBLE
@@ -1236,8 +1249,8 @@ class MainActivity : AppCompatActivity() {
         b.aboutAppCard.setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         b.aboutChangelogCard.setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         b.tvAboutBody.visibility = View.GONE
-        b.tvAboutChangelogBody.visibility = View.GONE
-        b.tvAboutChangelogTitle.text = "What's New (Last 3 Versions)   ›"
+        b.tvAboutChangelogBody.visibility = View.VISIBLE
+        b.tvAboutChangelogTitle.text = "What's New (Last 3 Versions)   ▾"
         b.aboutAppCard.setOnClickListener {
             b.tvAboutBody.visibility = if (b.tvAboutBody.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -1250,7 +1263,6 @@ class MainActivity : AppCompatActivity() {
         val heroTag = "profile_hero_3col"
         var heroRow = b.profileCard.findViewWithTag<LinearLayout>(heroTag)
         if (heroRow == null) {
-            // Hide the original empty button row after reparenting its children
             val oldBtnRow = b.btnEditProfileName.parent as? android.view.ViewGroup
             (b.ivProfilePreview.parent as? android.view.ViewGroup)?.removeView(b.ivProfilePreview)
             (b.tvProfileName.parent as? android.view.ViewGroup)?.removeView(b.tvProfileName)
@@ -1272,87 +1284,108 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            val leftCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val centerCol = LinearLayout(this).apply {
+            val profileCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginStart = (12 * d).toInt()
-                    marginEnd = (12 * d).toInt()
-                }
-            }
-            val rightCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-
-            val pillH = (32 * d).toInt()
-            val rowGap = (8 * d).toInt()
-            b.btnEditProfileName.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH).apply {
-                bottomMargin = rowGap
-            }
-            b.btnOpenSettingsFromAbout.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH)
-            b.btnPickAvatarPhoto.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH).apply {
-                bottomMargin = rowGap
-            }
-            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pillH)
-
-            leftCol.addView(b.btnEditProfileName)
-            leftCol.addView(b.btnOpenSettingsFromAbout)
-
-            centerCol.addView(b.ivProfilePreview)
-            centerCol.addView(b.tvProfileName)
+            profileCol.addView(b.ivProfilePreview)
+            profileCol.addView(b.tvProfileName)
             (b.tvProfileName.layoutParams as? LinearLayout.LayoutParams)?.apply {
                 topMargin = (6 * d).toInt()
             }
-            b.tvProfileName.textSize = 14f
+            b.tvProfileName.textSize = 15f
 
-            rightCol.addView(b.btnPickAvatarPhoto)
-            rightCol.addView(b.btnCheckOtaFromAbout)
+            val otaWrap = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (12 * d).toInt() }
+            }
+            val pillH = (36 * d).toInt()
+            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams((118 * d).toInt(), pillH)
+            otaWrap.addView(b.btnCheckOtaFromAbout)
 
-            heroRow.addView(leftCol)
-            heroRow.addView(centerCol)
-            heroRow.addView(rightCol)
+            heroRow.addView(profileCol)
+            heroRow.addView(otaWrap)
             b.profileCard.addView(heroRow, 0)
         }
-        b.btnEditProfileName.text = "✎ Edit Name"
-        b.btnOpenSettingsFromAbout.text = "Themes"
-        b.btnPickAvatarPhoto.text = "Gallery Photo"
+        b.btnEditProfileName.visibility = View.GONE
+        b.btnOpenSettingsFromAbout.visibility = View.GONE
+        b.btnPickAvatarPhoto.visibility = View.GONE
+        b.btnCheckOtaFromAbout.visibility = View.VISIBLE
         b.btnCheckOtaFromAbout.text = "Check OTA"
+
+        val openProfileEditPopup = View.OnClickListener {
+            val menuBody = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+            }
+            fun addMenuBtn(label: String, onClick: () -> Unit) {
+                val tv = TextView(this).apply {
+                    text = label
+                    textSize = 13.5f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = android.view.Gravity.CENTER
+                    setTextColor(palette.textPrimary)
+                    setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (12 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = (8 * d).toInt() }
+                    ThemeEngine.applyPillSurface(
+                        this,
+                        if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9"),
+                        if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 42) else Color.parseColor("#CBD5E1"),
+                        999f,
+                        palette.textPrimary
+                    )
+                    setOnClickListener { onClick() }
+                }
+                menuBody.addView(tv)
+            }
+            addMenuBtn("✎  Edit Name") { showEditProfileNameDialog() }
+            addMenuBtn("🖼  Gallery Photo") { pickAvatarLauncher.launch(arrayOf("image/*")) }
+            ThemeEngine.showStyledDialog(
+                context = this,
+                palette = palette,
+                title = "Edit Profile",
+                bodyView = menuBody,
+                positiveText = "Close",
+                onPositive = {}
+            )
+        }
+        b.ivProfilePreview.setOnClickListener(openProfileEditPopup)
+        b.tvProfileName.setOnClickListener(openProfileEditPopup)
+
         val btnPadV = (4 * d).toInt()
-        val btnPadH = (6 * d).toInt()
+        val btnPadH = (8 * d).toInt()
         val btnFill = if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9")
         val btnStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38) else Color.parseColor("#CBD5E1")
         val btnTextCol = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
-        listOf(b.btnEditProfileName, b.btnOpenSettingsFromAbout, b.btnPickAvatarPhoto, b.btnCheckOtaFromAbout).forEach { btn ->
-            btn.backgroundTintList = null
-            btn.strokeWidth = 0
-            btn.insetTop = 0
-            btn.insetBottom = 0
-            btn.cornerRadius = (999 * d).toInt()
-            btn.background = android.graphics.drawable.GradientDrawable().apply {
+        b.btnCheckOtaFromAbout.apply {
+            backgroundTintList = null
+            strokeWidth = 0
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = (999 * d).toInt()
+            background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
                 setColor(btnFill)
                 setStroke(1, btnStroke)
             }
-            btn.elevation = 0f
-            btn.textSize = 10f
-            btn.minHeight = 0
-            btn.minimumHeight = 0
-            btn.maxLines = 1
-            btn.setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
-            btn.setTypeface(null, android.graphics.Typeface.BOLD)
-            btn.gravity = android.view.Gravity.CENTER
-            btn.setTextColor(android.content.res.ColorStateList.valueOf(btnTextCol))
-            btn.invalidate()
+            elevation = 0f
+            textSize = 11f
+            minHeight = 0
+            minimumHeight = 0
+            maxLines = 1
+            setPadding(btnPadH, btnPadV, btnPadH, btnPadV)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.content.res.ColorStateList.valueOf(btnTextCol))
+            invalidate()
         }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
@@ -3341,21 +3374,7 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardVideo, "Show FPS, Size & Quality Badges", prefs.showVideoProMeta) {
             prefs.showVideoProMeta = it; refreshAll()
         }
-        addSeekSlider(cardVideo, "Progress Bar Thickness", 4, 14, prefs.progressThicknessDp, "dp") {
-            prefs.progressThicknessDp = it; refreshAll()
-        }
-        addSeekSlider(cardVideo, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
-            prefs.playerTopBarWidthPct = it; refreshAll()
-        }
-        addSeekSlider(cardVideo, "Player Title Bar Height", 56, 120, prefs.playerTopBarHeightDp, "dp") {
-            prefs.playerTopBarHeightDp = it; refreshAll()
-        }
-        addSeekSlider(cardVideo, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
-            prefs.playerSeekWidthPct = it; refreshAll()
-        }
-        addSeekSlider(cardVideo, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
-            prefs.playerBottomBarHeightDp = it; refreshAll()
-        }
+        // Player bar dimensions, thickness, blur, radius, border, icon size & edge blend moved to long-press popup in PlayerActivity.
         val popupPreviewBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
@@ -4593,5 +4612,214 @@ class MainActivity : AppCompatActivity() {
             putExtra(PlayerActivity.EXTRA_URI, uri.toString())
             putExtra(PlayerActivity.EXTRA_TITLE, title)
         })
+    }
+    private data class CompactSliderSpec(
+        val label: String,
+        val min: Int,
+        val max: Int,
+        val current: Int,
+        val defaultVal: Int,
+        val suffix: String,
+        val onChange: (Int) -> Unit
+    )
+
+    private fun showCompactGridCustomizeDialog(
+        title: String,
+        sliders: List<CompactSliderSpec>,
+        onResetAll: () -> Unit
+    ) {
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((2 * d).toInt(), 0, (2 * d).toInt(), 0)
+        }
+        val resetters = mutableListOf<() -> Unit>()
+
+        fun makeCell(spec: CompactSliderSpec): LinearLayout {
+            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, (5 * d).toInt(), 0, (1 * d).toInt())
+            }
+            val tvLabel = TextView(this).apply {
+                text = spec.label
+                textSize = 11f
+                maxLines = 1
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val tvVal = TextView(this).apply {
+                text = "${spec.current}${spec.suffix}"
+                textSize = 10.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.primary)
+            }
+            header.addView(tvLabel)
+            header.addView(tvVal)
+            cell.addView(header)
+
+            val sb = android.widget.SeekBar(this).apply {
+                this.max = (spec.max - spec.min).coerceAtLeast(1)
+                progress = (spec.current - spec.min).coerceIn(0, this.max)
+                splitTrack = false
+                thumb = androidx.core.content.ContextCompat.getDrawable(this@MainActivity, R.drawable.seekbar_thumb_pill)
+                progressDrawable = ThemeEngine.createProgressDrawable(
+                    d, 7, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (22 * d).toInt()
+                )
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                        val v = spec.min + p
+                        tvVal.text = "$v${spec.suffix}"
+                        if (fromUser) spec.onChange(v)
+                    }
+                    override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+                })
+            }
+            resetters.add {
+                sb.progress = (spec.defaultVal - spec.min).coerceIn(0, sb.max)
+                tvVal.text = "${spec.defaultVal}${spec.suffix}"
+            }
+            cell.addView(sb)
+            return cell
+        }
+
+        sliders.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val left = makeCell(pair[0])
+            left.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = if (pair.size > 1) (8 * d).toInt() else 0
+            }
+            row.addView(left)
+            if (pair.size > 1) {
+                val right = makeCell(pair[1])
+                right.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = (8 * d).toInt()
+                }
+                row.addView(right)
+            }
+            body.addView(row)
+        }
+
+        body.addView(TextView(this).apply {
+            text = "Reset Defaults"
+            textSize = 11f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(palette.primary)
+            setPadding((12 * d).toInt(), (5 * d).toInt(), (12 * d).toInt(), (5 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (6 * d).toInt()
+                gravity = android.view.Gravity.END
+            }
+            ThemeEngine.applyPillSurface(
+                this,
+                ColorUtils.setAlphaComponent(palette.primary, 24),
+                ColorUtils.setAlphaComponent(palette.primary, 80),
+                999f,
+                palette.primary
+            )
+            setOnClickListener {
+                onResetAll()
+                resetters.forEach { it() }
+                renderCurrentView()
+            }
+        })
+
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = title,
+            bodyView = body,
+            positiveText = "Done",
+            onPositive = { renderCurrentView() }
+        )
+    }
+
+    private fun showFolderCustomizeDialog() {
+        showCompactGridCustomizeDialog(
+            title = "Customize Folder Cards",
+            sliders = listOf(
+                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "") {
+                    prefs.folderCardBorderAlpha = it; renderCurrentView()
+                },
+                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%") {
+                    prefs.folderPillSizePct = it; renderCurrentView()
+                },
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp") {
+                    prefs.folderPillRadiusDp = it; renderCurrentView()
+                },
+                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%") {
+                    prefs.folderFrostBlurPct = it; renderCurrentView()
+                },
+                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp") {
+                    prefs.folderFrostHeightDp = it; renderCurrentView()
+                },
+                CompactSliderSpec("Card Height", 85, 200, prefs.folderCardHeightDp, 126, " dp") {
+                    prefs.folderCardHeightDp = it; renderCurrentView()
+                },
+                CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
+                    prefs.videoCardHeightPct = it; renderCurrentView()
+                }
+            ),
+            onResetAll = {
+                prefs.folderCardBorderAlpha = 136
+                prefs.folderPillSizePct = 100
+                prefs.folderPillRadiusDp = 24
+                prefs.folderFrostBlurPct = 65
+                prefs.folderFrostHeightDp = 8
+                prefs.folderCardHeightDp = 126
+                prefs.videoCardHeightPct = 100
+            }
+        )
+    }
+
+    private fun showVideoCustomizeDialog() {
+        showCompactGridCustomizeDialog(
+            title = "Customize Video Cards",
+            sliders = listOf(
+                CompactSliderSpec("Video Border", 0, 220, prefs.videoCardBorderAlpha, 112, "") {
+                    prefs.videoCardBorderAlpha = it; renderCurrentView()
+                },
+                CompactSliderSpec("Pill Size", 70, 130, prefs.videoPillSizePct, 100, "%") {
+                    prefs.videoPillSizePct = it; renderCurrentView()
+                },
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp") {
+                    prefs.videoPillRadiusDp = it; renderCurrentView()
+                },
+                CompactSliderSpec("Bar Blur", 0, 100, prefs.videoFrostBlurPct, 65, "%") {
+                    prefs.videoFrostBlurPct = it; renderCurrentView()
+                },
+                CompactSliderSpec("Bar Height", 2, 28, prefs.videoFrostHeightDp, 6, " dp") {
+                    prefs.videoFrostHeightDp = it; renderCurrentView()
+                },
+                CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
+                    prefs.videoCardHeightPct = it; renderCurrentView()
+                }
+            ),
+            onResetAll = {
+                prefs.videoCardBorderAlpha = 112
+                prefs.videoPillSizePct = 100
+                prefs.videoPillRadiusDp = 24
+                prefs.videoFrostBlurPct = 65
+                prefs.videoFrostHeightDp = 6
+                prefs.videoCardHeightPct = 100
+            }
+        )
     }
 }

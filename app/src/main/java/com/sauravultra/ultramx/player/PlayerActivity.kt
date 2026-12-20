@@ -843,7 +843,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun requestScrubFrame(targetMs: Long) {
-        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 1500L && scrubPreviewThumb?.drawable != null) {
+        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 350L && scrubPreviewThumb?.drawable != null) {
             return
         }
         pendingScrubDecodeMs = targetMs
@@ -859,27 +859,51 @@ class PlayerActivity : AppCompatActivity() {
                     if (scrubRetrieverUri != uriStr || scrubRetriever == null) {
                         runCatching { scrubRetriever?.release() }
                         val r = android.media.MediaMetadataRetriever()
-                        r.setDataSource(this@PlayerActivity, Uri.parse(uriStr))
-                        scrubRetriever = r
-                        scrubRetrieverUri = uriStr
-                    }
-                    val bmp = runCatching {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
-                            scrubRetriever?.getScaledFrameAtTime(
-                                msToDecode * 1000L,
-                                android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                                320,
-                                180
-                            )
-                        } else {
-                            scrubRetriever?.getFrameAtTime(
-                                msToDecode * 1000L,
-                                android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-                            )
+                        val uri = Uri.parse(uriStr)
+                        var opened = runCatching {
+                            r.setDataSource(this@PlayerActivity, uri)
+                            true
+                        }.getOrDefault(false)
+                        if (!opened) {
+                            val resolvedPath = runCatching {
+                                if (uri.scheme == "file") uri.path
+                                else contentResolver.query(uri, arrayOf(android.provider.MediaStore.Video.Media.DATA), null, null, null)?.use { c ->
+                                    if (c.moveToFirst()) c.getString(0) else null
+                                }
+                            }.getOrNull()
+                            if (!resolvedPath.isNullOrBlank()) {
+                                opened = runCatching {
+                                    r.setDataSource(resolvedPath)
+                                    true
+                                }.getOrDefault(false)
+                            }
                         }
-                    }.getOrNull()
+                        if (opened) {
+                            scrubRetriever = r
+                            scrubRetrieverUri = uriStr
+                        } else {
+                            runCatching { r.release() }
+                        }
+                    }
+                    val retriever = scrubRetriever
+                    val timeUs = msToDecode * 1000L
+                    val bmp = if (retriever != null) {
+                        val tryOption = { opt: Int ->
+                            runCatching {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+                                    retriever.getScaledFrameAtTime(timeUs, opt, 320, 180)
+                                } else {
+                                    retriever.getFrameAtTime(timeUs, opt)
+                                }
+                            }.getOrNull()
+                        }
+                        tryOption(android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                            ?: tryOption(android.media.MediaMetadataRetriever.OPTION_CLOSEST)
+                            ?: tryOption(android.media.MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
+                            ?: runCatching { retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST) }.getOrNull()
+                    } else null
                     lastScrubDecodeMs = msToDecode
-                    if (bmp != null && pendingScrubDecodeMs < 0L && isUserSeeking) {
+                    if (bmp != null && isUserSeeking) {
                         runOnUiThread {
                             if (!isFinishing && !isDestroyed && isUserSeeking) {
                                 scrubPreviewThumb?.setImageBitmap(bmp)
@@ -1018,12 +1042,12 @@ class PlayerActivity : AppCompatActivity() {
             }
         )
 
-        val visibleActions = if (!toolsExpanded && actions.size > 9) {
-            actions.take(8) + ToolItem("More ▾", true) {
+        val visibleActions = if (!toolsExpanded && actions.size > 12) {
+            actions.take(11) + ToolItem("More ▾", true) {
                 toolsExpanded = true
                 rebuildToolsGrid()
             }
-        } else if (actions.size > 9) {
+        } else if (actions.size > 12) {
             actions + ToolItem("Less ▴", true) {
                 toolsExpanded = false
                 rebuildToolsGrid()
@@ -1500,29 +1524,42 @@ class PlayerActivity : AppCompatActivity() {
                 ColorUtils.setAlphaComponent(Color.BLACK, 52)
             )
         }
-        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, 55)
-        b.playerTopBar.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            ribbonColors
-        ).apply {
-            cornerRadius = 999f * d
-            setStroke(1, ribbonStroke)
+        val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
+        val effectiveBorderAlpha = (prefs.playerBarBorderAlpha.coerceIn(0, 200) * (1f - edgeBlend * 0.85f)).toInt()
+        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, effectiveBorderAlpha)
+        val ribbonStrokeW = if (effectiveBorderAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
+        val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
+        val barDrawable = {
+            if (edgeBlend > 0.01f) {
+                val midCol = ribbonColors[1]
+                val edgeCol = ColorUtils.setAlphaComponent(midCol, (Color.alpha(midCol) * (1f - edgeBlend)).toInt())
+                android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(edgeCol, ribbonColors[0], ribbonColors[1], ribbonColors[0], edgeCol)
+                ).apply {
+                    cornerRadius = barCornerPx
+                    setStroke(ribbonStrokeW, ribbonStroke)
+                }
+            } else {
+                android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    ribbonColors
+                ).apply {
+                    cornerRadius = barCornerPx
+                    setStroke(ribbonStrokeW, ribbonStroke)
+                }
+            }
         }
+        b.playerTopBar.background = barDrawable()
         (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mH = (20 * d).toInt()
+            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
             val mV = (14 * d).toInt()
             setMargins(mH, mV, mH, 0)
             b.playerTopBar.layoutParams = this
         }
-        b.playerBottomBar.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            ribbonColors
-        ).apply {
-            cornerRadius = 999f * d
-            setStroke(1, ribbonStroke)
-        }
+        b.playerBottomBar.background = barDrawable()
         (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mH = (20 * d).toInt()
+            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
             val mV = (14 * d).toInt()
             setMargins(mH, 0, mH, mV)
             b.playerBottomBar.layoutParams = this
@@ -1747,15 +1784,24 @@ class PlayerActivity : AppCompatActivity() {
         b.btnCloseTools.setColorFilter(palette.textPrimary)
         b.btnCloseFilters.setColorFilter(palette.textPrimary)
 
+        val unifiedBarW = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
+        val unifiedBarH = (prefs.playerBottomBarHeightDp.coerceIn(40, 120) * d).toInt()
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
-            matchConstraintPercentWidth = (prefs.playerTopBarWidthPct.coerceIn(50, 100) / 100f)
-            height = (prefs.playerTopBarHeightDp.coerceIn(56, 120) * d).toInt()
+            matchConstraintPercentWidth = unifiedBarW
+            height = unifiedBarH
             topMargin = (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
-            matchConstraintPercentWidth = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
-            height = (prefs.playerBottomBarHeightDp.coerceIn(56, 120) * d).toInt()
+            matchConstraintPercentWidth = unifiedBarW
+            height = unifiedBarH
             bottomMargin = (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+        }
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+        listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
+            ic.layoutParams = ic.layoutParams.apply {
+                width = titleIconSz
+                height = titleIconSz
+            }
         }
         b.playerTopBar.setOnLongClickListener {
             showBarCustomizeDialog(isTopBar = true)
@@ -1846,9 +1892,11 @@ class PlayerActivity : AppCompatActivity() {
         if (openSheet != null) {
             targets.add(openSheet to 24f * d)
         } else if (isControlsVisible) {
+            val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
+            listOf(b.playerTopBar, b.playerBottomBar).forEach { v ->
+                targets.add(v to minOf(barCornerPx, minOf(v.width, v.height) * 0.5f))
+            }
             listOf(
-                b.playerTopBar,
-                b.playerBottomBar,
                 b.btnPrevVideo,
                 b.btnRew10,
                 b.btnPlayPause,
@@ -1884,7 +1932,7 @@ class PlayerActivity : AppCompatActivity() {
         val blurStrength = if (openSheet != null) {
             (prefs.popupMenuBlur.coerceIn(25, 100) / 68f).coerceIn(0.85f, 1.45f)
         } else {
-            1.15f
+            ((prefs.playerBarBlurPct.coerceIn(0, 100) / 100f) * 1.65f).coerceIn(0f, 1.8f)
         }
         b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength)
     }
@@ -2692,17 +2740,72 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         fun applyLive() {
+            val unifiedW = prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f
+            val unifiedH = (prefs.playerBottomBarHeightDp.coerceIn(40, 120) * d).toInt()
             val lpTop = b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            lpTop.matchConstraintPercentWidth = prefs.playerTopBarWidthPct / 100f
-            lpTop.height = (prefs.playerTopBarHeightDp * d).toInt()
+            lpTop.matchConstraintPercentWidth = unifiedW
+            lpTop.height = unifiedH
             lpTop.topMargin = (prefs.playerTopBarOffsetDp * d).toInt()
             b.playerTopBar.layoutParams = lpTop
 
             val lpBot = b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            lpBot.matchConstraintPercentWidth = prefs.playerSeekWidthPct / 100f
-            lpBot.height = (prefs.playerBottomBarHeightDp * d).toInt()
+            lpBot.matchConstraintPercentWidth = unifiedW
+            lpBot.height = unifiedH
             lpBot.bottomMargin = (prefs.playerBottomBarOffsetDp * d).toInt()
             b.playerBottomBar.layoutParams = lpBot
+
+            val liquidGlass = prefs.playerLiquidGlassBlur
+            val ribbonColors = if (liquidGlass) {
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                )
+            } else {
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                    ColorUtils.setAlphaComponent(Color.BLACK, 52)
+                )
+            }
+            val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
+            val effBorderAlpha = (prefs.playerBarBorderAlpha.coerceIn(0, 200) * (1f - edgeBlend * 0.85f)).toInt()
+            val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, effBorderAlpha)
+            val ribbonStrokeW = if (effBorderAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
+            val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
+            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
+            listOf(b.playerTopBar, b.playerBottomBar).forEach { bar ->
+                bar.background = if (edgeBlend > 0.01f) {
+                    val midCol = ribbonColors[1]
+                    val edgeCol = ColorUtils.setAlphaComponent(midCol, (Color.alpha(midCol) * (1f - edgeBlend)).toInt())
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(edgeCol, ribbonColors[0], ribbonColors[1], ribbonColors[0], edgeCol)
+                    ).apply {
+                        cornerRadius = barCornerPx
+                        setStroke(ribbonStrokeW, ribbonStroke)
+                    }
+                } else {
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        ribbonColors
+                    ).apply {
+                        cornerRadius = barCornerPx
+                        setStroke(ribbonStrokeW, ribbonStroke)
+                    }
+                }
+                (bar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
+                    marginStart = mH
+                    marginEnd = mH
+                    bar.layoutParams = this
+                }
+            }
+
+            val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+            listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
+                ic.layoutParams = ic.layoutParams.apply {
+                    width = titleIconSz
+                    height = titleIconSz
+                }
+            }
 
             val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, 72)
             b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
@@ -2726,40 +2829,53 @@ class PlayerActivity : AppCompatActivity() {
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
-        if (isTopBar) {
-            addSliderPair(
-                makeSliderCell("Width", 55, 100, prefs.playerTopBarWidthPct, 100, "%") {
-                    prefs.playerTopBarWidthPct = it; applyLive()
-                },
-                makeSliderCell("Height", 56, 120, prefs.playerTopBarHeightDp, 94, " dp") {
-                    prefs.playerTopBarHeightDp = it; applyLive()
-                }
-            )
-            addSliderPair(
+        // Row 1: Unified Width & Height (40..120 dp) for BOTH bars
+        addSliderPair(
+            makeSliderCell("Both Bar Width", 50, 100, prefs.playerSeekWidthPct, 88, "%") {
+                prefs.playerSeekWidthPct = it
+                prefs.playerTopBarWidthPct = it
+                applyLive()
+            },
+            makeSliderCell("Both Bar Height", 40, 120, prefs.playerBottomBarHeightDp, 94, " dp") {
+                prefs.playerBottomBarHeightDp = it
+                prefs.playerTopBarHeightDp = it
+                applyLive()
+            }
+        )
+        // Row 2: Blur Level & Corner Radius (both bars)
+        addSliderPair(
+            makeSliderCell("Bar Blur", 0, 100, prefs.playerBarBlurPct, 70, "%") {
+                prefs.playerBarBlurPct = it; applyLive()
+            },
+            makeSliderCell("Corner Radius", 0, 48, prefs.playerBarCornerRadiusDp, 48, " dp") {
+                prefs.playerBarCornerRadiusDp = it; applyLive()
+            }
+        )
+        // Row 3: Border & Title Icon Size
+        addSliderPair(
+            makeSliderCell("Bar Border", 0, 200, prefs.playerBarBorderAlpha, 55, "") {
+                prefs.playerBarBorderAlpha = it; applyLive()
+            },
+            makeSliderCell("Title Icon Size", 28, 52, prefs.playerTitleIconSizeDp, 38, " dp") {
+                prefs.playerTitleIconSizeDp = it; applyLive()
+            }
+        )
+        // Row 4: Bar Offset & Progress Bar Thickness
+        addSliderPair(
+            if (isTopBar) {
                 makeSliderCell("Top Offset", 0, 120, prefs.playerTopBarOffsetDp, 0, " dp") {
                     prefs.playerTopBarOffsetDp = it; applyLive()
-                },
-                null
-            )
-        } else {
-            addSliderPair(
-                makeSliderCell("Width", 55, 100, prefs.playerSeekWidthPct, 88, "%") {
-                    prefs.playerSeekWidthPct = it; applyLive()
-                },
-                makeSliderCell("Height", 56, 120, prefs.playerBottomBarHeightDp, 94, " dp") {
-                    prefs.playerBottomBarHeightDp = it; applyLive()
                 }
-            )
-            addSliderPair(
+            } else {
                 makeSliderCell("Bottom Offset", 0, 120, prefs.playerBottomBarOffsetDp, 0, " dp") {
                     prefs.playerBottomBarOffsetDp = it; applyLive()
-                },
-                makeSliderCell("Bar Thickness", 2, 14, prefs.progressThicknessDp, 6, " dp") {
-                    prefs.progressThicknessDp = it; applyLive()
                 }
-            )
-        }
-
+            },
+            makeSliderCell("Seek Thickness", 2, 14, prefs.progressThicknessDp, 6, " dp") {
+                prefs.progressThicknessDp = it; applyLive()
+            }
+        )
+        // Row 5: Center Button & Other Buttons
         addSliderPair(
             makeSliderCell("Center Button", 70, 130, prefs.playerButtonSizeScalePct, 100, "%") {
                 prefs.playerButtonSizeScalePct = it; applyLive()
@@ -2767,6 +2883,13 @@ class PlayerActivity : AppCompatActivity() {
             makeSliderCell("Other Buttons", 70, 130, prefs.playerSideBtnSizeScalePct, 100, "%") {
                 prefs.playerSideBtnSizeScalePct = it; applyLive()
             }
+        )
+        // Row 6: Edge Blend (progress bar & title bar)
+        addSliderPair(
+            makeSliderCell("Edge Blend", 0, 100, prefs.playerBarEdgeBlendPct, 0, "%") {
+                prefs.playerBarEdgeBlendPct = it; applyLive()
+            },
+            null
         )
 
         body.addView(TextView(this).apply {
@@ -2791,16 +2914,18 @@ class PlayerActivity : AppCompatActivity() {
                 palette.primary
             )
             setOnClickListener {
-                if (isTopBar) {
-                    prefs.playerTopBarWidthPct = 100
-                    prefs.playerTopBarHeightDp = 94
-                    prefs.playerTopBarOffsetDp = 0
-                } else {
-                    prefs.playerSeekWidthPct = 88
-                    prefs.playerBottomBarHeightDp = 94
-                    prefs.playerBottomBarOffsetDp = 0
-                    prefs.progressThicknessDp = 6
-                }
+                prefs.playerSeekWidthPct = 88
+                prefs.playerTopBarWidthPct = 88
+                prefs.playerBottomBarHeightDp = 94
+                prefs.playerTopBarHeightDp = 94
+                prefs.playerTopBarOffsetDp = 0
+                prefs.playerBottomBarOffsetDp = 0
+                prefs.playerBarBlurPct = 70
+                prefs.playerBarCornerRadiusDp = 48
+                prefs.playerBarBorderAlpha = 55
+                prefs.playerBarEdgeBlendPct = 0
+                prefs.playerTitleIconSizeDp = 38
+                prefs.progressThicknessDp = 6
                 prefs.playerButtonSizeScalePct = 100
                 prefs.playerSideBtnSizeScalePct = 100
                 resetters.forEach { it() }
