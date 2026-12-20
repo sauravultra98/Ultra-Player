@@ -1260,7 +1260,7 @@ class MainActivity : AppCompatActivity() {
             b.tvAboutChangelogTitle.text = if (open) "What's New (Last 3 Versions)   ▾" else "What's New (Last 3 Versions)   ›"
         }
         b.aboutAppCard.visibility = View.GONE
-        val heroTag = "profile_hero_3col"
+        val heroTag = "profile_hero_ref"
         var heroRow = b.profileCard.findViewWithTag<LinearLayout>(heroTag)
         if (heroRow == null) {
             val oldBtnRow = b.btnEditProfileName.parent as? android.view.ViewGroup
@@ -1273,6 +1273,8 @@ class MainActivity : AppCompatActivity() {
             if (oldBtnRow != null && oldBtnRow != b.profileCard) {
                 oldBtnRow.visibility = View.GONE
             }
+            // Remove any prior hero row
+            b.profileCard.findViewWithTag<View>("profile_hero_3col")?.let { b.profileCard.removeView(it) }
 
             heroRow = LinearLayout(this).apply {
                 tag = heroTag
@@ -1284,32 +1286,62 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            val profileCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            // Left: thick frosted halo ring around circular avatar
+            val ringSz = (92 * d).toInt()
+            val ringPad = (7 * d).toInt()
+            val avatarRing = android.widget.FrameLayout(this).apply {
+                tag = "profile_avatar_ring"
+                layoutParams = LinearLayout.LayoutParams(ringSz, ringSz).apply {
+                    marginEnd = (16 * d).toInt()
+                }
+                setPadding(ringPad, ringPad, ringPad, ringPad)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
+                    setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
+                }
+                elevation = 2f * d
             }
-            profileCol.addView(b.ivProfilePreview)
-            profileCol.addView(b.tvProfileName)
-            (b.tvProfileName.layoutParams as? LinearLayout.LayoutParams)?.apply {
-                topMargin = (6 * d).toInt()
+            b.ivProfilePreview.layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            b.ivProfilePreview.setPadding(0, 0, 0, 0)
+            b.ivProfilePreview.scaleType = ImageView.ScaleType.CENTER_CROP
+            b.ivProfilePreview.clipToOutline = true
+            b.ivProfilePreview.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, v.width, v.height)
+                }
             }
-            b.tvProfileName.textSize = 15f
+            avatarRing.addView(b.ivProfilePreview)
 
-            val otaWrap = LinearLayout(this).apply {
+            // Right: 2 stacked full-pill buttons (Name pill + Check OTA pill)
+            val rightStack = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = (12 * d).toInt() }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val pillH = (36 * d).toInt()
-            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams((118 * d).toInt(), pillH)
-            otaWrap.addView(b.btnCheckOtaFromAbout)
+            val pillH = (42 * d).toInt()
+            b.tvProfileName.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                pillH
+            ).apply { bottomMargin = (10 * d).toInt() }
+            b.tvProfileName.gravity = android.view.Gravity.CENTER
+            b.tvProfileName.textSize = 15f
+            b.tvProfileName.setTypeface(null, android.graphics.Typeface.BOLD)
+            b.tvProfileName.maxLines = 1
+            b.tvProfileName.ellipsize = android.text.TextUtils.TruncateAt.END
 
-            heroRow.addView(profileCol)
-            heroRow.addView(otaWrap)
+            b.btnCheckOtaFromAbout.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                pillH
+            )
+            rightStack.addView(b.tvProfileName)
+            rightStack.addView(b.btnCheckOtaFromAbout)
+
+            heroRow.addView(avatarRing)
+            heroRow.addView(rightStack)
             b.profileCard.addView(heroRow, 0)
         }
         b.btnEditProfileName.visibility = View.GONE
@@ -1317,6 +1349,19 @@ class MainActivity : AppCompatActivity() {
         b.btnPickAvatarPhoto.visibility = View.GONE
         b.btnCheckOtaFromAbout.visibility = View.VISIBLE
         b.btnCheckOtaFromAbout.text = "Check OTA"
+
+        // Refresh ring & name pill colors on theme change
+        heroRow.findViewWithTag<View>("profile_avatar_ring")?.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
+            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
+        }
+        b.tvProfileName.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 999f * d
+            setColor(if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F8FAFC"))
+            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 46) else Color.parseColor("#DCE3EC"))
+        }
+        b.tvProfileName.setTextColor(palette.textPrimary)
 
         val openProfileEditPopup = View.OnClickListener {
             val menuBody = LinearLayout(this).apply {
@@ -1360,25 +1405,20 @@ class MainActivity : AppCompatActivity() {
         b.ivProfilePreview.setOnClickListener(openProfileEditPopup)
         b.tvProfileName.setOnClickListener(openProfileEditPopup)
 
-        val btnPadV = (4 * d).toInt()
-        val btnPadH = (8 * d).toInt()
-        val btnFill = if (palette.isDark) Color.parseColor("#20232A") else Color.parseColor("#F1F5F9")
-        val btnStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 38) else Color.parseColor("#CBD5E1")
-        val btnTextCol = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
         b.btnCheckOtaFromAbout.apply {
             backgroundTintList = null
             strokeWidth = 0
             insetTop = 0
             insetBottom = 0
-            cornerRadius = (32 * d).toInt()
+            cornerRadius = (999 * d).toInt()
             ThemeEngine.applyPillSurface(
                 this,
                 palette.primary,
                 ColorUtils.setAlphaComponent(Color.WHITE, 45),
-                32f,
+                999f,
                 palette.primary
             )
-            textSize = 11.5f
+            textSize = 13.5f
             minHeight = 0
             minimumHeight = 0
             maxLines = 1
@@ -4667,6 +4707,18 @@ class MainActivity : AppCompatActivity() {
             })
             val spinner = android.widget.Spinner(this).apply {
                 layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f)
+                setPopupBackgroundDrawable(
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            if (palette.isDark) Color.parseColor("#E620232B") else Color.parseColor("#F5FFFFFF"),
+                            if (palette.isDark) Color.parseColor("#E616181E") else Color.parseColor("#F0F1F5F9")
+                        )
+                    ).apply {
+                        cornerRadius = 16f * d
+                        setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#CBD5E1"))
+                    }
+                )
                 adapter = object : android.widget.ArrayAdapter<String>(
                     this@MainActivity,
                     android.R.layout.simple_spinner_item,
@@ -4684,7 +4736,7 @@ class MainActivity : AppCompatActivity() {
                             textSize = 12f
                             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
                             setTextColor(palette.textPrimary)
-                            setBackgroundColor(if (palette.isDark) Color.parseColor("#181A20") else Color.WHITE)
+                            setBackgroundColor(Color.TRANSPARENT)
                         }
                     }
                 }
@@ -4728,10 +4780,24 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.primary)
             }
+            val btnResetOne = TextView(this).apply {
+                text = "↺"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textSecondary)
+                setPadding((5 * d).toInt(), 0, (2 * d).toInt(), 0)
+            }
             header.addView(tvLabel)
             header.addView(tvVal)
+            header.addView(btnResetOne)
             cell.addView(header)
 
+            val trackFrame = android.widget.FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (30 * d).toInt()
+                )
+            }
             val sb = android.widget.SeekBar(this).apply {
                 this.max = (spec.max - spec.min).coerceAtLeast(1)
                 progress = (spec.current - spec.min).coerceIn(0, this.max)
@@ -4740,9 +4806,9 @@ class MainActivity : AppCompatActivity() {
                 progressDrawable = ThemeEngine.createProgressDrawable(
                     d, 8, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
                 )
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    (30 * d).toInt()
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
                 )
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
@@ -4757,11 +4823,37 @@ class MainActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
                 })
             }
+            val defFrac = ((spec.defaultVal - spec.min).toFloat() / (spec.max - spec.min).coerceAtLeast(1)).coerceIn(0f, 1f)
+            val tick = View(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 99f * d
+                    setColor(ColorUtils.setAlphaComponent(Color.WHITE, 190))
+                }
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    (2.5f * d).toInt().coerceAtLeast(2),
+                    (12 * d).toInt(),
+                    android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                )
+            }
+            trackFrame.addView(sb)
+            trackFrame.addView(tick)
+            trackFrame.post {
+                val usable = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
+                tick.translationX = sb.paddingLeft + (usable * defFrac) - tick.width * 0.5f
+            }
+
+            val doResetOne = {
+                sb.progress = (spec.defaultVal - spec.min).coerceIn(0, sb.max)
+                tvVal.text = "${spec.defaultVal}${spec.suffix}"
+                spec.onChange(spec.defaultVal)
+                onLiveRefresh()
+            }
+            btnResetOne.setOnClickListener { doResetOne() }
             resetters.add {
                 sb.progress = (spec.defaultVal - spec.min).coerceIn(0, sb.max)
                 tvVal.text = "${spec.defaultVal}${spec.suffix}"
             }
-            cell.addView(sb)
+            cell.addView(trackFrame)
             return cell
         }
 
@@ -4789,7 +4881,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         body.addView(TextView(this).apply {
-            text = "Reset Defaults"
+            text = "Reset All Defaults"
             textSize = 11f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = android.view.Gravity.CENTER
@@ -4834,7 +4926,6 @@ class MainActivity : AppCompatActivity() {
             onPillTargetChange = { prefs.folderPillTarget = it },
             onLiveRefresh = {
                 folderAdapter.notifyDataSetChanged()
-                videoAdapter.notifyDataSetChanged()
             },
             sliders = listOf(
                 CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "") {
@@ -4846,6 +4937,9 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp") {
                     prefs.folderPillRadiusDp = it
                 },
+                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%") {
+                    prefs.folderChipSizePct = it
+                },
                 CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%") {
                     prefs.folderFrostBlurPct = it
                 },
@@ -4854,9 +4948,6 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Card Height", 85, 200, prefs.folderCardHeightDp, 126, " dp") {
                     prefs.folderCardHeightDp = it
-                },
-                CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%") {
-                    prefs.videoCardHeightPct = it
                 }
             ),
             onResetAll = {
@@ -4864,10 +4955,10 @@ class MainActivity : AppCompatActivity() {
                 prefs.folderCardBorderAlpha = 136
                 prefs.folderPillSizePct = 100
                 prefs.folderPillRadiusDp = 24
+                prefs.folderChipSizePct = 100
                 prefs.folderFrostBlurPct = 65
                 prefs.folderFrostHeightDp = 8
                 prefs.folderCardHeightDp = 126
-                prefs.videoCardHeightPct = 100
             }
         )
     }

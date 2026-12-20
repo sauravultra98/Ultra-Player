@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.21.80
+- **Tab-Level Isolation, Default Indicators + Per-Tweak Reset, Folder Chip Size, Reference Profile Card, Frosted Dropdown & Top-Header Player Customize Popup (`PreferencesManager`, `VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
+  1. **Tab-Level Isolation (`MainActivity`)**: Folder card tweaks now strictly update `folderAdapter` (removed `Video Height` from Folder dialog) and Video card tweaks strictly update `videoAdapter`.
+  2. **Default Tick Indicator & Per-Tweak Reset (`MainActivity`, `PlayerActivity`)**: Overlaid a crisp vertical default tick marker on every SeekBar track and added a compact **`↺`** reset button next to every slider value label.
+  3. **Folder Card Chip Size Tweak (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Added `Chip Size` (`70..130%`) slider and wired it into `FolderAdapter.submit()` `styleKey`.
+  4. **Reference About Profile Card (`MainActivity`)**: Rebuilt `profileCard` to match the shared reference image — large left circular avatar inside a thick frosted halo ring, and two stacked wide full-pill buttons on the right (**`Saurav Ultra`** pill + solid accent **`Check OTA`** pill).
+  5. **Rounded Frosted Dropdown (`MainActivity`)**: Applied rounded translucent gradient + hairline border (`setPopupBackgroundDrawable`) to the **Target Pill** `Spinner` dropdown.
+  6. **Compact Player Customize Popup with Top Icons (`PlayerActivity`)**: Moved **`↺` Reset** and **`✓` Done** into circular icon buttons in the top header row alongside the title to save vertical space in landscape.
+
 ## v1.21.79
 - **Fix Live Customization Controls, Target Pill Dropdown & Logo-Style Check OTA Button (`PreferencesManager`, `VideoAdapter`, `MainActivity`, `PlayerActivity`)**:
   1. **Live Controls Fixed (`VideoAdapter`, `MainActivity`, `PlayerActivity`)**: Added all folder and video customization prefs (`Border`, `Pill Size`, `Pill Radius`, `Pill Target`, `Frost Blur`, `Frost Height`, `Card Height`, `Video Height`) to `FolderAdapter.submit()` and `VideoAdapter.submit()` `styleKey`s so changes rebind immediately; replaced full pool-clearing `renderCurrentView()` during slider drags with direct `notifyDataSetChanged()` for instant smooth preview without scroll reset; and bumped SeekBar height from `22dp` → `30dp` across customization dialogs.

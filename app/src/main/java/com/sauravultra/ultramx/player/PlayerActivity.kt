@@ -2684,10 +2684,24 @@ class PlayerActivity : AppCompatActivity() {
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(palette.primary)
             }
+            val btnResetOne = TextView(this).apply {
+                text = "↺"
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textSecondary)
+                setPadding((5 * d).toInt(), 0, (2 * d).toInt(), 0)
+            }
             headerRow.addView(tvLabel)
             headerRow.addView(tvVal)
+            headerRow.addView(btnResetOne)
             cell.addView(headerRow)
 
+            val trackFrame = android.widget.FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (28 * d).toInt()
+                )
+            }
             val sb = SeekBar(this).apply {
                 this.max = (max - min).coerceAtLeast(1)
                 progress = (current - min).coerceIn(0, this.max)
@@ -2696,9 +2710,9 @@ class PlayerActivity : AppCompatActivity() {
                 progressDrawable = ThemeEngine.createProgressDrawable(
                     d, 7, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
                 )
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    (30 * d).toInt()
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
                 )
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -2710,11 +2724,34 @@ class PlayerActivity : AppCompatActivity() {
                     override fun onStopTrackingTouch(s: SeekBar?) {}
                 })
             }
+            val defFrac = ((defaultVal - min).toFloat() / (max - min).coerceAtLeast(1)).coerceIn(0f, 1f)
+            val tick = View(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 99f * d
+                    setColor(ColorUtils.setAlphaComponent(Color.WHITE, 190))
+                }
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    (2.5f * d).toInt().coerceAtLeast(2),
+                    (12 * d).toInt(),
+                    Gravity.CENTER_VERTICAL or Gravity.START
+                )
+            }
+            trackFrame.addView(sb)
+            trackFrame.addView(tick)
+            trackFrame.post {
+                val usable = (sb.width - sb.paddingLeft - sb.paddingRight).coerceAtLeast(1)
+                tick.translationX = sb.paddingLeft + (usable * defFrac) - tick.width * 0.5f
+            }
+            btnResetOne.setOnClickListener {
+                sb.progress = (defaultVal - min).coerceIn(0, sb.max)
+                tvVal.text = "$defaultVal$suffix"
+                onChange(defaultVal)
+            }
             resetters.add {
                 sb.progress = (defaultVal - min).coerceIn(0, sb.max)
                 tvVal.text = "$defaultVal$suffix"
             }
-            cell.addView(sb)
+            cell.addView(trackFrame)
             return cell
         }
 
@@ -2892,27 +2929,50 @@ class PlayerActivity : AppCompatActivity() {
             null
         )
 
-        body.addView(TextView(this).apply {
-            text = "Reset Defaults"
-            textSize = 11f
+        val dialog = android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    if (palette.isDark) Color.parseColor("#E61A1D24") else Color.parseColor("#F5FFFFFF"),
+                    if (palette.isDark) Color.parseColor("#E612141A") else Color.parseColor("#F2F1F5F9")
+                )
+            ).apply {
+                cornerRadius = 20f * d
+                setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 58) else Color.parseColor("#CBD5E1"))
+            }
+        }
+
+        val topHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, (4 * d).toInt())
+        }
+        topHeader.addView(TextView(this).apply {
+            text = title
+            textSize = 13.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        topHeader.addView(TextView(this).apply {
+            text = "↺"
+            textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(palette.primary)
-            setPadding((12 * d).toInt(), (5 * d).toInt(), (12 * d).toInt(), (5 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (6 * d).toInt()
-                gravity = Gravity.END
+            val sz = (30 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (8 * d).toInt() }
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(palette.primary, 28))
+                setStroke(1, ColorUtils.setAlphaComponent(palette.primary, 96))
             }
-            ThemeEngine.applyPillSurface(
-                this,
-                ColorUtils.setAlphaComponent(palette.primary, 24),
-                ColorUtils.setAlphaComponent(palette.primary, 80),
-                999f,
-                palette.primary
-            )
             setOnClickListener {
                 prefs.playerSeekWidthPct = 88
                 prefs.playerTopBarWidthPct = 88
@@ -2932,14 +2992,29 @@ class PlayerActivity : AppCompatActivity() {
                 applyLive()
             }
         })
+        topHeader.addView(TextView(this).apply {
+            text = "✓"
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            val sz = (30 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(palette.primary)
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+            }
+            setOnClickListener { dialog.dismiss() }
+        })
 
-        ThemeEngine.showStyledDialog(
-            context = this,
-            palette = palette,
-            title = title,
-            bodyView = body,
-            positiveText = "Done",
-            onPositive = {}
+        card.addView(topHeader)
+        card.addView(body)
+        dialog.setContentView(card)
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.86f).toInt().coerceAtMost((560 * d).toInt()),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         )
     }
 

@@ -518,6 +518,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("folder_card_height_dp", 126).coerceIn(85, 200)
         set(value) = prefs.edit().putInt("folder_card_height_dp", value.coerceIn(85, 200)).apply()
 
+    var folderChipSizePct: Int
+        get() = prefs.getInt("folder_chip_size_pct", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("folder_chip_size_pct", value.coerceIn(70, 130)).apply()
+
     // Videos tab long-press profile customizations
     var videoCardBorderAlpha: Int
         get() = prefs.getInt("video_card_border_alpha", 112).coerceIn(0, 220)
