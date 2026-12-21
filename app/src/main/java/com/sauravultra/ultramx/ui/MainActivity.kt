@@ -279,6 +279,10 @@ class MainActivity : AppCompatActivity() {
                     showVideoCustomizeDialog()
                     true
                 }
+                Tab.ABOUT -> {
+                    showAboutCustomizeDialog()
+                    true
+                }
                 else -> false
             }
         }
@@ -1231,15 +1235,16 @@ class MainActivity : AppCompatActivity() {
         b.profileCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
-        val aboutCardFill = if (palette.isDark) Color.parseColor("#14161A") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
+        val aboutCardFill = if (palette.isDark) Color.parseColor("#08090B") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
         val aboutCardBorder = if (palette.isDark) {
-            ColorUtils.setAlphaComponent(Color.WHITE, 34)
+            ColorUtils.setAlphaComponent(Color.WHITE, 28)
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 55)
         }
+        val aboutRadPx = prefs.aboutCardRadiusDp.coerceIn(8, 32) * d
         listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
             card.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 22f * d
+                cornerRadius = aboutRadPx
                 setColor(aboutCardFill)
                 setStroke(1, aboutCardBorder)
             }
@@ -1350,12 +1355,26 @@ class MainActivity : AppCompatActivity() {
         b.btnCheckOtaFromAbout.visibility = View.VISIBLE
         b.btnCheckOtaFromAbout.text = "Check OTA"
 
-        // Refresh ring & name pill colors on theme change
-        heroRow.findViewWithTag<View>("profile_avatar_ring")?.background = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
-            setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
+        // Refresh ring size, button heights & colors on theme/customize change
+        val liveRingSz = (prefs.aboutAvatarSizeDp.coerceIn(68, 120) * d).toInt()
+        heroRow.findViewWithTag<View>("profile_avatar_ring")?.apply {
+            layoutParams = (layoutParams as? LinearLayout.LayoutParams)?.apply {
+                width = liveRingSz
+                height = liveRingSz
+            } ?: layoutParams
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 28) else Color.WHITE)
+                setStroke(1, if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 64) else Color.parseColor("#E2E8F0"))
+            }
         }
+        val livePillH = (prefs.aboutBtnHeightDp.coerceIn(32, 56) * d).toInt()
+        b.tvProfileName.layoutParams = (b.tvProfileName.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            height = livePillH
+        } ?: b.tvProfileName.layoutParams
+        b.btnCheckOtaFromAbout.layoutParams = (b.btnCheckOtaFromAbout.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            height = livePillH
+        } ?: b.btnCheckOtaFromAbout.layoutParams
         ThemeEngine.applyPillSurface(
             b.tvProfileName,
             palette.primary,
@@ -3417,6 +3436,16 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardVideo, "Show FPS, Size & Quality Badges", prefs.showVideoProMeta) {
             prefs.showVideoProMeta = it; refreshAll()
         }
+        addSubTitle(cardVideo, "Player UI Icon Pack")
+        addChipRow(
+            cardVideo,
+            com.sauravultra.ultramx.player.PlayerIconPack.PACK_LABELS.mapIndexed { idx, label ->
+                Triple(label, prefs.playerIconPack == idx) {
+                    prefs.playerIconPack = idx
+                    refreshAll()
+                }
+            }
+        )
         // Player bar dimensions, thickness, blur, radius, border, icon size & edge blend moved to long-press popup in PlayerActivity.
         val popupPreviewBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5012,19 +5041,41 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun showAboutCustomizeDialog() {
+        showCompactGridCustomizeDialog(
+            title = "Customize About Tab",
+            sliders = listOf(
+                CompactSliderSpec("Avatar Size", 68, 120, prefs.aboutAvatarSizeDp, 92, " dp") {
+                    prefs.aboutAvatarSizeDp = it
+                },
+                CompactSliderSpec("Button Height", 32, 56, prefs.aboutBtnHeightDp, 42, " dp") {
+                    prefs.aboutBtnHeightDp = it
+                },
+                CompactSliderSpec("Card Radius", 8, 32, prefs.aboutCardRadiusDp, 22, " dp") {
+                    prefs.aboutCardRadiusDp = it
+                }
+            ),
+            onLiveRefresh = {
+                applyTheme()
+            },
+            onResetAll = {
+                prefs.aboutAvatarSizeDp = 92
+                prefs.aboutBtnHeightDp = 42
+                prefs.aboutCardRadiusDp = 22
+            }
+        )
+    }
+
     private fun showFolderCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Folder Cards",
-            pillTargetOptions = listOf("All Pills", "Folder Pill", "Meta Pills (Size/Quality)", "Play Button", "Frosted Footer"),
-            initialPillTarget = prefs.folderPillTarget,
+            pillTargetOptions = listOf("Carousel", "Folder Pill", "Meta Pills", "Play Button", "Frosted Footer"),
+            initialPillTarget = prefs.folderPillTarget.coerceIn(0, 4),
             onPillTargetChange = { prefs.folderPillTarget = it },
             onLiveRefresh = {
                 folderAdapter.notifyDataSetChanged()
             },
             sliders = listOf(
-                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "", setOf(0, 1, 2, 4)) {
-                    prefs.folderCardBorderAlpha = it
-                },
                 CompactSliderSpec("Carousel Height", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0)) {
                     prefs.folderCardHeightDp = it
                 },
@@ -5034,25 +5085,28 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "", setOf(0)) {
                     prefs.folderCarouselBorderAlpha = it
                 },
-                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(0, 1, 2, 3)) {
+                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "", setOf(0, 1, 2, 4)) {
+                    prefs.folderCardBorderAlpha = it
+                },
+                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(1, 2, 3)) {
                     prefs.folderPillSizePct = it
                 },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(0, 1, 2, 4)) {
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(1, 2, 4)) {
                     prefs.folderPillRadiusDp = it
                 },
-                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(0, 2)) {
+                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(2)) {
                     prefs.folderChipSizePct = it
                 },
-                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%", setOf(0, 4)) {
+                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%", setOf(4)) {
                     prefs.folderFrostBlurPct = it
                 },
-                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(0, 4)) {
+                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(4)) {
                     prefs.folderFrostHeightDp = it
                 },
-                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(0, 4)) {
+                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(4)) {
                     prefs.folderBottomThumbRadiusDp = it
                 },
-                CompactSliderSpec("Resume Pill", 70, 130, prefs.folderResumePillSizePct, 100, "%", setOf(0, 3, 4)) {
+                CompactSliderSpec("Resume Pill", 70, 130, prefs.folderResumePillSizePct, 100, "%", setOf(3, 4)) {
                     prefs.folderResumePillSizePct = it
                 }
             ),
@@ -5077,8 +5131,8 @@ class MainActivity : AppCompatActivity() {
     private fun showVideoCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Video Cards",
-            pillTargetOptions = listOf("All Pills", "Play / Resume Pill", "Frosted Bar", "Meta Pills"),
-            initialPillTarget = prefs.videoPillTarget,
+            pillTargetOptions = listOf("Video Cards", "Play / Resume", "Frosted Bar", "Meta Pills"),
+            initialPillTarget = prefs.videoPillTarget.coerceIn(0, 3),
             onPillTargetChange = { prefs.videoPillTarget = it },
             onLiveRefresh = {
                 videoAdapter.notifyDataSetChanged()
@@ -5090,19 +5144,19 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Video Height", 60, 140, prefs.videoCardHeightPct, 100, "%", setOf(0)) {
                     prefs.videoCardHeightPct = it
                 },
-                CompactSliderSpec("Pill Size", 70, 130, prefs.videoPillSizePct, 100, "%", setOf(0, 1, 3)) {
+                CompactSliderSpec("Pill Size", 70, 130, prefs.videoPillSizePct, 100, "%", setOf(1, 3)) {
                     prefs.videoPillSizePct = it
                 },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp", setOf(0, 1, 2, 3)) {
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp", setOf(1, 2, 3)) {
                     prefs.videoPillRadiusDp = it
                 },
-                CompactSliderSpec("Bar Blur", 0, 100, prefs.videoFrostBlurPct, 65, "%", setOf(0, 2)) {
+                CompactSliderSpec("Bar Blur", 0, 100, prefs.videoFrostBlurPct, 65, "%", setOf(2)) {
                     prefs.videoFrostBlurPct = it
                 },
-                CompactSliderSpec("Bar Height", 2, 28, prefs.videoFrostHeightDp, 6, " dp", setOf(0, 2)) {
+                CompactSliderSpec("Bar Height", 2, 28, prefs.videoFrostHeightDp, 6, " dp", setOf(2)) {
                     prefs.videoFrostHeightDp = it
                 },
-                CompactSliderSpec("Resume Pill", 70, 130, prefs.videoResumePillSizePct, 100, "%", setOf(0, 1)) {
+                CompactSliderSpec("Resume Pill", 70, 130, prefs.videoResumePillSizePct, 100, "%", setOf(1)) {
                     prefs.videoResumePillSizePct = it
                 }
             ),

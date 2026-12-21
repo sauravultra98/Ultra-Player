@@ -1,0 +1,339 @@
+package com.sauravultra.ultramx.player
+
+import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.Drawable
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import com.sauravultra.ultramx.R
+
+/**
+ * Generates crisp, resolution-independent player UI icons for all 4 packs:
+ *  0 = Stock (current flat vector icons tinted white)
+ *  1 = Plumpy (soft rounded glossy white 3D-shaded icons)
+ *  2 = Colorful Layered (vibrant multi-color dual-layer glassmorphic icons)
+ *  3 = Accent Layered (dual-layer glassmorphic icons dynamically tinted with accent color)
+ */
+object PlayerIconPack {
+
+    enum class IconType {
+        BACK, PIP, FILTERS, AUDIO, SUBTITLES, ASPECT,
+        PREV, REW10, PLAY, PAUSE, FWD10, NEXT
+    }
+
+    val PACK_LABELS = listOf("Stock", "Plumpy", "Colorful", "Accent")
+
+    fun getDrawable(
+        context: Context,
+        type: IconType,
+        pack: Int,
+        accentColor: Int,
+        stockResId: Int
+    ): Drawable? {
+        return when (pack.coerceIn(0, 3)) {
+            0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
+            1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
+            2 -> LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
+            3 -> LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
+            else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
+        }
+    }
+
+    fun isColoredPack(pack: Int): Boolean = pack == 2 || pack == 3
+
+    private class LayeredPlayerIconDrawable(
+        private val type: IconType,
+        private val style: Int, // 1=Plumpy, 2=Colorful, 3=Accent
+        private val accent: Int
+    ) : Drawable() {
+
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val path = Path()
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+
+        private fun backLayerColors(): IntArray = when (style) {
+            1 -> intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#D8DEE9"))
+            2 -> when (type) {
+                IconType.BACK, IconType.PREV, IconType.NEXT ->
+                    intArrayOf(Color.parseColor("#818CF8"), Color.parseColor("#4F46E5"))
+                IconType.PIP ->
+                    intArrayOf(Color.parseColor("#38BDF8"), Color.parseColor("#2563EB"))
+                IconType.FILTERS ->
+                    intArrayOf(Color.parseColor("#F472B6"), Color.parseColor("#A855F7"))
+                IconType.AUDIO ->
+                    intArrayOf(Color.parseColor("#A78BFA"), Color.parseColor("#6366F1"))
+                IconType.SUBTITLES ->
+                    intArrayOf(Color.parseColor("#FB7185"), Color.parseColor("#EC4899"))
+                IconType.ASPECT ->
+                    intArrayOf(Color.parseColor("#FB923C"), Color.parseColor("#F97316"))
+                IconType.REW10, IconType.FWD10 ->
+                    intArrayOf(Color.parseColor("#F472B6"), Color.parseColor("#C026D3"))
+                IconType.PLAY, IconType.PAUSE ->
+                    intArrayOf(Color.parseColor("#FB7185"), Color.parseColor("#E11D48"))
+            }
+            else -> intArrayOf(
+                ColorUtils.blendARGB(accent, Color.WHITE, 0.18f),
+                ColorUtils.blendARGB(accent, Color.BLACK, 0.16f)
+            )
+        }
+
+        private fun frontFillColor(): Int = when (style) {
+            1 -> Color.WHITE
+            2, 3 -> ColorUtils.setAlphaComponent(Color.WHITE, 215)
+            else -> Color.WHITE
+        }
+
+        override fun draw(canvas: Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            val s = minOf(w, h)
+            val cx = bounds.centerX().toFloat()
+            val cy = bounds.centerY().toFloat()
+
+            canvas.save()
+            // Normalize drawing space to 0..24 around center
+            val scale = s / 24f
+            canvas.translate(cx - 12f * scale, cy - 12f * scale)
+            canvas.scale(scale, scale)
+
+            val gradColors = backLayerColors()
+            paint.style = Paint.Style.FILL
+            paint.shader = LinearGradient(4f, 4f, 20f, 20f, gradColors, null, Shader.TileMode.CLAMP)
+
+            val isLayered = style == 2 || style == 3
+            val frontPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.style = Paint.Style.FILL
+                color = frontFillColor()
+                if (style == 1) {
+                    setShadowLayer(1.6f, 0f, 0.9f, Color.argb(115, 0, 0, 0))
+                    shader = LinearGradient(0f, 4f, 0f, 20f, Color.WHITE, Color.parseColor("#DCE3EC"), Shader.TileMode.CLAMP)
+                }
+            }
+            val rimStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.style = Paint.Style.STROKE
+                strokeWidth = if (style == 1) 0.45f else 0.5f
+                color = ColorUtils.setAlphaComponent(Color.WHITE, if (style == 1) 180 else 190)
+            }
+
+            when (type) {
+                IconType.BACK -> {
+                    if (isLayered) {
+                        drawArrowLeft(canvas, 13.5f, 12f, paint)
+                    }
+                    drawArrowLeft(canvas, if (isLayered) 10.5f else 12f, 12f, if (style == 1) frontPaint else frontPaint)
+                    if (isLayered) drawArrowLeft(canvas, 10.5f, 12f, rimStroke)
+                }
+                IconType.PIP -> {
+                    val backR = RectF(4.2f, 5.5f, 16.5f, 14.5f)
+                    val frontR = RectF(8.5f, 10.2f, 19.8f, 18.2f)
+                    if (isLayered) {
+                        canvas.drawRoundRect(backR, 2.2f, 2.2f, paint)
+                        canvas.drawRoundRect(frontR, 2.0f, 2.0f, frontPaint)
+                        canvas.drawRoundRect(frontR, 2.0f, 2.0f, rimStroke)
+                    } else {
+                        val outer = RectF(3.5f, 5.5f, 20.5f, 18.5f)
+                        strokePaint.color = Color.WHITE
+                        strokePaint.strokeWidth = 2.1f
+                        canvas.drawRoundRect(outer, 2.6f, 2.6f, strokePaint)
+                        canvas.drawRoundRect(RectF(11.5f, 11.5f, 18.2f, 16.4f), 1.4f, 1.4f, frontPaint)
+                    }
+                }
+                IconType.FILTERS -> {
+                    if (isLayered) {
+                        canvas.drawCircle(9.8f, 13.2f, 5.2f, paint)
+                    }
+                    path.reset()
+                    path.addCircle(if (isLayered) 12.8f else 12f, 12f, 7.2f, Path.Direction.CW)
+                    val pUse = if (style == 1) frontPaint else frontPaint
+                    canvas.drawPath(path, pUse)
+                    if (isLayered) {
+                        canvas.drawCircle(12.8f, 12f, 7.2f, rimStroke)
+                    }
+                    // Palette color dots
+                    val dotP = Paint(Paint.ANTI_ALIAS_FLAG)
+                    dotP.color = if (style == 1) Color.parseColor("#64748B") else gradColors[1]
+                    canvas.drawCircle(if (isLayered) 10.5f else 9.5f, 9.8f, 1.3f, dotP)
+                    dotP.color = if (style == 1) Color.parseColor("#475569") else gradColors[0]
+                    canvas.drawCircle(if (isLayered) 13.8f else 13f, 8.6f, 1.3f, dotP)
+                    dotP.color = if (style == 1) Color.parseColor("#334155") else gradColors[1]
+                    canvas.drawCircle(if (isLayered) 16.2f else 15.6f, 11.2f, 1.3f, dotP)
+                    canvas.drawCircle(if (isLayered) 14.5f else 13.8f, 14.8f, 1.8f, dotP)
+                }
+                IconType.AUDIO -> {
+                    if (isLayered) {
+                        canvas.drawCircle(8.6f, 16.8f, 3.2f, paint)
+                        canvas.drawRoundRect(RectF(10.6f, 5.2f, 13.2f, 16.8f), 1.3f, 1.3f, paint)
+                        canvas.drawRoundRect(RectF(10.6f, 5.2f, 17.8f, 8.4f), 1.3f, 1.3f, paint)
+                    }
+                    val shift = if (isLayered) 1.0f else 0f
+                    canvas.drawCircle(9.0f + shift, 16.8f, 3.0f, frontPaint)
+                    canvas.drawRoundRect(RectF(10.8f + shift, 6.2f, 13.2f + shift, 16.8f), 1.2f, 1.2f, frontPaint)
+                    canvas.drawRoundRect(RectF(10.8f + shift, 6.2f, 17.2f + shift, 9.0f), 1.2f, 1.2f, frontPaint)
+                    if (isLayered) {
+                        canvas.drawCircle(9.0f + shift, 16.8f, 3.0f, rimStroke)
+                    }
+                }
+                IconType.SUBTITLES -> {
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(3.5f, 4.8f, 15.8f, 13.8f), 2.4f, 2.4f, paint)
+                    }
+                    val bubble = RectF(if (isLayered) 6.2f else 3.8f, if (isLayered) 7.4f else 5.8f, 20.2f, 17.8f)
+                    canvas.drawRoundRect(bubble, 2.6f, 2.6f, frontPaint)
+                    // Little speech tail
+                    path.reset()
+                    path.moveTo(bubble.left + 3f, bubble.bottom - 0.5f)
+                    path.lineTo(bubble.left + 1.5f, bubble.bottom + 2.8f)
+                    path.lineTo(bubble.left + 7f, bubble.bottom - 0.5f)
+                    path.close()
+                    canvas.drawPath(path, frontPaint)
+                    if (isLayered) canvas.drawRoundRect(bubble, 2.6f, 2.6f, rimStroke)
+                    // Subtitle lines
+                    val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (style == 1) Color.parseColor("#475569") else ColorUtils.setAlphaComponent(gradColors[1], 190)
+                        strokeWidth = 1.3f
+                        strokeCap = Paint.Cap.ROUND
+                    }
+                    val lx = bubble.left + 2.4f
+                    val rx = bubble.right - 2.4f
+                    canvas.drawLine(lx, bubble.top + 3.2f, rx, bubble.top + 3.2f, lineP)
+                    canvas.drawLine(lx, bubble.top + 5.8f, rx - 2.2f, bubble.top + 5.8f, lineP)
+                    canvas.drawLine(lx, bubble.top + 8.3f, rx - 4.5f, bubble.top + 8.3f, lineP)
+                }
+                IconType.ASPECT -> {
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(6.2f, 6.2f, 17.8f, 17.8f), 2.5f, 2.5f, paint)
+                    }
+                    strokePaint.color = if (style == 1) Color.WHITE else ColorUtils.setAlphaComponent(Color.WHITE, 230)
+                    strokePaint.strokeWidth = 2.0f
+                    val m = 4.2f
+                    val l = 4.2f
+                    // 4 rounded corners
+                    canvas.drawLine(m, m, m + l, m, strokePaint)
+                    canvas.drawLine(m, m, m, m + l, strokePaint)
+                    canvas.drawLine(24f - m, m, 24f - m - l, m, strokePaint)
+                    canvas.drawLine(24f - m, m, 24f - m, m + l, strokePaint)
+                    canvas.drawLine(m, 24f - m, m + l, 24f - m, strokePaint)
+                    canvas.drawLine(m, 24f - m, m, 24f - m - l, strokePaint)
+                    canvas.drawLine(24f - m, 24f - m, 24f - m - l, 24f - m, strokePaint)
+                    canvas.drawLine(24f - m, 24f - m, 24f - m, 24f - m - l, strokePaint)
+                }
+                IconType.PREV -> {
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(5.5f, 6.0f, 8.2f, 18.0f), 1.3f, 1.3f, paint)
+                        drawPlayTriangleLeft(canvas, 13.5f, 12f, 5.4f, paint)
+                    } else {
+                        canvas.drawRoundRect(RectF(5.4f, 6.0f, 8.2f, 18.0f), 1.4f, 1.4f, frontPaint)
+                    }
+                    drawPlayTriangleLeft(canvas, if (isLayered) 14.5f else 13.8f, 12f, 5.0f, frontPaint)
+                    if (isLayered) drawPlayTriangleLeft(canvas, 14.5f, 12f, 5.0f, rimStroke)
+                }
+                IconType.NEXT -> {
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(15.8f, 6.0f, 18.5f, 18.0f), 1.3f, 1.3f, paint)
+                        drawPlayTriangleRight(canvas, 10.5f, 12f, 5.4f, paint)
+                    } else {
+                        canvas.drawRoundRect(RectF(15.8f, 6.0f, 18.6f, 18.0f), 1.4f, 1.4f, frontPaint)
+                    }
+                    drawPlayTriangleRight(canvas, if (isLayered) 9.5f else 10.2f, 12f, 5.0f, frontPaint)
+                    if (isLayered) drawPlayTriangleRight(canvas, 9.5f, 12f, 5.0f, rimStroke)
+                }
+                IconType.REW10 -> drawSeek10(canvas, forward = false, backPaint = paint, frontPaint = frontPaint, isLayered = isLayered)
+                IconType.FWD10 -> drawSeek10(canvas, forward = true, backPaint = paint, frontPaint = frontPaint, isLayered = isLayered)
+                IconType.PLAY -> {
+                    if (isLayered) {
+                        drawPlayTriangleRight(canvas, 10.2f, 12f, 6.8f, paint)
+                    }
+                    drawPlayTriangleRight(canvas, if (isLayered) 13.2f else 12.6f, 12f, 6.4f, frontPaint)
+                    if (isLayered) drawPlayTriangleRight(canvas, 13.2f, 12f, 6.4f, rimStroke)
+                }
+                IconType.PAUSE -> {
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(6.2f, 5.8f, 10.6f, 18.2f), 2.0f, 2.0f, paint)
+                        canvas.drawRoundRect(RectF(12.2f, 5.8f, 16.6f, 18.2f), 2.0f, 2.0f, paint)
+                    }
+                    val dx = if (isLayered) 1.2f else 0f
+                    canvas.drawRoundRect(RectF(6.8f + dx, 6.0f, 10.6f + dx, 18.0f), 1.9f, 1.9f, frontPaint)
+                    canvas.drawRoundRect(RectF(13.4f + dx, 6.0f, 17.2f + dx, 18.0f), 1.9f, 1.9f, frontPaint)
+                    if (isLayered) {
+                        canvas.drawRoundRect(RectF(6.8f + dx, 6.0f, 10.6f + dx, 18.0f), 1.9f, 1.9f, rimStroke)
+                        canvas.drawRoundRect(RectF(13.4f + dx, 6.0f, 17.2f + dx, 18.0f), 1.9f, 1.9f, rimStroke)
+                    }
+                }
+            }
+            canvas.restore()
+        }
+
+        private fun drawArrowLeft(canvas: Canvas, cx: Float, cy: Float, p: Paint) {
+            path.reset()
+            path.moveTo(cx - 5.2f, cy)
+            path.lineTo(cx + 0.4f, cy - 5.0f)
+            path.lineTo(cx + 0.4f, cy - 1.9f)
+            path.lineTo(cx + 5.2f, cy - 1.9f)
+            path.lineTo(cx + 5.2f, cy + 1.9f)
+            path.lineTo(cx + 0.4f, cy + 1.9f)
+            path.lineTo(cx + 0.4f, cy + 5.0f)
+            path.close()
+            canvas.drawPath(path, p)
+        }
+
+        private fun drawPlayTriangleRight(canvas: Canvas, cx: Float, cy: Float, r: Float, p: Paint) {
+            path.reset()
+            path.moveTo(cx - r * 0.72f, cy - r * 0.92f)
+            path.lineTo(cx + r * 0.92f, cy)
+            path.lineTo(cx - r * 0.72f, cy + r * 0.92f)
+            path.close()
+            canvas.drawPath(path, p)
+        }
+
+        private fun drawPlayTriangleLeft(canvas: Canvas, cx: Float, cy: Float, r: Float, p: Paint) {
+            path.reset()
+            path.moveTo(cx + r * 0.72f, cy - r * 0.92f)
+            path.lineTo(cx - r * 0.92f, cy)
+            path.lineTo(cx + r * 0.72f, cy + r * 0.92f)
+            path.close()
+            canvas.drawPath(path, p)
+        }
+
+        private fun drawSeek10(canvas: Canvas, forward: Boolean, backPaint: Paint, frontPaint: Paint, isLayered: Boolean) {
+            strokePaint.color = Color.WHITE
+            strokePaint.strokeWidth = 2.0f
+            val arc = RectF(5.2f, 6.2f, 18.8f, 19.8f)
+            if (forward) {
+                canvas.drawArc(arc, -70f, 290f, false, strokePaint)
+                // Arrowhead at top-right
+                path.reset()
+                path.moveTo(14.0f, 3.0f)
+                path.lineTo(18.6f, 6.8f)
+                path.lineTo(13.2f, 9.6f)
+                path.close()
+                canvas.drawPath(path, if (isLayered) backPaint else frontPaint)
+            } else {
+                canvas.drawArc(arc, 250f, -290f, false, strokePaint)
+                // Arrowhead at top-left
+                path.reset()
+                path.moveTo(10.0f, 3.0f)
+                path.lineTo(5.4f, 6.8f)
+                path.lineTo(10.8f, 9.6f)
+                path.close()
+                canvas.drawPath(path, if (isLayered) backPaint else frontPaint)
+            }
+            textPaint.color = Color.WHITE
+            textPaint.textSize = 6.8f
+            canvas.drawText("10", 12f, 15.6f, textPaint)
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+}

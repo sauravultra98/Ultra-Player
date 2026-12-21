@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.21.95
+- **4 Player UI Icon Packs, Category-Only Customize Tabs, About Tab Long-Press Customize & Pitch-Black About Cards (`PlayerIconPack`, `PreferencesManager`, `PlayerActivity`, `MainActivity`)**:
+  1. **4 Player UI Icon Packs (`PlayerIconPack`, `PlayerActivity`, `MainActivity`)**: Added resolution-independent vector/Canvas icon packs matching the reference mockups — **`Stock`**, **`Plumpy`** (soft rounded glossy white 3D), **`Colorful`** (multi-color dual-layer glassmorphic), and **`Accent`** (dual-layer glassmorphic dynamically tinted to your active accent color). Selectable from both **Themes** and the **Player UI** long-press customize popup.
+  2. **Category-Only Customize Tabs (`MainActivity`)**: Removed `"All Pills"` tab so each customize tab controls only its own category — Folders: `Carousel` | `Folder Pill` | `Meta Pills` | `Play Button` | `Frosted Footer`; Videos: `Video Cards` | `Play / Resume` | `Frosted Bar` | `Meta Pills`.
+  3. **About Tab Long-Press Customize (`MainActivity`, `PreferencesManager`)**: Long-pressing the profile avatar on the **About** tab opens a compact popup to adjust **`Avatar Size`** (`68..120 dp`), **`Button Height`** (`32..56 dp`), and **`Card Radius`** (`8..32 dp`).
+  4. **Pitch-Black About Cards (`MainActivity`)**: Switched dark-theme About card fills to pitch black (`#08090B`) with delicate hairline borders.
+
 ## v1.21.94
 - **Duration Pill on Already-Played Videos (`VideoAdapter`)**: Kept `midBadgesRow` + `tvDuration` visible (with +20% size and padding) on already-played / resume videos in the **Videos** tab (`CinematicVH`), keeping `NEW` hidden.
 

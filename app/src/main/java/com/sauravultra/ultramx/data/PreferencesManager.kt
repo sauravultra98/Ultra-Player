@@ -583,6 +583,26 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("video_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("video_resume_pill_pct", value.coerceIn(70, 130)).apply()
 
+    var playerIconPack: Int
+        get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 3)).apply()
+
+    var videoSizePillEnabled: Boolean
+        get() = prefs.getBoolean("video_size_pill_enabled", false)
+        set(value) = prefs.edit().putBoolean("video_size_pill_enabled", value).apply()
+
+    var aboutAvatarSizeDp: Int
+        get() = prefs.getInt("about_avatar_size_dp", 92).coerceIn(68, 120)
+        set(value) = prefs.edit().putInt("about_avatar_size_dp", value.coerceIn(68, 120)).apply()
+
+    var aboutBtnHeightDp: Int
+        get() = prefs.getInt("about_btn_height_dp", 42).coerceIn(32, 56)
+        set(value) = prefs.edit().putInt("about_btn_height_dp", value.coerceIn(32, 56)).apply()
+
+    var aboutCardRadiusDp: Int
+        get() = prefs.getInt("about_card_radius_dp", 22).coerceIn(8, 32)
+        set(value) = prefs.edit().putInt("about_card_radius_dp", value.coerceIn(8, 32)).apply()
+
     var playerUiOpacity: Int
         get() = prefs.getInt(KEY_PLAYER_UI_OPACITY, 88).coerceIn(10, 100)
         set(value) = prefs.edit().putInt(KEY_PLAYER_UI_OPACITY, value.coerceIn(10, 100)).apply()
