@@ -2740,7 +2740,7 @@ class PlayerActivity : AppCompatActivity() {
         val topGlyphFrac = (0.50f * scale).coerceIn(0.28f, 0.88f)
         val topPad = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
-            ic.scaleType = ImageView.ScaleType.FIT_CENTER
+            ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
             ic.setPadding(topPad, topPad, topPad, topPad)
         }
@@ -2749,14 +2749,14 @@ class PlayerActivity : AppCompatActivity() {
         val sideGlyphFrac = (0.52f * scale).coerceIn(0.28f, 0.88f)
         val sidePad = ((transSz * (1f - sideGlyphFrac)) * 0.5f).toInt().coerceAtLeast((3 * d).toInt())
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
-            tb.scaleType = ImageView.ScaleType.FIT_CENTER
+            tb.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             tb.setPadding(sidePad, sidePad, sidePad, sidePad)
         }
         val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
         val playSz = (68 * d * centerScale).toInt()
         val playGlyphFrac = (0.44f * scale).coerceIn(0.24f, 0.80f)
         val playPad = ((playSz * (1f - playGlyphFrac)) * 0.5f).toInt().coerceAtLeast((6 * d).toInt())
-        b.btnPlayPause.scaleType = ImageView.ScaleType.FIT_CENTER
+        b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
     }
 
