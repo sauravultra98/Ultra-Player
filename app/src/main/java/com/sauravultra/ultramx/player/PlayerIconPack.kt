@@ -33,10 +33,45 @@ object PlayerIconPack {
         return when (pack.coerceIn(0, 3)) {
             0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
             1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
-            2 -> LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
+            2 -> getColorfulGlyphDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
             3 -> LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
             else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
         }
+    }
+
+    private fun getColorfulGlyphDrawable(context: Context, type: IconType): Drawable? {
+        val (resId, mirrorX) = when (type) {
+            IconType.BACK -> Pair(R.drawable.ic_cl_back, false)
+            IconType.PIP -> Pair(R.drawable.ic_cl_pip, false)
+            IconType.FILTERS -> Pair(R.drawable.ic_cl_filters, false)
+            IconType.AUDIO -> Pair(R.drawable.ic_cl_audio, false)
+            IconType.SUBTITLES -> Pair(R.drawable.ic_cl_subtitles, false)
+            IconType.ASPECT -> Pair(R.drawable.ic_cl_aspect, false)
+            IconType.PREV -> Pair(R.drawable.ic_cl_prev, true) // |▶ mirrored -> |◀
+            IconType.REW10 -> Pair(R.drawable.ic_cl_rew10, false)
+            IconType.PLAY -> Pair(R.drawable.ic_cl_play, false)
+            IconType.PAUSE -> Pair(R.drawable.ic_cl_pause, false)
+            IconType.FWD10 -> Pair(R.drawable.ic_cl_fwd10, false)
+            IconType.NEXT -> Pair(R.drawable.ic_cl_next, false)
+        }
+        val dr = ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
+        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+    }
+
+    private class MirroredGlyphDrawable(private val inner: Drawable) : Drawable() {
+        override fun draw(canvas: Canvas) {
+            if (bounds.width() <= 0 || bounds.height() <= 0) return
+            canvas.save()
+            canvas.scale(-1f, 1f, bounds.exactCenterX(), bounds.exactCenterY())
+            inner.bounds = bounds
+            inner.draw(canvas)
+            canvas.restore()
+        }
+
+        override fun setAlpha(alpha: Int) { inner.alpha = alpha }
+        override fun setColorFilter(colorFilter: ColorFilter?) { inner.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     fun isArtIconPack(pack: Int): Boolean = false
@@ -109,7 +144,17 @@ object PlayerIconPack {
         pack: Int,
         accentColor: Int,
         context: Context? = null
-    ): Drawable = LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
+    ): Drawable {
+        if (pack == 2 && context != null) {
+            val resId = when (label.uppercase()) {
+                "HW+" -> R.drawable.ic_cl_hw_plus
+                "SW" -> R.drawable.ic_cl_sw
+                else -> R.drawable.ic_cl_hw
+            }
+            ContextCompat.getDrawable(context, resId)?.mutate()?.let { return it }
+        }
+        return LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
+    }
 
     private class LayeredDecoderChipDrawable(
         private val label: String,

@@ -303,6 +303,7 @@ class PlayerActivity : AppCompatActivity() {
                 swPlayer.addListener(playerListener)
                 syncRenderSurfaceMode()
                 b.btnDecoder.text = DecoderMode.SW.badge
+                applyDecoderButtonStyle()
                 showCenterOsd("SW Fallback", "Switched to Software Decoder")
                 return
             }
@@ -606,6 +607,7 @@ class PlayerActivity : AppCompatActivity() {
         p.addListener(playerListener)
         applySubtitleGate(p)
         b.btnDecoder.text = PlayerHolder.decoderMode.badge
+        applyDecoderButtonStyle()
 
         syncRenderSurfaceMode()
 
@@ -2097,6 +2099,7 @@ class PlayerActivity : AppCompatActivity() {
             applySubtitleGate(newP)
             syncRenderSurfaceMode()
             b.btnDecoder.text = nextMode.badge
+            applyDecoderButtonStyle()
             b.playerSelectorSheet.visibility = View.GONE
             showCenterOsd(nextMode.badge, nextMode.title)
         }

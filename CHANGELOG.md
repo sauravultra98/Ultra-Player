@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.22.2
+- **All 15 True Transparent Colorful Layered Icons Over Live Frosted Circles + Fixed `HW+`/`HW`/`SW` Refresh Bug (`drawable-nodpi/ic_cl_*.webp`, `PlayerIconPack`, `PlayerActivity`)**:
+  - Embedded all **15 uploaded transparent-background PNGs** (`back`, `pip`, `filters`, `audio`, `subtitles`, `aspect`, `hw_plus`, `hw`, `sw`, `prev`, `rew10`, `play`, `pause`, `fwd10`, `next`) as crisp `192×192` alpha WebP (~175 KB total) floating directly on top of the live frosted glass circle backgrounds (no baked dark circles, full live scaling with `Title Glyph`, `Center Glyph`, and `Side Glyph`).
+  - Horizontally mirrored `ic_cl_prev` so `|▶` displays cleanly as `|◀`.
+  - Fixed `SW` stuck bug by calling `applyDecoderButtonStyle()` after every decoder mode change (init, manual switch, and SW fallback).
+
 ## v1.22.1
 - **Restored Live Frosted Glass Circle Backgrounds & Clean Transparent Vector Icons Across All 4 Packs (`PlayerIconPack`, `PlayerActivity`)**:
   - Removed the baked dark-circle WebP drawables (`ic_cf_*.webp`) that darkened the buttons, distorted `PAUSE`, and cleared the frosted circle background even when switching back to **Stock**.
