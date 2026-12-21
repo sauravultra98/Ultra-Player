@@ -5154,7 +5154,7 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(2, 3, 4)) {
                     prefs.folderPillSizePct = it
                 },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(2, 3, 5)) {
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(2, 3)) {
                     prefs.folderPillRadiusDp = it
                 },
                 CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(3)) {
@@ -5166,11 +5166,17 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(5)) {
                     prefs.folderFrostHeightDp = it
                 },
+                CompactSliderSpec("Footer Radius", 0, 32, prefs.folderFooterRadiusDp, 15, " dp", setOf(5)) {
+                    prefs.folderFooterRadiusDp = it
+                },
                 CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(5)) {
                     prefs.folderBottomThumbRadiusDp = it
                 },
                 CompactSliderSpec("Resume Pill", 70, 130, prefs.folderResumePillSizePct, 100, "%", setOf(4, 5)) {
                     prefs.folderResumePillSizePct = it
+                },
+                CompactSliderSpec("Resume Rad", 0, 32, prefs.folderResumePillRadiusDp, 24, " dp", setOf(4)) {
+                    prefs.folderResumePillRadiusDp = it
                 }
             ),
             onResetAll = {
@@ -5181,6 +5187,8 @@ class MainActivity : AppCompatActivity() {
                 prefs.folderVideoCardHeightDp = 42
                 prefs.folderPillSizePct = 100
                 prefs.folderPillRadiusDp = 24
+                prefs.folderFooterRadiusDp = 15
+                prefs.folderResumePillRadiusDp = 24
                 prefs.folderChipSizePct = 100
                 prefs.folderFrostBlurPct = 65
                 prefs.folderFrostHeightDp = 8
@@ -5219,7 +5227,7 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Pill Size", 70, 130, prefs.videoPillSizePct, 100, "%", setOf(1, 3)) {
                     prefs.videoPillSizePct = it
                 },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp", setOf(1, 2, 3)) {
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.videoPillRadiusDp, 24, " dp", setOf(3)) {
                     prefs.videoPillRadiusDp = it
                 },
                 CompactSliderSpec("Bar Blur", 0, 100, prefs.videoFrostBlurPct, 65, "%", setOf(2)) {
@@ -5228,8 +5236,14 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Bar Height", 2, 28, prefs.videoFrostHeightDp, 6, " dp", setOf(2)) {
                     prefs.videoFrostHeightDp = it
                 },
+                CompactSliderSpec("Bar Radius", 0, 32, prefs.videoFooterRadiusDp, 15, " dp", setOf(2)) {
+                    prefs.videoFooterRadiusDp = it
+                },
                 CompactSliderSpec("Resume Pill", 70, 130, prefs.videoResumePillSizePct, 100, "%", setOf(1)) {
                     prefs.videoResumePillSizePct = it
+                },
+                CompactSliderSpec("Resume Rad", 0, 32, prefs.videoResumePillRadiusDp, 24, " dp", setOf(1)) {
+                    prefs.videoResumePillRadiusDp = it
                 }
             ),
             onResetAll = {
@@ -5238,6 +5252,8 @@ class MainActivity : AppCompatActivity() {
                 prefs.videoCardBorderAlpha = 112
                 prefs.videoPillSizePct = 100
                 prefs.videoPillRadiusDp = 24
+                prefs.videoFooterRadiusDp = 15
+                prefs.videoResumePillRadiusDp = 24
                 prefs.videoFrostBlurPct = 65
                 prefs.videoFrostHeightDp = 6
                 prefs.videoCardHeightPct = 100

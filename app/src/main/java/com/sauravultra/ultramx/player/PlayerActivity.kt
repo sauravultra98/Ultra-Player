@@ -1819,8 +1819,7 @@ class PlayerActivity : AppCompatActivity() {
             width = titleIconSz
             height = titleIconSz
         }
-        b.btnDecoder.setPadding(0, 0, 0, 0)
-        b.btnDecoder.textSize = ((titleIconSz / d) * 0.25f).coerceIn(8.0f, 13.0f)
+        applyDecoderButtonStyle()
         b.playerTopBar.setOnLongClickListener {
             showBarCustomizeDialog(isTopBar = true)
             true
@@ -2697,6 +2696,8 @@ class PlayerActivity : AppCompatActivity() {
         val pack = prefs.playerIconPack.coerceIn(0, 3)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+        val innerScale = (prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f)
         b.btnDecoder.backgroundTintList = null
         b.btnDecoder.elevation = 0f
         b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
@@ -2719,21 +2720,43 @@ class PlayerActivity : AppCompatActivity() {
             else -> Color.WHITE
         }
         b.btnDecoder.setTextColor(txtColor)
+        val chipSz = ((titleIconSz * 0.34f) * innerScale).toInt().coerceIn((8 * d).toInt(), (20 * d).toInt())
+        val chipDr = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_storage_chip)?.mutate()?.apply {
+            setBounds(0, 0, chipSz, chipSz)
+            setTint(txtColor)
+        }
+        b.btnDecoder.setCompoundDrawablesRelative(null, chipDr, null, null)
+        b.btnDecoder.compoundDrawablePadding = (-2 * d).toInt()
+        b.btnDecoder.gravity = Gravity.CENTER
+        val vPad = (titleIconSz * 0.14f).toInt().coerceAtLeast(2)
+        b.btnDecoder.setPadding(0, vPad, 0, vPad)
+        b.btnDecoder.textSize = ((titleIconSz / d) * 0.19f * innerScale.coerceIn(0.8f, 1.2f)).coerceIn(7.0f, 11.5f)
     }
 
     private fun applyPlayerIconPadding() {
         val d = resources.displayMetrics.density
-        // Higher playerIconInnerScalePct => LESS padding => BIGGER icon glyph inside the SAME button circle background!
         val scale = prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f
-        val topPad = ((10f * d) / scale).toInt().coerceIn((2 * d).toInt(), (16 * d).toInt())
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+        val topGlyphFrac = (0.50f * scale).coerceIn(0.28f, 0.88f)
+        val topPad = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
+            ic.scaleType = ImageView.ScaleType.FIT_CENTER
+            ic.adjustViewBounds = false
             ic.setPadding(topPad, topPad, topPad, topPad)
         }
-        val sidePad = ((12f * d) / scale).toInt().coerceIn((3 * d).toInt(), (18 * d).toInt())
+        val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
+        val transSz = (50 * d * sideScale).toInt()
+        val sideGlyphFrac = (0.52f * scale).coerceIn(0.28f, 0.88f)
+        val sidePad = ((transSz * (1f - sideGlyphFrac)) * 0.5f).toInt().coerceAtLeast((3 * d).toInt())
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
+            tb.scaleType = ImageView.ScaleType.FIT_CENTER
             tb.setPadding(sidePad, sidePad, sidePad, sidePad)
         }
-        val playPad = ((19f * d) / scale).toInt().coerceIn((6 * d).toInt(), (26 * d).toInt())
+        val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
+        val playSz = (68 * d * centerScale).toInt()
+        val playGlyphFrac = (0.44f * scale).coerceIn(0.24f, 0.80f)
+        val playPad = ((playSz * (1f - playGlyphFrac)) * 0.5f).toInt().coerceAtLeast((6 * d).toInt())
+        b.btnPlayPause.scaleType = ImageView.ScaleType.FIT_CENTER
         b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
     }
 

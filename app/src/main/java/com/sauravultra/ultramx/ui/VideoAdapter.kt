@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -497,7 +497,7 @@ class FolderAdapter(
                     val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
-                        cornerRadiusPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d,
+                        cornerRadiusPx = prefs.folderFooterRadiusDp.coerceIn(0, 32) * d,
                         tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)),
                         tintBottom = ColorUtils.setAlphaComponent(
                             Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -1666,7 +1666,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1771,7 +1771,7 @@ class VideoAdapter(
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
+                cornerRadiusPx = prefs.videoFooterRadiusDp.coerceIn(0, 32) * d,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -1805,7 +1805,7 @@ class VideoAdapter(
             ).apply {
                 shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
                 if (isHeroResume) {
-                    cornerRadius = prefs.videoPillRadiusDp.coerceIn(0, 32) * d
+                    cornerRadius = prefs.videoResumePillRadiusDp.coerceIn(0, 32) * d
                 }
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 140))
             }
@@ -1815,7 +1815,7 @@ class VideoAdapter(
             b.tvVideoTitle.maxLines = 2
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
             val showSizePill = prefs.videoSizePillEnabled
-            val existingSizePill = b.midBadgesRow.findViewWithTag<TextView>("video_size_pill")
+            val existingSizePill = b.leftBadgesGroup.findViewWithTag<TextView>("video_size_pill")
             if (showSizePill) {
                 val szPill = existingSizePill ?: TextView(b.root.context).apply {
                     tag = "video_size_pill"
@@ -1825,10 +1825,13 @@ class VideoAdapter(
                     layoutParams = android.widget.LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = (6 * d).toInt() }
-                    b.midBadgesRow.addView(this)
+                    )
+                    b.leftBadgesGroup.addView(this)
                 }
                 szPill.visibility = View.VISIBLE
+                (szPill.layoutParams as? android.widget.LinearLayout.LayoutParams)?.apply {
+                    marginStart = if (isUnwatched) (6 * d).toInt() else 0
+                }
                 szPill.text = sizeText
                 szPill.textSize = ((if (isCompact) 9.5f else 11f) * 1.12f * vPillScale).coerceIn(9f, 18f)
                 val spH = ((if (isCompact) 7f else 9f) * 1.12f * d * vPillScale).toInt()

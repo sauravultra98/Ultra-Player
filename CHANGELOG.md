@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.21.98
+- **Fixed `NEW` & +12% Size Pill Overlap, Separated Footer / Resume / Meta Pill Radii, Added Chip Icon to `HW+` Button & Proportional Title Bar Icon Sizing (`item_video_cinematic.xml`, `PreferencesManager`, `VideoAdapter`, `PlayerActivity`, `MainActivity`)**:
+  1. **Zero `NEW` & Size Pill Overlap (`item_video_cinematic.xml`, `VideoAdapter`)**: Wrapped `tvNewBadge` inside a horizontal `leftBadgesGroup` so the +12% frosted size pill always sits cleanly beside `NEW`.
+  2. **Independent Corner Radii Across Tabs (`PreferencesManager`, `VideoAdapter`, `MainActivity`)**: Split corner radius preferences into separate **`Footer Radius` / `Bar Radius`**, **`Resume Rad`**, and **`Pill Radius`** controls so adjusting one never mutates the others.
+  3. **`HW+` Hardware Chip Icon (`PlayerActivity`)**: Added a pack-tinted `ic_storage_chip` icon inside the `HW+` frosted glass circle button so it reads like a real icon instead of plain text.
+  4. **Uniform Proportional Title Bar Icons (`PlayerActivity`)**: Made `applyPlayerIconPadding()` strictly proportional to actual button pixel sizes and normalized `FIT_CENTER` scaling so all title bar icons match in size and both **`Title Icon Size`** and **`Icon Glyph`** work smoothly.
+
 ## v1.21.97
 - **HW+ Frosted Theme Background & Title Icon Size Sync, Dedicated `Folder Card` Height Tab & +12% Video Size Blur Pill (`PlayerActivity`, `VideoAdapter`, `MainActivity`, `PreferencesManager`)**:
   1. **HW+ / HW / SW Button (`PlayerActivity`)**: Switched to the exact same frosted glass circular background as the other title-bar icons, cleared tint/elevation, synced width/height/text size live with **`Title Icon Size`**, and applied pack-aware text tinting.

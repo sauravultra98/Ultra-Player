@@ -583,9 +583,25 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("folder_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("folder_resume_pill_pct", value.coerceIn(70, 130)).apply()
 
+    var folderFooterRadiusDp: Int
+        get() = prefs.getInt("folder_footer_radius_dp", 15).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("folder_footer_radius_dp", value.coerceIn(0, 32)).apply()
+
+    var folderResumePillRadiusDp: Int
+        get() = prefs.getInt("folder_resume_pill_radius_dp", 24).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("folder_resume_pill_radius_dp", value.coerceIn(0, 32)).apply()
+
     var videoResumePillSizePct: Int
         get() = prefs.getInt("video_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("video_resume_pill_pct", value.coerceIn(70, 130)).apply()
+
+    var videoFooterRadiusDp: Int
+        get() = prefs.getInt("video_footer_radius_dp", 15).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("video_footer_radius_dp", value.coerceIn(0, 32)).apply()
+
+    var videoResumePillRadiusDp: Int
+        get() = prefs.getInt("video_resume_pill_radius_dp", 24).coerceIn(0, 32)
+        set(value) = prefs.edit().putInt("video_resume_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
     var playerIconPack: Int
         get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 3)
