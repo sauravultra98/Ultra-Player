@@ -113,15 +113,15 @@ object PlayerIconPack {
             val frontPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.style = Paint.Style.FILL
                 color = frontFillColor()
-                if (style == 1) {
+                if (this@LayeredPlayerIconDrawable.style == 1) {
                     setShadowLayer(1.6f, 0f, 0.9f, Color.argb(115, 0, 0, 0))
                     shader = LinearGradient(0f, 4f, 0f, 20f, Color.WHITE, Color.parseColor("#DCE3EC"), Shader.TileMode.CLAMP)
                 }
             }
             val rimStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.style = Paint.Style.STROKE
-                strokeWidth = if (style == 1) 0.45f else 0.5f
-                color = ColorUtils.setAlphaComponent(Color.WHITE, if (style == 1) 180 else 190)
+                strokeWidth = if (this@LayeredPlayerIconDrawable.style == 1) 0.45f else 0.5f
+                color = ColorUtils.setAlphaComponent(Color.WHITE, if (this@LayeredPlayerIconDrawable.style == 1) 180 else 190)
             }
 
             when (type) {
@@ -198,7 +198,7 @@ object PlayerIconPack {
                     if (isLayered) canvas.drawRoundRect(bubble, 2.6f, 2.6f, rimStroke)
                     // Subtitle lines
                     val lineP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (style == 1) Color.parseColor("#475569") else ColorUtils.setAlphaComponent(gradColors[1], 190)
+                        color = if (this@LayeredPlayerIconDrawable.style == 1) Color.parseColor("#475569") else ColorUtils.setAlphaComponent(gradColors[1], 190)
                         strokeWidth = 1.3f
                         strokeCap = Paint.Cap.ROUND
                     }
