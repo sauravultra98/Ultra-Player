@@ -34,28 +34,74 @@ object PlayerIconPack {
             0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
             1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
             2 -> getColorfulGlyphDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
-            3 -> LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
+            3 -> getAccentGlyphDrawable(context, type, accentColor) ?: LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
             else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
         }
     }
 
+    private val accentBitmapCache = android.util.LruCache<String, Bitmap>(32)
+
+    private fun getColorfulResSpec(type: IconType): Pair<Int, Boolean> = when (type) {
+        IconType.BACK -> Pair(R.drawable.ic_cl_back, false)
+        IconType.PIP -> Pair(R.drawable.ic_cl_pip, false)
+        IconType.FILTERS -> Pair(R.drawable.ic_cl_filters, false)
+        IconType.AUDIO -> Pair(R.drawable.ic_cl_audio, false)
+        IconType.SUBTITLES -> Pair(R.drawable.ic_cl_subtitles, false)
+        IconType.ASPECT -> Pair(R.drawable.ic_cl_aspect, false)
+        IconType.PREV -> Pair(R.drawable.ic_cl_prev, true) // |▶ mirrored -> |◀
+        IconType.REW10 -> Pair(R.drawable.ic_cl_rew10, false)
+        IconType.PLAY -> Pair(R.drawable.ic_cl_play, false)
+        IconType.PAUSE -> Pair(R.drawable.ic_cl_pause, false)
+        IconType.FWD10 -> Pair(R.drawable.ic_cl_fwd10, false)
+        IconType.NEXT -> Pair(R.drawable.ic_cl_next, false)
+    }
+
     private fun getColorfulGlyphDrawable(context: Context, type: IconType): Drawable? {
-        val (resId, mirrorX) = when (type) {
-            IconType.BACK -> Pair(R.drawable.ic_cl_back, false)
-            IconType.PIP -> Pair(R.drawable.ic_cl_pip, false)
-            IconType.FILTERS -> Pair(R.drawable.ic_cl_filters, false)
-            IconType.AUDIO -> Pair(R.drawable.ic_cl_audio, false)
-            IconType.SUBTITLES -> Pair(R.drawable.ic_cl_subtitles, false)
-            IconType.ASPECT -> Pair(R.drawable.ic_cl_aspect, false)
-            IconType.PREV -> Pair(R.drawable.ic_cl_prev, true) // |▶ mirrored -> |◀
-            IconType.REW10 -> Pair(R.drawable.ic_cl_rew10, false)
-            IconType.PLAY -> Pair(R.drawable.ic_cl_play, false)
-            IconType.PAUSE -> Pair(R.drawable.ic_cl_pause, false)
-            IconType.FWD10 -> Pair(R.drawable.ic_cl_fwd10, false)
-            IconType.NEXT -> Pair(R.drawable.ic_cl_next, false)
-        }
+        val (resId, mirrorX) = getColorfulResSpec(type)
         val dr = ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
         return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+    }
+
+    private fun getAccentGlyphDrawable(context: Context, type: IconType, accentColor: Int): Drawable? {
+        val (resId, mirrorX) = getColorfulResSpec(type)
+        val bmp = getAccentTintedBitmap(context, resId, accentColor) ?: return null
+        val dr = android.graphics.drawable.BitmapDrawable(context.resources, bmp)
+        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+    }
+
+    private fun getAccentTintedBitmap(context: Context, resId: Int, accentColor: Int): Bitmap? {
+        val key = "${resId}_${accentColor}"
+        accentBitmapCache.get(key)?.let { return it }
+        return runCatching {
+            val src = BitmapFactory.decodeResource(context.resources, resId) ?: return null
+            val w = src.width
+            val h = src.height
+            val pixels = IntArray(w * h)
+            src.getPixels(pixels, 0, w, 0, 0, w, h)
+
+            val accentHsv = FloatArray(3)
+            Color.colorToHSV(accentColor, accentHsv)
+            val targetHue = accentHsv[0]
+            val targetSatScale = accentHsv[1].coerceIn(0.45f, 1.0f)
+            val hsv = FloatArray(3)
+
+            for (i in pixels.indices) {
+                val c = pixels[i]
+                val a = Color.alpha(c)
+                if (a == 0) continue
+                Color.colorToHSV(c, hsv)
+                val sat = hsv[1]
+                // Keep pure white text (HW+, HW, SW, 10) & bright frosted rims crisp white!
+                if (sat > 0.08f) {
+                    hsv[0] = targetHue
+                    hsv[1] = (sat * (0.85f + 0.15f * targetSatScale)).coerceIn(0f, 1f)
+                    pixels[i] = Color.HSVToColor(a, hsv)
+                }
+            }
+            Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888).also {
+                accentBitmapCache.put(key, it)
+            }
+        }.getOrNull()
     }
 
     private class MirroredGlyphDrawable(private val inner: Drawable) : Drawable() {
@@ -145,13 +191,19 @@ object PlayerIconPack {
         accentColor: Int,
         context: Context? = null
     ): Drawable {
-        if (pack == 2 && context != null) {
+        if ((pack == 2 || pack == 3) && context != null) {
             val resId = when (label.uppercase()) {
                 "HW+" -> R.drawable.ic_cl_hw_plus
                 "SW" -> R.drawable.ic_cl_sw
                 else -> R.drawable.ic_cl_hw
             }
-            ContextCompat.getDrawable(context, resId)?.mutate()?.let { return it }
+            if (pack == 2) {
+                ContextCompat.getDrawable(context, resId)?.mutate()?.let { return it }
+            } else {
+                getAccentTintedBitmap(context, resId, accentColor)?.let {
+                    return android.graphics.drawable.BitmapDrawable(context.resources, it)
+                }
+            }
         }
         return LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
     }

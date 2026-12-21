@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.22.3
+- **Dynamic Accent-Tinted Glass Icon Pack Derived From All 15 Transparent Colorful Icons (`PlayerIconPack`)**:
+  - Updated the **Accent** pack (`pack == 3`) to dynamically HSV hue-shift all 15 transparent `ic_cl_*.webp` frosted glass icons (including `HW+`, `HW`, `SW`, `PLAY`, `PAUSE`, `FWD10`, `REW10`, `NEXT`, `PREV`) to the user's active accent color while keeping pure white text and frosted glass highlights crisp white.
+  - Zero extra APK size — cached in memory via `LruCache` per `(resId, accentColor)` and dynamically updates for any preset or custom accent color.
+
 ## v1.22.2
 - **All 15 True Transparent Colorful Layered Icons Over Live Frosted Circles + Fixed `HW+`/`HW`/`SW` Refresh Bug (`drawable-nodpi/ic_cl_*.webp`, `PlayerIconPack`, `PlayerActivity`)**:
   - Embedded all **15 uploaded transparent-background PNGs** (`back`, `pip`, `filters`, `audio`, `subtitles`, `aspect`, `hw_plus`, `hw`, `sw`, `prev`, `rew10`, `play`, `pause`, `fwd10`, `next`) as crisp `192×192` alpha WebP (~175 KB total) floating directly on top of the live frosted glass circle backgrounds (no baked dark circles, full live scaling with `Title Glyph`, `Center Glyph`, and `Side Glyph`).
