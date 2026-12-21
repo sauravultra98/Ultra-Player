@@ -2712,32 +2712,35 @@ class PlayerActivity : AppCompatActivity() {
                 ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha.coerceIn(0, 140))
             )
         }
-        val chipDrawable = PlayerIconPack.getDecoderIconDrawable(label, pack, palette.primary)
+        val chipDrawable = PlayerIconPack.getDecoderIconDrawable(label, pack, palette.primary, context = this)
+        val isArt = PlayerIconPack.isArtIconPack(pack)
         val topGlyphFrac = (0.58f * innerScale).coerceIn(0.32f, 0.90f)
-        val inset = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
+        val inset = if (isArt) 0 else ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
         b.btnDecoder.backgroundTintList = null
         b.btnDecoder.elevation = 0f
         b.btnDecoder.setCompoundDrawablesRelative(null, null, null, null)
         b.btnDecoder.setPadding(0, 0, 0, 0)
         b.btnDecoder.setTextColor(Color.TRANSPARENT)
         b.btnDecoder.text = label
-        b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(frostCircle, chipDrawable)).apply {
+        b.btnDecoder.background = if (isArt) chipDrawable else android.graphics.drawable.LayerDrawable(arrayOf(frostCircle, chipDrawable)).apply {
             setLayerInset(1, inset, inset, inset, inset)
         }
     }
 
     private fun applyPlayerIconPadding() {
         val d = resources.displayMetrics.density
+        val isArt = PlayerIconPack.isArtIconPack(prefs.playerIconPack)
         val topScale = prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f
         val sideGlyphScale = prefs.playerSideIconInnerScalePct.coerceIn(60, 140) / 100f
         val centerGlyphScale = prefs.playerCenterIconInnerScalePct.coerceIn(60, 140) / 100f
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
         val topGlyphFrac = (0.54f * topScale).coerceIn(0.28f, 0.90f)
-        val topPad = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
+        val topPad = if (isArt) 0 else ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
             ic.setPadding(topPad, topPad, topPad, topPad)
+            if (isArt) ic.background = null
         }
         val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
         val transSz = (50 * d * sideScale).toInt()
@@ -2745,14 +2748,21 @@ class PlayerActivity : AppCompatActivity() {
         val sidePad = ((transSz * (1f - sideGlyphFrac)) * 0.5f).toInt().coerceAtLeast((3 * d).toInt())
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
             tb.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            tb.setPadding(sidePad, sidePad, sidePad, sidePad)
+            val pad = if (isArt && tb !== b.btnFwd10) 0 else sidePad
+            tb.setPadding(pad, pad, pad, pad)
         }
         val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
         val playSz = (68 * d * centerScale).toInt()
         val playGlyphFrac = (0.46f * centerGlyphScale).coerceIn(0.24f, 0.84f)
         val playPad = ((playSz * (1f - playGlyphFrac)) * 0.5f).toInt().coerceAtLeast((6 * d).toInt())
+        val isPausedState = exoPlayer?.isPlaying != true
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
+        b.btnPlayPause.setPadding(
+            if (isArt && isPausedState) 0 else playPad,
+            if (isArt && isPausedState) 0 else playPad,
+            if (isArt && isPausedState) 0 else playPad,
+            if (isArt && isPausedState) 0 else playPad
+        )
     }
 
     private fun applySwapSkipSeek() {

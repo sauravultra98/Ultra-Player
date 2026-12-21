@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.22.0
+- **Exact Custom Colorful Layered Art Icon Pack (`drawable-nodpi/ic_cf_*.webp`, `PlayerIconPack`, `PlayerActivity`)**:
+  - Embedded all **11 high-resolution uploaded frosted glass icons** (`HW+`, `HW`, `SW`, `Back`/`Prev`/`Next`, `PiP`, `Filters/Palette`, `Audio`, `Subtitles`, `Aspect`, `Rewind 10s`, `Play`) compressed cleanly to `256×256` WebP (~97 KB total).
+  - Rendered with anti-aliased `BitmapShader` circular masking and calibrated per-icon `cropScale` so every icon fills its circular badge edge-to-edge with zero black/white borders or corner watermarks.
+  - `NEXT` uses horizontally mirrored `ic_cf_back`; `FWD10` and `PAUSE` use the matching polished layered vector drawables so `"10"` always reads forwards cleanly.
+
 ## v1.21.99
 - **Dual-Layer `HW+`/`HW`/`SW` CPU Chip Icon, Polished Icon Geometry Across All 4 Packs, Separate Center & Side Glyph Controls, Folder Resume/Play Pill Height & Matched Frosted Size/Quality Pills (`PlayerIconPack`, `PlayerActivity`, `PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
   1. **Custom Dual-Layer `HW+`/`HW`/`SW` CPU Chip Icon (`PlayerIconPack`, `PlayerActivity`)**: Matches the reference screenshot with 3 pins per side, pack-aware gradient body (`Stock`, `Plumpy`, `Colorful`, `Accent`), centered `HW+`/`HW`/`SW` text inside the chip, and a frosted translucent bottom-right corner square for layered packs.
