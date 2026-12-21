@@ -5177,6 +5177,9 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Resume Rad", 0, 32, prefs.folderResumePillRadiusDp, 24, " dp", setOf(4)) {
                     prefs.folderResumePillRadiusDp = it
+                },
+                CompactSliderSpec("Resume Height", 20, 48, prefs.folderResumePillHeightDp, 28, " dp", setOf(4, 5)) {
+                    prefs.folderResumePillHeightDp = it
                 }
             ),
             onResetAll = {
@@ -5189,6 +5192,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.folderPillRadiusDp = 24
                 prefs.folderFooterRadiusDp = 15
                 prefs.folderResumePillRadiusDp = 24
+                prefs.folderResumePillHeightDp = 28
                 prefs.folderChipSizePct = 100
                 prefs.folderFrostBlurPct = 65
                 prefs.folderFrostHeightDp = 8

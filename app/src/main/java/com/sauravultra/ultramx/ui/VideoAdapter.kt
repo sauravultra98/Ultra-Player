@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -601,16 +601,23 @@ class FolderAdapter(
                             tvFooterTitle.text = heroVid.title
                             tvFooterMeta.text = "${heroVid.resolutionBadge} • ${MediaScanner.formatSize(heroVid.sizeBytes)} • ${folder.name}"
                             val savedMs = prefs.getSavedPosition(heroVid.uriString)
+                            val rScale = prefs.folderResumePillSizePct.coerceIn(70, 130) / 100f
+                            val rHeight = (prefs.folderResumePillHeightDp.coerceIn(20, 48) * d).toInt()
+                            val rRadius = prefs.folderResumePillRadiusDp.coerceIn(0, 32) * d
+                            tvResumePill.layoutParams = (tvResumePill.layoutParams as? ViewGroup.LayoutParams)?.apply {
+                                height = rHeight
+                            } ?: tvResumePill.layoutParams
+                            tvResumePill.gravity = android.view.Gravity.CENTER
+                            tvResumePill.textSize = (10.5f * rScale).coerceIn(8f, 15f)
+                            tvResumePill.setPadding(
+                                (12 * d * rScale).toInt(),
+                                0,
+                                (12 * d * rScale).toInt(),
+                                0
+                            )
+                            (tvResumePill.background as? android.graphics.drawable.GradientDrawable)?.cornerRadius = rRadius
                             if (savedMs > 1500L && heroVid.durationMs > 0L) {
-                                val rScale = prefs.folderResumePillSizePct.coerceIn(70, 130) / 100f
                                 tvResumePill.text = "▶  Resume • ${MediaScanner.formatDuration(savedMs)}"
-                                tvResumePill.textSize = (10.5f * rScale).coerceIn(8f, 15f)
-                                tvResumePill.setPadding(
-                                    (12 * d * rScale).toInt(),
-                                    (5 * d * rScale).toInt(),
-                                    (12 * d * rScale).toInt(),
-                                    (5 * d * rScale).toInt()
-                                )
                                 progressBar.progress = ((savedMs * 100L) / heroVid.durationMs).toInt().coerceIn(2, 100)
                             } else {
                                 tvResumePill.text = "▶  Play • ${MediaScanner.formatDuration(heroVid.durationMs)}"
@@ -1841,11 +1848,11 @@ class VideoAdapter(
                     targetView = szPill,
                     backdropSourceProvider = { b.ivThumb },
                     cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
-                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 44 else 62) * vBlurFactor).toInt().coerceIn(0, 170)),
-                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), ((if (palette.isDark) 96 else 80) * vBlurFactor).toInt().coerceIn(0, 195)),
-                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(0, 180)),
-                    strokeWidthPx = if (vBorder > 0) 1f else 0f,
-                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#1F2430"), 145),
+                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 58 else 72) * vBlurFactor).toInt().coerceIn(28, 175)),
+                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#475569"), ((if (palette.isDark) 78 else 64) * vBlurFactor).toInt().coerceIn(36, 165)),
+                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(48, 190)),
+                    strokeWidthPx = 1f,
+                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118),
                     aggressive = true
                 )
             } else {
@@ -1952,18 +1959,21 @@ class VideoAdapter(
                 b.progressWatched.progress = ((savedMs * 100) / video.durationMs).toInt().coerceIn(1, 100)
             } else {
                 b.tvTopBadge.text = video.resolutionBadge
-                b.tvTopBadge.textSize = if (isCompact) 8.5f else 10f
-                b.tvTopBadge.setPadding(
-                    if (isCompact) (6 * d).toInt() else (9 * d).toInt(),
-                    if (isCompact) (3 * d).toInt() else (4 * d).toInt(),
-                    if (isCompact) (6 * d).toInt() else (9 * d).toInt(),
-                    if (isCompact) (3 * d).toInt() else (4 * d).toInt()
+                b.tvTopBadge.textSize = ((if (isCompact) 9.5f else 11f) * 1.12f * vPillScale).coerceIn(9f, 18f)
+                val qH = ((if (isCompact) 7f else 9f) * 1.12f * d * vPillScale).toInt()
+                val qV = ((if (isCompact) 2.5f else 3.5f) * 1.12f * d * vPillScale).toInt()
+                b.tvTopBadge.setPadding(qH, qV, qH, qV)
+                b.tvTopBadge.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                    targetView = b.tvTopBadge,
+                    backdropSourceProvider = { b.ivThumb },
+                    cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
+                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 58 else 72) * vBlurFactor).toInt().coerceIn(28, 175)),
+                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#475569"), ((if (palette.isDark) 78 else 64) * vBlurFactor).toInt().coerceIn(36, 165)),
+                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(48, 190)),
+                    strokeWidthPx = 1f,
+                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118),
+                    aggressive = true
                 )
-                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 8f * d
-                    setColor(Color.parseColor("#78000000"))
-                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 58))
-                }
                 b.midBadgesRow.visibility = View.VISIBLE
                 b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
                 b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f

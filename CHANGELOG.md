@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.21.99
+- **Dual-Layer `HW+`/`HW`/`SW` CPU Chip Icon, Polished Icon Geometry Across All 4 Packs, Separate Center & Side Glyph Controls, Folder Resume/Play Pill Height & Matched Frosted Size/Quality Pills (`PlayerIconPack`, `PlayerActivity`, `PreferencesManager`, `VideoAdapter`, `MainActivity`)**:
+  1. **Custom Dual-Layer `HW+`/`HW`/`SW` CPU Chip Icon (`PlayerIconPack`, `PlayerActivity`)**: Matches the reference screenshot with 3 pins per side, pack-aware gradient body (`Stock`, `Plumpy`, `Colorful`, `Accent`), centered `HW+`/`HW`/`SW` text inside the chip, and a frosted translucent bottom-right corner square for layered packs.
+  2. **Polished Geometry & Optical Weight (`PlayerIconPack`)**: Softened triangle corners (`CornerPathEffect`) on `PLAY`/`PREV`/`NEXT`, enlarged `BACK` arrow to match `PiP`/`Aspect`, thickened and re-balanced `10s` seek arc + arrowhead + centered `"10"` text.
+  3. **Separate Center & Side Icon Glyph Controls (`PlayerActivity`, `PreferencesManager`)**: Added **`Center Glyph`** (`60..140%`) and **`Side Glyph`** (`60..140%`) sliders alongside **`Title Glyph`** without changing button circle backgrounds.
+  4. **Folder Resume / Play Red Pill Height (`VideoAdapter`, `MainActivity`, `PreferencesManager`)**: Added **`Resume Height`** (`20..48 dp`) slider on `Play Button` & `Frosted Footer` tabs and applied size, height, and radius to both **Resume** and **Play** red pills.
+  5. **Videos Tab Size & Quality Frosted Pills (`VideoAdapter`)**: Fixed dark/black fallback on the Size Blur Pill with light translucent frosted glass tinting, and matched the video quality pill (`1080p`/`4K`) to the exact same +12% size, padding, and frosted glass blur background.
+
 ## v1.21.98
 - **Fixed `NEW` & +12% Size Pill Overlap, Separated Footer / Resume / Meta Pill Radii, Added Chip Icon to `HW+` Button & Proportional Title Bar Icon Sizing (`item_video_cinematic.xml`, `PreferencesManager`, `VideoAdapter`, `PlayerActivity`, `MainActivity`)**:
   1. **Zero `NEW` & Size Pill Overlap (`item_video_cinematic.xml`, `VideoAdapter`)**: Wrapped `tvNewBadge` inside a horizontal `leftBadgesGroup` so the +12% frosted size pill always sits cleanly beside `NEW`.

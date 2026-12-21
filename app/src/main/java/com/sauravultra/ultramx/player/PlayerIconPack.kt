@@ -102,6 +102,111 @@ object PlayerIconPack {
         }
     }
 
+    fun getDecoderIconDrawable(
+        label: String,
+        pack: Int,
+        accentColor: Int
+    ): Drawable = LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
+
+    private class LayeredDecoderChipDrawable(
+        private val label: String,
+        private val packStyle: Int,
+        private val accent: Int
+    ) : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+
+        override fun draw(canvas: Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            val s = minOf(w, h)
+            val cx = bounds.centerX().toFloat()
+            val cy = bounds.centerY().toFloat()
+            canvas.save()
+            val scale = s / 24f
+            canvas.translate(cx - 12f * scale, cy - 12f * scale)
+            canvas.scale(scale, scale)
+
+            val isLayered = packStyle == 2 || packStyle == 3
+            val chipColors = when (packStyle) {
+                1 -> intArrayOf(Color.WHITE, Color.parseColor("#CBD5E1"))
+                2 -> intArrayOf(Color.parseColor("#FB7185"), Color.parseColor("#DB2777"))
+                3 -> intArrayOf(
+                    ColorUtils.blendARGB(accent, Color.WHITE, 0.20f),
+                    ColorUtils.blendARGB(accent, Color.BLACK, 0.16f)
+                )
+                else -> intArrayOf(Color.WHITE, Color.WHITE)
+            }
+            val pinColor = when (packStyle) {
+                1 -> Color.parseColor("#E2E8F0")
+                2 -> Color.parseColor("#F472B6")
+                3 -> ColorUtils.blendARGB(accent, Color.WHITE, 0.28f)
+                else -> Color.WHITE
+            }
+            strokePaint.color = pinColor
+            strokePaint.strokeWidth = 1.45f
+            val pinOffsets = floatArrayOf(8.2f, 12f, 15.8f)
+            pinOffsets.forEach { p ->
+                canvas.drawLine(p, 2.8f, p, 5.8f, strokePaint)
+                canvas.drawLine(p, 18.2f, p, 21.2f, strokePaint)
+                canvas.drawLine(2.8f, p, 5.8f, p, strokePaint)
+                canvas.drawLine(18.2f, p, 21.2f, p, strokePaint)
+            }
+
+            val bodyRect = RectF(5.5f, 5.5f, 18.5f, 18.5f)
+            fillPaint.style = Paint.Style.FILL
+            if (packStyle == 0) {
+                fillPaint.shader = null
+                fillPaint.color = Color.TRANSPARENT
+                strokePaint.color = Color.WHITE
+                strokePaint.strokeWidth = 1.7f
+                canvas.drawRoundRect(bodyRect, 2.4f, 2.4f, strokePaint)
+            } else {
+                fillPaint.shader = LinearGradient(5.5f, 5.5f, 18.5f, 18.5f, chipColors, null, Shader.TileMode.CLAMP)
+                canvas.drawRoundRect(bodyRect, 2.6f, 2.6f, fillPaint)
+                fillPaint.shader = null
+                if (packStyle == 1) {
+                    strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 210)
+                    strokePaint.strokeWidth = 0.6f
+                    canvas.drawRoundRect(bodyRect, 2.6f, 2.6f, strokePaint)
+                }
+            }
+
+            txtPaint.color = if (packStyle == 1) Color.parseColor("#1E293B") else Color.WHITE
+            txtPaint.textSize = when (label.length) {
+                1, 2 -> 6.0f
+                else -> 4.9f
+            }
+            val fm = txtPaint.fontMetrics
+            val textY = 12f - (fm.ascent + fm.descent) * 0.5f
+            canvas.drawText(label, 12f, textY, txtPaint)
+
+            if (isLayered) {
+                val frostRect = RectF(13.4f, 13.4f, 20.6f, 20.6f)
+                fillPaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 145)
+                canvas.drawRoundRect(frostRect, 1.8f, 1.8f, fillPaint)
+                strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 225)
+                strokePaint.strokeWidth = 0.55f
+                canvas.drawRoundRect(frostRect, 1.8f, 1.8f, strokePaint)
+            }
+            canvas.restore()
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
     private class LayeredPlayerIconDrawable(
         private val type: IconType,
         private val style: Int, // 1=Plumpy, 2=Colorful, 3=Accent
@@ -334,62 +439,76 @@ object PlayerIconPack {
         }
 
         private fun drawArrowLeft(canvas: Canvas, cx: Float, cy: Float, p: Paint) {
+            val prevEffect = p.pathEffect
+            p.pathEffect = CornerPathEffect(1.0f)
             path.reset()
-            path.moveTo(cx - 5.2f, cy)
-            path.lineTo(cx + 0.4f, cy - 5.0f)
-            path.lineTo(cx + 0.4f, cy - 1.9f)
-            path.lineTo(cx + 5.2f, cy - 1.9f)
-            path.lineTo(cx + 5.2f, cy + 1.9f)
-            path.lineTo(cx + 0.4f, cy + 1.9f)
-            path.lineTo(cx + 0.4f, cy + 5.0f)
+            path.moveTo(cx - 6.6f, cy)
+            path.lineTo(cx + 0.3f, cy - 6.2f)
+            path.lineTo(cx + 0.3f, cy - 2.6f)
+            path.lineTo(cx + 6.4f, cy - 2.6f)
+            path.lineTo(cx + 6.4f, cy + 2.6f)
+            path.lineTo(cx + 0.3f, cy + 2.6f)
+            path.lineTo(cx + 0.3f, cy + 6.2f)
             path.close()
             canvas.drawPath(path, p)
+            p.pathEffect = prevEffect
         }
 
         private fun drawPlayTriangleRight(canvas: Canvas, cx: Float, cy: Float, r: Float, p: Paint) {
+            val prevEffect = p.pathEffect
+            p.pathEffect = CornerPathEffect(1.4f)
             path.reset()
             path.moveTo(cx - r * 0.72f, cy - r * 0.92f)
             path.lineTo(cx + r * 0.92f, cy)
             path.lineTo(cx - r * 0.72f, cy + r * 0.92f)
             path.close()
             canvas.drawPath(path, p)
+            p.pathEffect = prevEffect
         }
 
         private fun drawPlayTriangleLeft(canvas: Canvas, cx: Float, cy: Float, r: Float, p: Paint) {
+            val prevEffect = p.pathEffect
+            p.pathEffect = CornerPathEffect(1.4f)
             path.reset()
             path.moveTo(cx + r * 0.72f, cy - r * 0.92f)
             path.lineTo(cx - r * 0.92f, cy)
             path.lineTo(cx + r * 0.72f, cy + r * 0.92f)
             path.close()
             canvas.drawPath(path, p)
+            p.pathEffect = prevEffect
         }
 
         private fun drawSeek10(canvas: Canvas, forward: Boolean, backPaint: Paint, frontPaint: Paint, isLayered: Boolean) {
             strokePaint.color = Color.WHITE
-            strokePaint.strokeWidth = 2.0f
-            val arc = RectF(5.2f, 6.2f, 18.8f, 19.8f)
+            strokePaint.strokeWidth = 2.4f
+            val arc = RectF(5.0f, 5.8f, 19.0f, 19.8f)
+            val prevEffect = backPaint.pathEffect
+            backPaint.pathEffect = CornerPathEffect(0.8f)
+            frontPaint.pathEffect = CornerPathEffect(0.8f)
             if (forward) {
-                canvas.drawArc(arc, -70f, 290f, false, strokePaint)
-                // Arrowhead at top-right
+                canvas.drawArc(arc, -68f, 286f, false, strokePaint)
                 path.reset()
-                path.moveTo(14.0f, 3.0f)
-                path.lineTo(18.6f, 6.8f)
-                path.lineTo(13.2f, 9.6f)
+                path.moveTo(14.2f, 3.0f)
+                path.lineTo(18.0f, 6.4f)
+                path.lineTo(13.6f, 8.8f)
                 path.close()
                 canvas.drawPath(path, if (isLayered) backPaint else frontPaint)
             } else {
-                canvas.drawArc(arc, 250f, -290f, false, strokePaint)
-                // Arrowhead at top-left
+                canvas.drawArc(arc, 248f, -286f, false, strokePaint)
                 path.reset()
-                path.moveTo(10.0f, 3.0f)
-                path.lineTo(5.4f, 6.8f)
-                path.lineTo(10.8f, 9.6f)
+                path.moveTo(9.8f, 3.0f)
+                path.lineTo(6.0f, 6.4f)
+                path.lineTo(10.4f, 8.8f)
                 path.close()
                 canvas.drawPath(path, if (isLayered) backPaint else frontPaint)
             }
+            backPaint.pathEffect = prevEffect
+            frontPaint.pathEffect = prevEffect
             textPaint.color = Color.WHITE
-            textPaint.textSize = 6.8f
-            canvas.drawText("10", 12f, 15.6f, textPaint)
+            textPaint.textSize = 7.7f
+            val fm = textPaint.fontMetrics
+            val textY = 12.8f - (fm.ascent + fm.descent) * 0.5f
+            canvas.drawText("10", 12f, textY, textPaint)
         }
 
         override fun setAlpha(alpha: Int) {}

@@ -591,6 +591,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("folder_resume_pill_radius_dp", 24).coerceIn(0, 32)
         set(value) = prefs.edit().putInt("folder_resume_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
+    var folderResumePillHeightDp: Int
+        get() = prefs.getInt("folder_resume_pill_height_dp", 28).coerceIn(20, 48)
+        set(value) = prefs.edit().putInt("folder_resume_pill_height_dp", value.coerceIn(20, 48)).apply()
+
     var videoResumePillSizePct: Int
         get() = prefs.getInt("video_resume_pill_pct", resumePillSizePct).coerceIn(70, 130)
         set(value) = prefs.edit().putInt("video_resume_pill_pct", value.coerceIn(70, 130)).apply()
@@ -610,6 +614,14 @@ class PreferencesManager(context: Context) {
     var playerIconInnerScalePct: Int
         get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(60, 140)
         set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+
+    var playerCenterIconInnerScalePct: Int
+        get() = prefs.getInt("player_center_icon_inner_scale_pct", 100).coerceIn(60, 140)
+        set(value) = prefs.edit().putInt("player_center_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+
+    var playerSideIconInnerScalePct: Int
+        get() = prefs.getInt("player_side_icon_inner_scale_pct", 100).coerceIn(60, 140)
+        set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
 
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)
