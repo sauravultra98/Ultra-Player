@@ -33,74 +33,13 @@ object PlayerIconPack {
         return when (pack.coerceIn(0, 3)) {
             0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
             1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
-            2 -> getColorfulArtDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
+            2 -> LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
             3 -> LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
             else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
         }
     }
 
-    private fun getColorfulArtDrawable(context: Context, type: IconType): Drawable? {
-        val (resId, cropScale, mirrorX) = when (type) {
-            IconType.BACK -> Triple(R.drawable.ic_cf_back, 1.15f, false)
-            IconType.PREV -> Triple(R.drawable.ic_cf_back, 1.15f, false)
-            IconType.NEXT -> Triple(R.drawable.ic_cf_back, 1.15f, true)
-            IconType.PIP -> Triple(R.drawable.ic_cf_pip, 1.15f, false)
-            IconType.FILTERS -> Triple(R.drawable.ic_cf_filters, 1.66f, false)
-            IconType.AUDIO -> Triple(R.drawable.ic_cf_audio, 1.15f, false)
-            IconType.SUBTITLES -> Triple(R.drawable.ic_cf_subtitles, 1.66f, false)
-            IconType.ASPECT -> Triple(R.drawable.ic_cf_aspect, 1.32f, false)
-            IconType.REW10 -> Triple(R.drawable.ic_cf_rew10, 1.15f, false)
-            IconType.PLAY -> Triple(R.drawable.ic_cf_play, 1.18f, false)
-            IconType.FWD10, IconType.PAUSE -> return null
-        }
-        return runCatching {
-            val bmp = BitmapFactory.decodeResource(context.resources, resId) ?: return null
-            CircularArtIconDrawable(bmp, cropScale = cropScale, mirrorX = mirrorX)
-        }.getOrNull()
-    }
-
-    fun isArtIconPack(pack: Int): Boolean = pack == 2
-
-    private class CircularArtIconDrawable(
-        private val bitmap: Bitmap,
-        private val cropScale: Float = 1.0f,
-        private val mirrorX: Boolean = false
-    ) : Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        private val matrix = Matrix()
-        private var shader: BitmapShader? = null
-
-        override fun draw(canvas: Canvas) {
-            val w = bounds.width().toFloat()
-            val h = bounds.height().toFloat()
-            if (w <= 0f || h <= 0f) return
-            val s = minOf(w, h)
-            val cx = bounds.centerX().toFloat()
-            val cy = bounds.centerY().toFloat()
-            val r = s * 0.5f
-
-            val bw = bitmap.width.toFloat().coerceAtLeast(1f)
-            val bh = bitmap.height.toFloat().coerceAtLeast(1f)
-            val baseScale = (s / minOf(bw, bh)) * cropScale
-
-            val bmpShader = shader ?: BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
-                shader = it
-                paint.shader = it
-            }
-            matrix.reset()
-            matrix.postTranslate(-bw * 0.5f, -bh * 0.5f)
-            matrix.postScale(if (mirrorX) -baseScale else baseScale, baseScale)
-            matrix.postTranslate(cx, cy)
-            bmpShader.setLocalMatrix(matrix)
-
-            canvas.drawCircle(cx, cy, r, paint)
-        }
-
-        override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-        override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
-    }
+    fun isArtIconPack(pack: Int): Boolean = false
 
     fun isColoredPack(pack: Int): Boolean = pack == 2 || pack == 3
 
@@ -170,21 +109,7 @@ object PlayerIconPack {
         pack: Int,
         accentColor: Int,
         context: Context? = null
-    ): Drawable {
-        if (pack == 2 && context != null) {
-            val (resId, cropScale) = when (label.uppercase()) {
-                "HW+" -> Pair(R.drawable.ic_cf_hw_plus, 1.15f)
-                "SW" -> Pair(R.drawable.ic_cf_sw, 1.12f)
-                else -> Pair(R.drawable.ic_cf_hw, 1.12f)
-            }
-            val art = runCatching {
-                val bmp = BitmapFactory.decodeResource(context.resources, resId) ?: return@runCatching null
-                CircularArtIconDrawable(bmp, cropScale = cropScale, mirrorX = false)
-            }.getOrNull()
-            if (art != null) return art
-        }
-        return LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
-    }
+    ): Drawable = LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
 
     private class LayeredDecoderChipDrawable(
         private val label: String,

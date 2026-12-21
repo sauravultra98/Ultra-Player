@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.22.1
+- **Restored Live Frosted Glass Circle Backgrounds & Clean Transparent Vector Icons Across All 4 Packs (`PlayerIconPack`, `PlayerActivity`)**:
+  - Removed the baked dark-circle WebP drawables (`ic_cf_*.webp`) that darkened the buttons, distorted `PAUSE`, and cleared the frosted circle background even when switching back to **Stock**.
+  - `applyPlayerIconPadding()` now unconditionally restores the live frosted glass circular background on every title-bar and transport button across `Stock`, `Plumpy`, `Colorful`, and `Accent`, with crisp transparent vector/Canvas icons (including the layered `HW+`/`HW`/`SW` CPU chip, `|◀`/`▶|` Prev/Next, and balanced `10s` seek) floating cleanly on top.
+
 ## v1.22.0
 - **Exact Custom Colorful Layered Art Icon Pack (`drawable-nodpi/ic_cf_*.webp`, `PlayerIconPack`, `PlayerActivity`)**:
   - Embedded all **11 high-resolution uploaded frosted glass icons** (`HW+`, `HW`, `SW`, `Back`/`Prev`/`Next`, `PiP`, `Filters/Palette`, `Audio`, `Subtitles`, `Aspect`, `Rewind 10s`, `Play`) compressed cleanly to `256×256` WebP (~97 KB total).
