@@ -231,6 +231,9 @@ object PlayerHolder {
             .build()
 
         if (prevItem != null) {
+            if (!prevItem.localConfiguration?.subtitleConfigurations.isNullOrEmpty()) {
+                exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
+            }
             exo.setMediaItem(prevItem, prevPos)
             exo.playbackParameters = PlaybackParameters(prevSpeed)
             exo.playWhenReady = prevPlay

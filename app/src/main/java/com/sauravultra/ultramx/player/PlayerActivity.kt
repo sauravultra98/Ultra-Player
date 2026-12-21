@@ -1724,14 +1724,8 @@ class PlayerActivity : AppCompatActivity() {
         if (prefs.playerIconPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
         b.btnPlayPause.elevation = 2f * d
 
-        b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(accentLight, palette.primary)
-        ).apply {
-            cornerRadius = 999f * d
-            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 55))
-        }
-        b.btnDecoder.setTextColor(Color.WHITE)
+        b.btnDecoder.background = PlayerIconPack.getDecoderPillBackground(prefs.playerIconPack, palette.primary, d)
+        b.btnDecoder.setTextColor(PlayerIconPack.getDecoderTextColor(prefs.playerIconPack))
         b.btnPlayerTools.backgroundTintList = null
         b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1842,6 +1836,8 @@ class PlayerActivity : AppCompatActivity() {
                 tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
             }
         }
+        applyPlayerIconPadding()
+        applySwapSkipSeek()
 
         val thicknessDp = prefs.progressThicknessDp
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
@@ -2687,6 +2683,41 @@ class PlayerActivity : AppCompatActivity() {
         val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
         b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, pack, accent, playStock))
         if (pack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
+        b.btnDecoder.background = PlayerIconPack.getDecoderPillBackground(pack, accent, resources.displayMetrics.density)
+        b.btnDecoder.setTextColor(PlayerIconPack.getDecoderTextColor(pack))
+        applyPlayerIconPadding()
+    }
+
+    private fun applyPlayerIconPadding() {
+        val d = resources.displayMetrics.density
+        // Higher playerIconInnerScalePct => LESS padding => BIGGER icon glyph inside the SAME button circle background!
+        val scale = prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f
+        val topPad = ((10f * d) / scale).toInt().coerceIn((2 * d).toInt(), (16 * d).toInt())
+        listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
+            ic.setPadding(topPad, topPad, topPad, topPad)
+        }
+        val sidePad = ((12f * d) / scale).toInt().coerceIn((3 * d).toInt(), (18 * d).toInt())
+        listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
+            tb.setPadding(sidePad, sidePad, sidePad, sidePad)
+        }
+        val playPad = ((19f * d) / scale).toInt().coerceIn((6 * d).toInt(), (26 * d).toInt())
+        b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
+    }
+
+    private fun applySwapSkipSeek() {
+        val row = b.btnPrevVideo.parent as? LinearLayout ?: return
+        val desired = if (prefs.playerSwapSkipSeek) {
+            listOf(b.btnRew10, b.btnPrevVideo, b.btnPlayPause, b.btnNextVideo, b.btnFwd10)
+        } else {
+            listOf(b.btnPrevVideo, b.btnRew10, b.btnPlayPause, b.btnFwd10, b.btnNextVideo)
+        }
+        val currentIds = (0 until row.childCount).map { row.getChildAt(it) }
+        if (currentIds.size == desired.size && currentIds == desired) return
+        val savedParams = desired.associateWith { it.layoutParams }
+        row.removeAllViews()
+        desired.forEach { v ->
+            row.addView(v, savedParams[v])
+        }
     }
 
     private fun showBarCustomizeDialog(isTopBar: Boolean) {
@@ -2968,6 +2999,8 @@ class PlayerActivity : AppCompatActivity() {
                     height = transSz
                 }
             }
+            applyPlayerIconPadding()
+            applySwapSkipSeek()
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
@@ -3026,13 +3059,44 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.playerSideBtnSizeScalePct = it; applyLive()
             }
         )
-        // Row 6: Edge Blend (progress bar & title bar)
+        // Row 6: Edge Blend & Icon Glyph Size (does not change button circle BG size)
         addSliderPair(
             makeSliderCell("Edge Blend", 0, 100, prefs.playerBarEdgeBlendPct, 0, "%") {
                 prefs.playerBarEdgeBlendPct = it; applyLive()
             },
-            null
+            makeSliderCell("Icon Glyph", 60, 140, prefs.playerIconInnerScalePct, 100, "%") {
+                prefs.playerIconInnerScalePct = it; applyLive()
+            }
         )
+        // Row 7: Swap Prev/Next <-> 10s Seek Toggle
+        val swapBtn = TextView(this).apply {
+            textSize = 11.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * d).toInt(); bottomMargin = (4 * d).toInt() }
+            fun refreshSwapStyle() {
+                val swapped = prefs.playerSwapSkipSeek
+                text = if (swapped) "✓ Swapped: 10s Outer ↔ Prev/Next Inner" else "Swap 10s ↔ Prev/Next Buttons"
+                setTextColor(if (swapped) Color.WHITE else palette.textPrimary)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(if (swapped) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                    setStroke(1, if (swapped) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                }
+            }
+            refreshSwapStyle()
+            setOnClickListener {
+                prefs.playerSwapSkipSeek = !prefs.playerSwapSkipSeek
+                refreshSwapStyle()
+                applyLive()
+            }
+            resetters.add { refreshSwapStyle() }
+        }
+        body.addView(swapBtn)
 
         val dialog = android.app.Dialog(this)
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -3099,6 +3163,8 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.progressThicknessDp = 6
                 prefs.playerButtonSizeScalePct = 100
                 prefs.playerSideBtnSizeScalePct = 100
+                prefs.playerIconInnerScalePct = 100
+                prefs.playerSwapSkipSeek = false
                 resetters.forEach { it() }
                 applyLive()
             }

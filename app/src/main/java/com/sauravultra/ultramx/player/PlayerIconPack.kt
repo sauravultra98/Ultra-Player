@@ -41,6 +41,67 @@ object PlayerIconPack {
 
     fun isColoredPack(pack: Int): Boolean = pack == 2 || pack == 3
 
+    fun getDecoderTextColor(pack: Int): Int = if (pack == 1) Color.parseColor("#1E293B") else Color.WHITE
+
+    fun getDecoderPillBackground(pack: Int, accentColor: Int, d: Float): Drawable {
+        val accentLight = ColorUtils.blendARGB(accentColor, Color.WHITE, 0.22f)
+        val accentDark = ColorUtils.blendARGB(accentColor, Color.BLACK, 0.18f)
+        return when (pack.coerceIn(0, 3)) {
+            1 -> android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.WHITE, Color.parseColor("#D8DEE9"))
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke((1.1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 220))
+            }
+            2 -> {
+                val backLayer = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#F472B6"), Color.parseColor("#7C3AED"))
+                ).apply { cornerRadius = 999f * d }
+                val frontLayer = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, 90),
+                        ColorUtils.setAlphaComponent(Color.parseColor("#EC4899"), 165)
+                    )
+                ).apply {
+                    cornerRadius = 999f * d
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 200))
+                }
+                android.graphics.drawable.LayerDrawable(arrayOf(backLayer, frontLayer)).apply {
+                    setLayerInset(1, (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
+                }
+            }
+            3 -> {
+                val backLayer = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(accentLight, accentDark)
+                ).apply { cornerRadius = 999f * d }
+                val frontLayer = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, 84),
+                        ColorUtils.setAlphaComponent(accentColor, 175)
+                    )
+                ).apply {
+                    cornerRadius = 999f * d
+                    setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 195))
+                }
+                android.graphics.drawable.LayerDrawable(arrayOf(backLayer, frontLayer)).apply {
+                    setLayerInset(1, (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
+                }
+            }
+            else -> android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(accentLight, accentColor)
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 55))
+            }
+        }
+    }
+
     private class LayeredPlayerIconDrawable(
         private val type: IconType,
         private val style: Int, // 1=Plumpy, 2=Colorful, 3=Accent

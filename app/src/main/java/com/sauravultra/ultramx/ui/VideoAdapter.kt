@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderPillTarget}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -173,12 +173,8 @@ class FolderAdapter(
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     maxWidth = (124 * d).toInt()
                     val hChipScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
-                        (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 1) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
-                    val hRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 1) {
-                        prefs.folderPillRadiusDp.coerceIn(0, 32) * d
-                    } else {
-                        9.5f * d
-                    }
+                        (prefs.folderPillSizePct.coerceIn(70, 130) / 100f)
+                    val hRadPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d
                     val hBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
                     val dr = androidx.appcompat.content.res.AppCompatResources.getDrawable(vg.context, iconRes)?.mutate()
                     val isz = (14 * d * hChipScale).toInt().coerceAtLeast((9 * d).toInt())
@@ -204,12 +200,8 @@ class FolderAdapter(
                 topRow.addView(folderPill)
 
                 val hMetaScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
-                    (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 2) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
-                val hMetaRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 2) {
-                    prefs.folderPillRadiusDp.coerceIn(0, 32) * d
-                } else {
-                    999f * d
-                }
+                    (prefs.folderPillSizePct.coerceIn(70, 130) / 100f)
+                val hMetaRadPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d
                 val hBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
 
                 fun addHeaderMetaPill(txt: String) {
@@ -448,7 +440,7 @@ class FolderAdapter(
                     deck.addView(ivHero)
 
                     // Centered frosted circular glass play button
-                    val psScale = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 3) (prefs.folderPillSizePct / 100f) else 1f
+                    val psScale = prefs.folderPillSizePct.coerceIn(70, 130) / 100f
                     val playBtn = android.widget.FrameLayout(vg.context).apply {
                         val ps = (40 * d * psScale).toInt().coerceAtLeast((26 * d).toInt())
                         layoutParams = android.widget.FrameLayout.LayoutParams(ps, ps, android.view.Gravity.CENTER).apply {
@@ -505,11 +497,7 @@ class FolderAdapter(
                     val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
-                        cornerRadiusPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 4) {
-                            prefs.folderPillRadiusDp.coerceIn(0, 32) * d
-                        } else {
-                            15f * d
-                        },
+                        cornerRadiusPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d,
                         tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)),
                         tintBottom = ColorUtils.setAlphaComponent(
                             Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -704,22 +692,25 @@ class FolderAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { if (!isPillsMode) topMargin = (6 * d).toInt() }
                     }
+                    val miniH = (prefs.folderVideoCardHeightDp.coerceIn(28, 96) * d).toInt()
+                    val miniW = (miniH * 1.81f).toInt()
+                    val miniRad = prefs.folderBottomThumbRadiusDp.coerceIn(0, 24) * d
                     miniList.forEach { mv ->
                         val miniCard = android.widget.FrameLayout(vg.context).apply {
                             layoutParams = if (isPillsMode) {
                                 android.widget.LinearLayout.LayoutParams(
-                                    (76 * d).toInt(),
-                                    (42 * d).toInt()
+                                    miniW,
+                                    miniH
                                 ).apply { marginEnd = (7 * d).toInt() }
                             } else {
                                 android.widget.LinearLayout.LayoutParams(
                                     0,
-                                    (38 * d).toInt(),
+                                    miniH,
                                     1f
                                 ).apply { marginEnd = (5 * d).toInt() }
                             }
                             clipToOutline = true
-                            val mcRad = 7.5f * d
+                            val mcRad = miniRad
                             outlineProvider = object : android.view.ViewOutlineProvider() {
                                 override fun getOutline(v: View, outline: android.graphics.Outline) {
                                     outline.setRoundRect(0, 0, v.width, v.height, mcRad)
@@ -1047,12 +1038,8 @@ class FolderAdapter(
                     val pillTextColor = if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A")
                     val pillIconTint = if (palette.isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
                     val chipScale = (prefs.folderChipSizePct.coerceIn(70, 130) / 100f) *
-                        (if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 2) (prefs.folderPillSizePct.coerceIn(70, 130) / 100f) else 1f)
-                    val chipRadPx = if (prefs.folderPillTarget == 0 || prefs.folderPillTarget == 2) {
-                        prefs.folderPillRadiusDp.coerceIn(0, 32) * d
-                    } else {
-                        999f * d
-                    }
+                        (prefs.folderPillSizePct.coerceIn(70, 130) / 100f)
+                    val chipRadPx = prefs.folderPillRadiusDp.coerceIn(0, 32) * d
                     val chipBorderA = prefs.folderCardBorderAlpha.coerceIn(0, 220)
                     val iconSz = (11 * d * chipScale).toInt().coerceAtLeast((8 * d).toInt())
                     listOf(
@@ -1679,7 +1666,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoPillTarget}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1784,11 +1771,7 @@ class VideoAdapter(
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
-                cornerRadiusPx = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 2) {
-                    prefs.videoPillRadiusDp.coerceIn(0, 32) * d
-                } else {
-                    if (isCompact) 13f * d else 15f * d
-                },
+                cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
                 tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
@@ -1808,9 +1791,7 @@ class VideoAdapter(
             val isHeroResume = prefs.getSavedPosition(video.uriString) > 1500L && video.durationMs > 0L
             val savedMs = prefs.getSavedPosition(video.uriString)
             val isUnwatched = !prefs.isWatched(video.uriString) && !isHeroResume
-            val vPillScale = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 1) {
-                (prefs.videoPillSizePct.coerceIn(70, 130) / 100f)
-            } else 1f
+            val vPillScale = prefs.videoPillSizePct.coerceIn(70, 130) / 100f
             val haloPad = ((if (isCompact) 3f else 5f) * d * vPillScale).toInt().coerceAtLeast((2 * d).toInt())
             b.actionHalo.scaleX = 1f
             b.actionHalo.scaleY = 1f
@@ -1824,9 +1805,7 @@ class VideoAdapter(
             ).apply {
                 shape = if (isHeroResume) android.graphics.drawable.GradientDrawable.RECTANGLE else android.graphics.drawable.GradientDrawable.OVAL
                 if (isHeroResume) {
-                    cornerRadius = if (prefs.videoPillTarget == 0 || prefs.videoPillTarget == 1) {
-                        prefs.videoPillRadiusDp.coerceIn(0, 32) * d
-                    } else 999f * d
+                    cornerRadius = prefs.videoPillRadiusDp.coerceIn(0, 32) * d
                 }
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 140))
             }
@@ -1835,11 +1814,45 @@ class VideoAdapter(
             b.tvVideoTitle.textSize = if (isCompact) 10.5f else 13f
             b.tvVideoTitle.maxLines = 2
             val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            val showSizePill = prefs.videoSizePillEnabled
+            val existingSizePill = b.midBadgesRow.findViewWithTag<TextView>("video_size_pill")
+            if (showSizePill) {
+                val szPill = existingSizePill ?: TextView(b.root.context).apply {
+                    tag = "video_size_pill"
+                    maxLines = 1
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(Color.WHITE)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = (6 * d).toInt() }
+                    b.midBadgesRow.addView(this)
+                }
+                szPill.visibility = View.VISIBLE
+                szPill.text = sizeText
+                szPill.textSize = ((if (isCompact) 9.5f else 11f) * 1.20f * vPillScale).coerceIn(9f, 18f)
+                val spH = ((if (isCompact) 7f else 9f) * 1.20f * d * vPillScale).toInt()
+                val spV = ((if (isCompact) 2.5f else 3.5f) * 1.20f * d * vPillScale).toInt()
+                szPill.setPadding(spH, spV, spH, spV)
+                szPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                    targetView = szPill,
+                    backdropSourceProvider = { b.ivThumb },
+                    cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
+                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 44 else 62) * vBlurFactor).toInt().coerceIn(0, 170)),
+                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), ((if (palette.isDark) 96 else 80) * vBlurFactor).toInt().coerceIn(0, 195)),
+                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(0, 180)),
+                    strokeWidthPx = if (vBorder > 0) 1f else 0f,
+                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#1F2430"), 145),
+                    aggressive = true
+                )
+            } else {
+                existingSizePill?.visibility = View.GONE
+            }
             b.tvVideoMeta.textSize = if (isCompact) 8.5f else 10.5f
             b.tvVideoMeta.text = if (isCompact) {
-                "${video.resolutionBadge} • $sizeText"
+                if (showSizePill) video.resolutionBadge else "${video.resolutionBadge} • $sizeText"
             } else {
-                "${video.resolutionBadge} • $sizeText • ${video.folderName}"
+                if (showSizePill) "${video.resolutionBadge} • ${video.folderName}" else "${video.resolutionBadge} • $sizeText • ${video.folderName}"
             }
             fpsJob?.cancel()
             fpsJob = scope.launch(Dispatchers.Main) {
@@ -1848,7 +1861,8 @@ class VideoAdapter(
                     b.tvVideoMeta.text = if (isCompact) {
                         "${video.resolutionBadge} • ${fps}fps"
                     } else {
-                        "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
+                        if (showSizePill) "${video.resolutionBadge} • ${fps}fps • ${video.folderName}"
+                        else "${video.resolutionBadge} • ${fps}fps • $sizeText • ${video.folderName}"
                     }
                 }
             }

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.21.96
+- **Fixed Folder & Video Tab Customization Persistence, Subtitle Rebind Crash, HW+ Icon Pack Styling, Separate Icon Glyph Size, Swap 10s ↔ Prev/Next, Size Blur Pill & About Controls (`VideoAdapter`, `PlayerIconPack`, `PlayerHolder`, `PlayerActivity`, `MainActivity`, `PreferencesManager`)**:
+  1. **Homepage/Folder & Videos Tab Controls Fixed (`VideoAdapter`, `PreferencesManager`)**: Removed the `folderPillTarget` / `videoPillTarget` tab gates that caused pill sizes, radii, play buttons, and footers to revert whenever switching tabs in the customize popup. Fixed `folderPillTarget` clamping (`0..4`).
+  2. **Folder Tab Video Card Height & Bottom Radius (`VideoAdapter`, `MainActivity`, `PreferencesManager`)**: Added **`Video Card H`** (`28..96 dp`) slider and wired `folderBottomThumbRadiusDp` to the Folder tab's bottom video thumbnails.
+  3. **Videos Tab Size Blur Pill Toggle (`VideoAdapter`, `MainActivity`)**: Added **`Size Blur Pill (+20%)`** toggle inside **Customize Video Cards** to display the video size in a frosted blurred pill (+20% larger).
+  4. **HW+ / HW / SW Button Icon Pack Styling (`PlayerIconPack`, `PlayerActivity`)**: Decoder button now adopts `Stock`, `Plumpy`, `Colorful`, and `Accent` layered pill styling matching the active icon pack.
+  5. **Separate Icon Glyph Size (`PlayerActivity`, `PreferencesManager`)**: Added **`Icon Glyph`** slider (`60..140%`) to scale the icon inside the button circle without enlarging its background.
+  6. **Swap 10s ↔ Prev/Next Toggle (`PlayerActivity`, `PreferencesManager`)**: Added toggle in the player bar customize popup to swap `PREV`/`NEXT` with `REW10`/`FWD10`.
+  7. **About Tab Button Width, Font Size & Pitch-Black Storage Pool (`MainActivity`, `PreferencesManager`)**: Added **`Button Width`** (`0..260 dp`) and **`Button Font`** (`10..20 sp`) sliders; switched **Video Storage Pool** card to pitch-black `#08090B` with live card radius.
+  8. **Subtitle Rebind Crash Fix (`PlayerHolder`)**: Uses `SeekParameters.EXACT` when rebuilding ExoPlayer with sideloaded subtitle configurations to prevent `IllegalStateException: Children enabled at different positions`.
+
 ## v1.21.95
 - **4 Player UI Icon Packs, Category-Only Customize Tabs, About Tab Long-Press Customize & Pitch-Black About Cards (`PlayerIconPack`, `PreferencesManager`, `PlayerActivity`, `MainActivity`)**:
   1. **4 Player UI Icon Packs (`PlayerIconPack`, `PlayerActivity`, `MainActivity`)**: Added resolution-independent vector/Canvas icon packs matching the reference mockups — **`Stock`**, **`Plumpy`** (soft rounded glossy white 3D), **`Colorful`** (multi-color dual-layer glassmorphic), and **`Accent`** (dual-layer glassmorphic dynamically tinted to your active accent color). Selectable from both **Themes** and the **Player UI** long-press customize popup.

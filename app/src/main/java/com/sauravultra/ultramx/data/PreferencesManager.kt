@@ -503,8 +503,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("folder_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
     var folderPillTarget: Int
-        get() = prefs.getInt("folder_pill_target", 0).coerceIn(0, 3)
-        set(value) = prefs.edit().putInt("folder_pill_target", value.coerceIn(0, 3)).apply()
+        get() = prefs.getInt("folder_pill_target", 0).coerceIn(0, 4)
+        set(value) = prefs.edit().putInt("folder_pill_target", value.coerceIn(0, 4)).apply()
 
     var folderFrostBlurPct: Int
         get() = prefs.getInt("folder_frost_blur_pct", 65).coerceIn(0, 100)
@@ -517,6 +517,10 @@ class PreferencesManager(context: Context) {
     var folderCardHeightDp: Int
         get() = prefs.getInt("folder_card_height_dp", 126).coerceIn(50, 200)
         set(value) = prefs.edit().putInt("folder_card_height_dp", value.coerceIn(50, 200)).apply()
+
+    var folderVideoCardHeightDp: Int
+        get() = prefs.getInt("folder_video_card_height_dp", 42).coerceIn(28, 96)
+        set(value) = prefs.edit().putInt("folder_video_card_height_dp", value.coerceIn(28, 96)).apply()
 
     var folderChipSizePct: Int
         get() = prefs.getInt("folder_chip_size_pct", 100).coerceIn(70, 130)
@@ -587,6 +591,14 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 3)
         set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 3)).apply()
 
+    var playerIconInnerScalePct: Int
+        get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(60, 140)
+        set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+
+    var playerSwapSkipSeek: Boolean
+        get() = prefs.getBoolean("player_swap_skip_seek", false)
+        set(value) = prefs.edit().putBoolean("player_swap_skip_seek", value).apply()
+
     var videoSizePillEnabled: Boolean
         get() = prefs.getBoolean("video_size_pill_enabled", false)
         set(value) = prefs.edit().putBoolean("video_size_pill_enabled", value).apply()
@@ -598,6 +610,14 @@ class PreferencesManager(context: Context) {
     var aboutBtnHeightDp: Int
         get() = prefs.getInt("about_btn_height_dp", 42).coerceIn(32, 56)
         set(value) = prefs.edit().putInt("about_btn_height_dp", value.coerceIn(32, 56)).apply()
+
+    var aboutBtnWidthDp: Int
+        get() = prefs.getInt("about_btn_width_dp", 0).coerceIn(0, 260)
+        set(value) = prefs.edit().putInt("about_btn_width_dp", value.coerceIn(0, 260)).apply()
+
+    var aboutBtnFontSp: Int
+        get() = prefs.getInt("about_btn_font_sp", 14).coerceIn(10, 20)
+        set(value) = prefs.edit().putInt("about_btn_font_sp", value.coerceIn(10, 20)).apply()
 
     var aboutCardRadiusDp: Int
         get() = prefs.getInt("about_card_radius_dp", 22).coerceIn(8, 32)

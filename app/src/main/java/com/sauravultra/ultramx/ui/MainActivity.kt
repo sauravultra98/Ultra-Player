@@ -1369,12 +1369,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val livePillH = (prefs.aboutBtnHeightDp.coerceIn(32, 56) * d).toInt()
+        val livePillW = if (prefs.aboutBtnWidthDp > 0) (prefs.aboutBtnWidthDp.coerceIn(90, 260) * d).toInt() else LinearLayout.LayoutParams.MATCH_PARENT
+        val liveBtnFont = prefs.aboutBtnFontSp.coerceIn(10, 20).toFloat()
         b.tvProfileName.layoutParams = (b.tvProfileName.layoutParams as? LinearLayout.LayoutParams)?.apply {
             height = livePillH
+            width = livePillW
         } ?: b.tvProfileName.layoutParams
+        b.tvProfileName.textSize = liveBtnFont
         b.btnCheckOtaFromAbout.layoutParams = (b.btnCheckOtaFromAbout.layoutParams as? LinearLayout.LayoutParams)?.apply {
             height = livePillH
+            width = livePillW
         } ?: b.btnCheckOtaFromAbout.layoutParams
+        b.btnCheckOtaFromAbout.textSize = liveBtnFont
         ThemeEngine.applyPillSurface(
             b.tvProfileName,
             palette.primary,
@@ -4249,10 +4255,10 @@ class MainActivity : AppCompatActivity() {
             parent.addView(this, idx)
             aboutStorageCard = this
         }
-        val cardFill = if (palette.isDark) Color.parseColor("#14161A") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
+        val cardFill = if (palette.isDark) Color.parseColor("#08090B") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
         val cardStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 55)
         card.background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = 22f * d
+            cornerRadius = prefs.aboutCardRadiusDp.coerceIn(8, 32) * d
             setColor(cardFill)
             setStroke(1, cardStroke)
         }
@@ -4696,9 +4702,18 @@ class MainActivity : AppCompatActivity() {
         val onChange: (Int) -> Unit
     )
 
+    private data class CompactToggleSpec(
+        val label: String,
+        val initial: Boolean,
+        val defaultVal: Boolean = false,
+        val visibleForTargets: Set<Int>? = null,
+        val onToggle: (Boolean) -> Unit
+    )
+
     private fun showCompactGridCustomizeDialog(
         title: String,
         sliders: List<CompactSliderSpec>,
+        toggles: List<CompactToggleSpec> = emptyList(),
         pillTargetOptions: List<String>? = null,
         initialPillTarget: Int = 0,
         onPillTargetChange: ((Int) -> Unit)? = null,
@@ -4998,6 +5013,43 @@ class MainActivity : AppCompatActivity() {
                 }
                 sliderContainer.addView(row)
             }
+            val visibleToggles = toggles.filter { t ->
+                t.visibleForTargets == null || t.visibleForTargets.contains(targetIdx)
+            }
+            visibleToggles.forEach { spec ->
+                var state = spec.initial
+                val toggleBtn = TextView(this).apply {
+                    textSize = 11.5f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = android.view.Gravity.CENTER
+                    setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (8 * d).toInt() }
+                    fun styleToggle() {
+                        text = if (state) "✓ ${spec.label}: ON" else "${spec.label}: OFF"
+                        setTextColor(if (state) Color.WHITE else palette.textPrimary)
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(if (state) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 30))
+                            setStroke(1, if (state) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                        }
+                    }
+                    styleToggle()
+                    setOnClickListener {
+                        state = !state
+                        spec.onToggle(state)
+                        styleToggle()
+                        wrappedRefresh()
+                    }
+                    resetters.add {
+                        state = spec.defaultVal
+                        styleToggle()
+                    }
+                }
+                sliderContainer.addView(toggleBtn)
+            }
         }
         tabBarRefresh = { rebuildSliderRows(it) }
         rebuildSliderRows(activeTabIdx)
@@ -5051,6 +5103,12 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Button Height", 32, 56, prefs.aboutBtnHeightDp, 42, " dp") {
                     prefs.aboutBtnHeightDp = it
                 },
+                CompactSliderSpec("Button Width", 0, 260, prefs.aboutBtnWidthDp, 0, " dp") {
+                    prefs.aboutBtnWidthDp = it
+                },
+                CompactSliderSpec("Button Font", 10, 20, prefs.aboutBtnFontSp, 14, " sp") {
+                    prefs.aboutBtnFontSp = it
+                },
                 CompactSliderSpec("Card Radius", 8, 32, prefs.aboutCardRadiusDp, 22, " dp") {
                     prefs.aboutCardRadiusDp = it
                 }
@@ -5061,6 +5119,8 @@ class MainActivity : AppCompatActivity() {
             onResetAll = {
                 prefs.aboutAvatarSizeDp = 92
                 prefs.aboutBtnHeightDp = 42
+                prefs.aboutBtnWidthDp = 0
+                prefs.aboutBtnFontSp = 14
                 prefs.aboutCardRadiusDp = 22
             }
         )
@@ -5078,6 +5138,9 @@ class MainActivity : AppCompatActivity() {
             sliders = listOf(
                 CompactSliderSpec("Carousel Height", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0)) {
                     prefs.folderCardHeightDp = it
+                },
+                CompactSliderSpec("Video Card H", 28, 96, prefs.folderVideoCardHeightDp, 42, " dp", setOf(0, 4)) {
+                    prefs.folderVideoCardHeightDp = it
                 },
                 CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "", setOf(0)) {
                     prefs.folderCarouselCardCount = it
@@ -5115,6 +5178,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.folderPillBgStyle = 0
                 prefs.folderCardBorderAlpha = 136
                 prefs.folderCardHeightDp = 126
+                prefs.folderVideoCardHeightDp = 42
                 prefs.folderPillSizePct = 100
                 prefs.folderPillRadiusDp = 24
                 prefs.folderChipSizePct = 100
@@ -5137,6 +5201,14 @@ class MainActivity : AppCompatActivity() {
             onLiveRefresh = {
                 videoAdapter.notifyDataSetChanged()
             },
+            toggles = listOf(
+                CompactToggleSpec(
+                    label = "Size Blur Pill (+20%)",
+                    initial = prefs.videoSizePillEnabled,
+                    defaultVal = false,
+                    visibleForTargets = setOf(0, 3)
+                ) { prefs.videoSizePillEnabled = it }
+            ),
             sliders = listOf(
                 CompactSliderSpec("Video Border", 0, 220, prefs.videoCardBorderAlpha, 112, "", setOf(0, 2)) {
                     prefs.videoCardBorderAlpha = it
@@ -5162,6 +5234,7 @@ class MainActivity : AppCompatActivity() {
             ),
             onResetAll = {
                 prefs.videoPillTarget = 0
+                prefs.videoSizePillEnabled = false
                 prefs.videoCardBorderAlpha = 112
                 prefs.videoPillSizePct = 100
                 prefs.videoPillRadiusDp = 24
