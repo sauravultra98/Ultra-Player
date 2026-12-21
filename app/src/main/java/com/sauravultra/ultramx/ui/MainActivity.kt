@@ -5129,47 +5129,47 @@ class MainActivity : AppCompatActivity() {
     private fun showFolderCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Folder Cards",
-            pillTargetOptions = listOf("Carousel", "Folder Pill", "Meta Pills", "Play Button", "Frosted Footer"),
-            initialPillTarget = prefs.folderPillTarget.coerceIn(0, 4),
+            pillTargetOptions = listOf("Folder Card", "Carousel", "Folder Pill", "Meta Pills", "Play Button", "Frosted Footer"),
+            initialPillTarget = prefs.folderPillTarget.coerceIn(0, 5),
             onPillTargetChange = { prefs.folderPillTarget = it },
             onLiveRefresh = {
                 folderAdapter.notifyDataSetChanged()
             },
             sliders = listOf(
-                CompactSliderSpec("Carousel Height", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0)) {
+                CompactSliderSpec("Folder Card H", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0, 1)) {
                     prefs.folderCardHeightDp = it
                 },
-                CompactSliderSpec("Video Card H", 28, 96, prefs.folderVideoCardHeightDp, 42, " dp", setOf(0, 4)) {
+                CompactSliderSpec("Video Card H", 28, 96, prefs.folderVideoCardHeightDp, 42, " dp", setOf(0, 1, 5)) {
                     prefs.folderVideoCardHeightDp = it
                 },
-                CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "", setOf(0)) {
-                    prefs.folderCarouselCardCount = it
-                },
-                CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "", setOf(0)) {
-                    prefs.folderCarouselBorderAlpha = it
-                },
-                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "", setOf(0, 1, 2, 4)) {
+                CompactSliderSpec("Card Border", 0, 220, prefs.folderCardBorderAlpha, 136, "", setOf(0, 1, 2, 3, 5)) {
                     prefs.folderCardBorderAlpha = it
                 },
-                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(1, 2, 3)) {
+                CompactSliderSpec("Carousel Cards", 3, 5, prefs.folderCarouselCardCount, 5, "", setOf(1)) {
+                    prefs.folderCarouselCardCount = it
+                },
+                CompactSliderSpec("Carousel Border", 0, 220, prefs.folderCarouselBorderAlpha, 136, "", setOf(1)) {
+                    prefs.folderCarouselBorderAlpha = it
+                },
+                CompactSliderSpec("Pill Size", 70, 130, prefs.folderPillSizePct, 100, "%", setOf(2, 3, 4)) {
                     prefs.folderPillSizePct = it
                 },
-                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(1, 2, 4)) {
+                CompactSliderSpec("Pill Radius", 0, 32, prefs.folderPillRadiusDp, 24, " dp", setOf(2, 3, 5)) {
                     prefs.folderPillRadiusDp = it
                 },
-                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(2)) {
+                CompactSliderSpec("Chip Size", 70, 130, prefs.folderChipSizePct, 100, "%", setOf(3)) {
                     prefs.folderChipSizePct = it
                 },
-                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%", setOf(4)) {
+                CompactSliderSpec("Frost Blur", 0, 100, prefs.folderFrostBlurPct, 65, "%", setOf(5)) {
                     prefs.folderFrostBlurPct = it
                 },
-                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(4)) {
+                CompactSliderSpec("Frost Height", 2, 32, prefs.folderFrostHeightDp, 8, " dp", setOf(5)) {
                     prefs.folderFrostHeightDp = it
                 },
-                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(4)) {
+                CompactSliderSpec("Bottom Rad", 0, 24, prefs.folderBottomThumbRadiusDp, 10, " dp", setOf(5)) {
                     prefs.folderBottomThumbRadiusDp = it
                 },
-                CompactSliderSpec("Resume Pill", 70, 130, prefs.folderResumePillSizePct, 100, "%", setOf(3, 4)) {
+                CompactSliderSpec("Resume Pill", 70, 130, prefs.folderResumePillSizePct, 100, "%", setOf(4, 5)) {
                     prefs.folderResumePillSizePct = it
                 }
             ),
@@ -5203,7 +5203,7 @@ class MainActivity : AppCompatActivity() {
             },
             toggles = listOf(
                 CompactToggleSpec(
-                    label = "Size Blur Pill (+20%)",
+                    label = "Size Blur Pill (+12%)",
                     initial = prefs.videoSizePillEnabled,
                     defaultVal = false,
                     visibleForTargets = setOf(0, 3)

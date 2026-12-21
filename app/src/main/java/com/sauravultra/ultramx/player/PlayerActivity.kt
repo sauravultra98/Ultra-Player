@@ -1724,8 +1724,7 @@ class PlayerActivity : AppCompatActivity() {
         if (prefs.playerIconPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
         b.btnPlayPause.elevation = 2f * d
 
-        b.btnDecoder.background = PlayerIconPack.getDecoderPillBackground(prefs.playerIconPack, palette.primary, d)
-        b.btnDecoder.setTextColor(PlayerIconPack.getDecoderTextColor(prefs.playerIconPack))
+        applyDecoderButtonStyle()
         b.btnPlayerTools.backgroundTintList = null
         b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1816,6 +1815,12 @@ class PlayerActivity : AppCompatActivity() {
                 height = titleIconSz
             }
         }
+        b.btnDecoder.layoutParams = b.btnDecoder.layoutParams.apply {
+            width = titleIconSz
+            height = titleIconSz
+        }
+        b.btnDecoder.setPadding(0, 0, 0, 0)
+        b.btnDecoder.textSize = ((titleIconSz / d) * 0.25f).coerceIn(8.0f, 13.0f)
         b.playerTopBar.setOnLongClickListener {
             showBarCustomizeDialog(isTopBar = true)
             true
@@ -2683,9 +2688,37 @@ class PlayerActivity : AppCompatActivity() {
         val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
         b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, pack, accent, playStock))
         if (pack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
-        b.btnDecoder.background = PlayerIconPack.getDecoderPillBackground(pack, accent, resources.displayMetrics.density)
-        b.btnDecoder.setTextColor(PlayerIconPack.getDecoderTextColor(pack))
+        applyDecoderButtonStyle()
         applyPlayerIconPadding()
+    }
+
+    private fun applyDecoderButtonStyle() {
+        val d = resources.displayMetrics.density
+        val pack = prefs.playerIconPack.coerceIn(0, 3)
+        val liquidGlass = prefs.playerLiquidGlassBlur
+        val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
+        b.btnDecoder.backgroundTintList = null
+        b.btnDecoder.elevation = 0f
+        b.btnDecoder.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 42 else 36),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 18 else 16)
+            )
+        ).apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setStroke(
+                if (borderAlpha > 0) 1 else 0,
+                ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha.coerceIn(0, 140))
+            )
+        }
+        val txtColor = when (pack) {
+            1 -> Color.WHITE
+            2 -> Color.parseColor("#F472B6")
+            3 -> ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.35f)
+            else -> Color.WHITE
+        }
+        b.btnDecoder.setTextColor(txtColor)
     }
 
     private fun applyPlayerIconPadding() {
@@ -2979,6 +3012,13 @@ class PlayerActivity : AppCompatActivity() {
                     height = titleIconSz
                 }
             }
+            b.btnDecoder.layoutParams = b.btnDecoder.layoutParams.apply {
+                width = titleIconSz
+                height = titleIconSz
+            }
+            b.btnDecoder.setPadding(0, 0, 0, 0)
+            b.btnDecoder.textSize = ((titleIconSz / d) * 0.25f).coerceIn(8.0f, 13.0f)
+            applyDecoderButtonStyle()
 
             val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, 72)
             b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(

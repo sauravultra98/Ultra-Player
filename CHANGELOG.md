@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.21.97
+- **HW+ Frosted Theme Background & Title Icon Size Sync, Dedicated `Folder Card` Height Tab & +12% Video Size Blur Pill (`PlayerActivity`, `VideoAdapter`, `MainActivity`, `PreferencesManager`)**:
+  1. **HW+ / HW / SW Button (`PlayerActivity`)**: Switched to the exact same frosted glass circular background as the other title-bar icons, cleared tint/elevation, synced width/height/text size live with **`Title Icon Size`**, and applied pack-aware text tinting.
+  2. **Dedicated `Folder Card` Tab (`MainActivity`, `PreferencesManager`)**: Added **`Folder Card`** as the first tab in **Customize Folder Cards** (`Folder Card` | `Carousel` | `Folder Pill` | `Meta Pills` | `Play Button` | `Frosted Footer`) with **`Folder Card H`**, **`Video Card H`**, and **`Card Border`** front and center.
+  3. **Videos Tab Size Blur Pill (+12%) (`VideoAdapter`, `MainActivity`)**: Adjusted the frosted size blur pill scale from +20% to **+12%**.
+
 ## v1.21.96
 - **Fixed Folder & Video Tab Customization Persistence, Subtitle Rebind Crash, HW+ Icon Pack Styling, Separate Icon Glyph Size, Swap 10s ↔ Prev/Next, Size Blur Pill & About Controls (`VideoAdapter`, `PlayerIconPack`, `PlayerHolder`, `PlayerActivity`, `MainActivity`, `PreferencesManager`)**:
   1. **Homepage/Folder & Videos Tab Controls Fixed (`VideoAdapter`, `PreferencesManager`)**: Removed the `folderPillTarget` / `videoPillTarget` tab gates that caused pill sizes, radii, play buttons, and footers to revert whenever switching tabs in the customize popup. Fixed `folderPillTarget` clamping (`0..4`).

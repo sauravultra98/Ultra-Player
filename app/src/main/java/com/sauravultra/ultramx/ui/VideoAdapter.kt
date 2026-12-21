@@ -1830,9 +1830,9 @@ class VideoAdapter(
                 }
                 szPill.visibility = View.VISIBLE
                 szPill.text = sizeText
-                szPill.textSize = ((if (isCompact) 9.5f else 11f) * 1.20f * vPillScale).coerceIn(9f, 18f)
-                val spH = ((if (isCompact) 7f else 9f) * 1.20f * d * vPillScale).toInt()
-                val spV = ((if (isCompact) 2.5f else 3.5f) * 1.20f * d * vPillScale).toInt()
+                szPill.textSize = ((if (isCompact) 9.5f else 11f) * 1.12f * vPillScale).coerceIn(9f, 18f)
+                val spH = ((if (isCompact) 7f else 9f) * 1.12f * d * vPillScale).toInt()
+                val spV = ((if (isCompact) 2.5f else 3.5f) * 1.12f * d * vPillScale).toInt()
                 szPill.setPadding(spH, spV, spH, spV)
                 szPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                     targetView = szPill,
