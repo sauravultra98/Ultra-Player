@@ -462,12 +462,12 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_bottom_offset_dp", value.coerceIn(0, 120)).apply()
 
     var playerButtonSizeScalePct: Int
-        get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 160)
-        set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 160)).apply()
+        get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 200)
+        set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 200)).apply()
 
     var playerSideBtnSizeScalePct: Int
-        get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 130)
-        set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 130)).apply()
+        get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 200)
+        set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 200)).apply()
 
     var playerBarBlurPct: Int
         get() = prefs.getInt("player_bar_blur_pct", 70).coerceIn(0, 200)
@@ -478,8 +478,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_bar_corner_dp", value.coerceIn(0, 48)).apply()
 
     var playerTitleIconSizeDp: Int
-        get() = prefs.getInt("player_title_icon_dp", 38).coerceIn(28, 52)
-        set(value) = prefs.edit().putInt("player_title_icon_dp", value.coerceIn(28, 52)).apply()
+        get() = prefs.getInt("player_title_icon_dp", 38).coerceIn(28, 72)
+        set(value) = prefs.edit().putInt("player_title_icon_dp", value.coerceIn(28, 72)).apply()
 
     var playerBarBorderAlpha: Int
         get() = prefs.getInt("player_bar_border_alpha", 55).coerceIn(0, 200)
@@ -612,16 +612,20 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 3)).apply()
 
     var playerIconInnerScalePct: Int
-        get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(60, 140)
-        set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+        get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(50, 200)
+        set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
 
     var playerCenterIconInnerScalePct: Int
-        get() = prefs.getInt("player_center_icon_inner_scale_pct", 100).coerceIn(60, 160)
-        set(value) = prefs.edit().putInt("player_center_icon_inner_scale_pct", value.coerceIn(60, 160)).apply()
+        get() = prefs.getInt("player_center_icon_inner_scale_pct", 100).coerceIn(50, 200)
+        set(value) = prefs.edit().putInt("player_center_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
 
     var playerSideIconInnerScalePct: Int
-        get() = prefs.getInt("player_side_icon_inner_scale_pct", 100).coerceIn(60, 140)
-        set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+        get() = prefs.getInt("player_side_icon_inner_scale_pct", 100).coerceIn(50, 200)
+        set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
+
+    var playerCustomizeTab: Int
+        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 3)).apply()
 
     var playerPlayCoreEnabled: Boolean
         get() = prefs.getBoolean("player_play_core_enabled", false)
@@ -632,8 +636,12 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_play_core_inset_dp", value.coerceIn(2, 24)).apply()
 
     var playerPlayCoreColorMode: Int
-        get() = prefs.getInt("player_play_core_color_mode", 0).coerceIn(0, 5)
-        set(value) = prefs.edit().putInt("player_play_core_color_mode", value.coerceIn(0, 5)).apply()
+        get() = prefs.getInt("player_play_core_color_mode", 0).coerceIn(0, 6)
+        set(value) = prefs.edit().putInt("player_play_core_color_mode", value.coerceIn(0, 6)).apply()
+
+    var playerPlayCoreCustomColorHex: Int
+        get() = prefs.getInt("player_play_core_custom_hex", Color.parseColor("#E11D48"))
+        set(value) = prefs.edit().putInt("player_play_core_custom_hex", value).apply()
 
     var playerPlayCoreBlurPct: Int
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)

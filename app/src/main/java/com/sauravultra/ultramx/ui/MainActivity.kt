@@ -4862,11 +4862,12 @@ class MainActivity : AppCompatActivity() {
             pillTargetOptions.forEachIndexed { idx, label ->
                 val tv = TextView(this).apply {
                     text = label
-                    textSize = 11f
+                    textSize = 12.5f
+                    minHeight = (40 * d).toInt()
                     maxLines = 1
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     gravity = android.view.Gravity.CENTER
-                    setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                    setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
                     setOnClickListener {
                         activeTabIdx = idx
                         onPillTargetChange(idx)

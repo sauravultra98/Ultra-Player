@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.22.6
+- **1:1 Rainbow & Glassmorphic Seek Bars, 200% Overflow Icon Glyph Scaling, Remembered Customize Tab, Icon Pack Moved to `Icons` Tab, Custom Play Core Color Picker, Larger Tabs & Non-Overlapping 10s Double-Tap OSD (`PlayerActivity`, `PreferencesManager`, `MainActivity`)**:
+  1. **1:1 Rainbow & Glassmorphic Seek Bars (`PlayerActivity`)**: Replaced gradient placeholders with custom `RainbowSeekBarDrawable` (distinct hard-cut solid segments matching the Storage Pool bar) and `GlassSeekBarDrawable` (translucent frosted outer capsule, recessed groove, glowing white fill, and radiant white dot thumb).
+  2. **200% Icon & Background Scaling (`PlayerActivity`, `PreferencesManager`)**: Raised all button & glyph caps to **`200%`** (`72 dp` for title icons) and added `ScaledGlyphDrawable` with `clipChildren = false` so glyphs cleanly surpass the frosted circle background without clipping.
+  3. **Remembered Customize Tab & Larger Tabs (`PlayerActivity`, `MainActivity`, `PreferencesManager`)**: Persisted active Player customize tab (`playerCustomizeTab`), moved the **Icon Pack** row inside the **`Icons`** tab, and enlarged all tab buttons everywhere (`minHeight = 38–40 dp`, `10 dp` vertical padding, `12–12.5 sp`).
+  4. **Custom Play Button Core Color (`PlayerActivity`, `PreferencesManager`)**: Added **`Custom`** color chip with preset swatches and hex input popup in **`Play Core`**.
+  5. **Non-Overlapping 10s Double-Tap OSD (`PlayerActivity`)**: Shifted `osdCenterCard` upward (`-92 dp`) so double-tap 10s forward/rewind never overlaps the center Play button.
+
 ## v1.22.5
 - **Top/Bottom Offset Retention Fix, 160% Center Button & Glyph Max, Play Core Circle Controls, Compact 4-Tab Player Customize Popup & 3 Seek Bar Styles (`PlayerActivity`, `PreferencesManager`)**:
   1. **Top & Bottom Offset Retention Fix (`PlayerActivity`)**: Fixed `applyCinemaControlInsets()` overwriting saved `playerTopBarOffsetDp` and `playerBottomBarOffsetDp` back to `0` when cinema bars were disabled.

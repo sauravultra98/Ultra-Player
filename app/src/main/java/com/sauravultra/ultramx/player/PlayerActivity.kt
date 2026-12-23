@@ -1827,7 +1827,11 @@ class PlayerActivity : AppCompatActivity() {
             height = unifiedBarH
             bottomMargin = (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
-        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
+        b.playerTopBar.clipChildren = false
+        b.playerTopBar.clipToPadding = false
+        b.centerControls.clipChildren = false
+        b.centerControls.clipToPadding = false
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.layoutParams = ic.layoutParams.apply {
                 width = titleIconSz
@@ -1847,10 +1851,10 @@ class PlayerActivity : AppCompatActivity() {
             showBarCustomizeDialog(isTopBar = false)
             true
         }
-        val centerBtnScale = prefs.playerButtonSizeScalePct.coerceIn(70, 160) / 100f
+        val centerBtnScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
         val playSz = (68 * d * centerBtnScale).toInt()
         b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
-        val sideBtnScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
+        val sideBtnScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
         val transSz = (50 * d * sideBtnScale).toInt()
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
             tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
@@ -2662,6 +2666,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showCenterOsd(title: String, subtitle: String, progressPermille: Int? = null) {
         b.osdVerticalCard.visibility = View.GONE
+        b.osdCenterCard.translationY = -92f * resources.displayMetrics.density
         b.osdCenterCard.visibility = View.VISIBLE
         b.osdCenterTitle.text = title
         b.osdCenterSubtitle.text = subtitle
@@ -2710,8 +2715,8 @@ class PlayerActivity : AppCompatActivity() {
         val pack = prefs.playerIconPack.coerceIn(0, 3)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
-        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
-        val innerScale = (prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f)
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
+        val innerScale = (prefs.playerIconInnerScalePct.coerceIn(50, 200) / 100f)
         val label = PlayerHolder.decoderMode.badge
         val frostCircle = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -2727,8 +2732,8 @@ class PlayerActivity : AppCompatActivity() {
             )
         }
         val chipDrawable = PlayerIconPack.getDecoderIconDrawable(label, pack, palette.primary, context = this)
-        val topGlyphFrac = (0.58f * innerScale).coerceIn(0.32f, 0.90f)
-        val inset = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
+        val topGlyphFrac = (0.58f * innerScale).coerceIn(0.32f, 1.35f)
+        val inset = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt()
         b.btnDecoder.backgroundTintList = null
         b.btnDecoder.elevation = 0f
         b.btnDecoder.setCompoundDrawablesRelative(null, null, null, null)
@@ -2737,6 +2742,41 @@ class PlayerActivity : AppCompatActivity() {
         b.btnDecoder.text = label
         b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(frostCircle, chipDrawable)).apply {
             setLayerInset(1, inset, inset, inset, inset)
+        }
+    }
+
+    private class ScaledGlyphDrawable(
+        val inner: android.graphics.drawable.Drawable,
+        private val scale: Float
+    ) : android.graphics.drawable.Drawable() {
+        override fun draw(canvas: android.graphics.Canvas) {
+            if (bounds.width() <= 0 || bounds.height() <= 0) return
+            canvas.save()
+            canvas.scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
+            inner.bounds = bounds
+            inner.draw(canvas)
+            canvas.restore()
+        }
+        override fun setAlpha(alpha: Int) { inner.alpha = alpha }
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { inner.colorFilter = colorFilter }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    private fun applyScaledGlyph(iv: android.widget.ImageButton, glyphScale: Float, baseSizePx: Int, baseGlyphFrac: Float) {
+        val current = iv.drawable
+        val raw = if (current is ScaledGlyphDrawable) current.inner else current
+        if (raw != null) {
+            if (glyphScale > 1.02f) {
+                iv.setPadding(0, 0, 0, 0)
+                val targetScale = (baseGlyphFrac * glyphScale).coerceIn(0.4f, 2.2f)
+                iv.setImageDrawable(ScaledGlyphDrawable(raw, targetScale))
+            } else {
+                if (current is ScaledGlyphDrawable) iv.setImageDrawable(raw)
+                val frac = (baseGlyphFrac * glyphScale).coerceIn(0.24f, 0.96f)
+                val pad = ((baseSizePx * (1f - frac)) * 0.5f).toInt().coerceAtLeast(0)
+                iv.setPadding(pad, pad, pad, pad)
+            }
         }
     }
 
@@ -2758,45 +2798,40 @@ class PlayerActivity : AppCompatActivity() {
                     ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha.coerceIn(0, 140))
                 )
             }
-        val topScale = prefs.playerIconInnerScalePct.coerceIn(60, 140) / 100f
-        val sideGlyphScale = prefs.playerSideIconInnerScalePct.coerceIn(60, 140) / 100f
-        val centerGlyphScale = prefs.playerCenterIconInnerScalePct.coerceIn(60, 140) / 100f
-        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
-        val topGlyphFrac = (0.54f * topScale).coerceIn(0.28f, 0.90f)
-        val topPad = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt().coerceAtLeast((2 * d).toInt())
+        val topScale = prefs.playerIconInnerScalePct.coerceIn(50, 200) / 100f
+        val sideGlyphScale = prefs.playerSideIconInnerScalePct.coerceIn(50, 200) / 100f
+        val centerGlyphScale = prefs.playerCenterIconInnerScalePct.coerceIn(50, 200) / 100f
+        val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
             ic.background = makeFrostCircle()
-            ic.setPadding(topPad, topPad, topPad, topPad)
+            applyScaledGlyph(ic, topScale, titleIconSz, 0.58f)
         }
-        val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
+        val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
         val transSz = (50 * d * sideScale).toInt()
-        val sideGlyphFrac = (0.54f * sideGlyphScale).coerceIn(0.28f, 0.90f)
-        val sidePad = ((transSz * (1f - sideGlyphFrac)) * 0.5f).toInt().coerceAtLeast((3 * d).toInt())
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
             tb.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             tb.background = makeFrostCircle()
-            tb.setPadding(sidePad, sidePad, sidePad, sidePad)
+            applyScaledGlyph(tb, sideGlyphScale, transSz, 0.58f)
         }
-        val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 160) / 100f
+        val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
         val playSz = (68 * d * centerScale).toInt()
-        val playGlyphFrac = (0.46f * centerGlyphScale).coerceIn(0.24f, 0.90f)
-        val playPad = ((playSz * (1f - playGlyphFrac)) * 0.5f).toInt().coerceAtLeast((4 * d).toInt())
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
+        applyScaledGlyph(b.btnPlayPause, centerGlyphScale, playSz, 0.50f)
         val showCore = prefs.playerPlayCoreEnabled
         if (!showCore) {
             b.btnPlayPause.background = makeFrostCircle()
             b.btnPlayPause.elevation = 0f
         } else {
             val coreAlpha = ((prefs.playerPlayCoreBlurPct.coerceIn(0, 100) / 100f) * 255f).toInt().coerceIn(20, 255)
-            val baseCoreColor = when (prefs.playerPlayCoreColorMode.coerceIn(0, 5)) {
+            val baseCoreColor = when (prefs.playerPlayCoreColorMode.coerceIn(0, 6)) {
                 1 -> Color.WHITE
                 2 -> Color.parseColor("#0F172A")
                 3 -> Color.parseColor("#06B6D4")
                 4 -> Color.parseColor("#9333EA")
                 5 -> Color.parseColor("#EC4899")
+                6 -> prefs.playerPlayCoreCustomColorHex
                 else -> palette.primary
             }
             val coreTop = ColorUtils.setAlphaComponent(ColorUtils.blendARGB(baseCoreColor, Color.WHITE, 0.16f), coreAlpha)
@@ -2826,83 +2861,150 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private class RainbowSeekBarDrawable(
+        private val barHeightPx: Float
+    ) : android.graphics.drawable.Drawable() {
+        private val trackPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#222730")
+        }
+        private val segPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val clipPath = android.graphics.Path()
+        private val segs = listOf(
+            0.38f to Color.parseColor("#0EA5FF"),
+            0.25f to Color.parseColor("#06D6E8"),
+            0.14f to Color.parseColor("#9333EA"),
+            0.11f to Color.parseColor("#F97316"),
+            0.12f to Color.parseColor("#EF4444")
+        )
+        override fun onLevelChange(level: Int): Boolean {
+            invalidateSelf()
+            return true
+        }
+        override fun draw(canvas: android.graphics.Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            val bh = barHeightPx.coerceIn(4f, h)
+            val top = bounds.exactCenterY() - bh * 0.5f
+            val r = bh * 0.5f
+            val rect = android.graphics.RectF(bounds.left.toFloat(), top, bounds.right.toFloat(), top + bh)
+            clipPath.reset()
+            clipPath.addRoundRect(rect, r, r, android.graphics.Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clipPath)
+            canvas.drawRect(rect, trackPaint)
+
+            val frac = (level / 10000f).coerceIn(0f, 1f)
+            val fillRight = rect.left + rect.width() * frac
+            if (fillRight > rect.left) {
+                canvas.save()
+                canvas.clipRect(rect.left, rect.top, fillRight, rect.bottom)
+                var x = rect.left
+                segs.forEach { (pct, col) ->
+                    val sw = rect.width() * pct
+                    segPaint.color = col
+                    canvas.drawRect(x, rect.top, x + sw + 1f, rect.bottom, segPaint)
+                    x += sw
+                }
+                canvas.restore()
+            }
+            canvas.restore()
+        }
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    private class GlassSeekBarDrawable(
+        private val barHeightPx: Float,
+        private val d: Float
+    ) : android.graphics.drawable.Drawable() {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val strokePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+        }
+        override fun onLevelChange(level: Int): Boolean {
+            invalidateSelf()
+            return true
+        }
+        override fun draw(canvas: android.graphics.Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            val outerH = (barHeightPx + 14f * d).coerceIn(18f * d, h.coerceAtLeast(24f * d))
+            val cy = bounds.exactCenterY()
+            val outerRect = android.graphics.RectF(bounds.left.toFloat(), cy - outerH * 0.5f, bounds.right.toFloat(), cy + outerH * 0.5f)
+            val outerR = outerH * 0.5f
+
+            // Translucent frosted glass outer capsule shell
+            paint.shader = android.graphics.LinearGradient(
+                0f, outerRect.top, 0f, outerRect.bottom,
+                intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 78), ColorUtils.setAlphaComponent(Color.WHITE, 26), ColorUtils.setAlphaComponent(Color.WHITE, 56)),
+                floatArrayOf(0f, 0.55f, 1f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(outerRect, outerR, outerR, paint)
+            paint.shader = null
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 165)
+            strokePaint.strokeWidth = 1.25f * d
+            canvas.drawRoundRect(outerRect, outerR, outerR, strokePaint)
+
+            // Recessed horizontal slot/groove inside capsule
+            val grooveH = (outerH * 0.28f).coerceAtLeast(5f * d)
+            val padX = outerH * 0.42f
+            val grooveRect = android.graphics.RectF(outerRect.left + padX, cy - grooveH * 0.5f, outerRect.right - padX, cy + grooveH * 0.5f)
+            val grooveR = grooveH * 0.5f
+            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#0F172A"), 54)
+            canvas.drawRoundRect(grooveRect, grooveR, grooveR, paint)
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 52)
+            strokePaint.strokeWidth = 0.8f * d
+            canvas.drawRoundRect(grooveRect, grooveR, grooveR, strokePaint)
+
+            // Soft glowing frosted progress fill + radiant white dot at tip
+            val frac = (level / 10000f).coerceIn(0f, 1f)
+            val tipX = grooveRect.left + grooveRect.width() * frac
+            val fillRect = android.graphics.RectF(grooveRect.left, grooveRect.top, tipX.coerceAtLeast(grooveRect.left + grooveH), grooveRect.bottom)
+            paint.shader = android.graphics.LinearGradient(
+                fillRect.left, 0f, fillRect.right, 0f,
+                ColorUtils.setAlphaComponent(Color.WHITE, 80),
+                ColorUtils.setAlphaComponent(Color.WHITE, 235),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+            canvas.drawRoundRect(fillRect, grooveR, grooveR, paint)
+            paint.shader = null
+
+            val glowR = grooveH * 2.1f
+            paint.shader = android.graphics.RadialGradient(
+                tipX, cy, glowR,
+                intArrayOf(Color.WHITE, ColorUtils.setAlphaComponent(Color.WHITE, 140), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.35f, 1f),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(tipX, cy, glowR, paint)
+            paint.shader = null
+            paint.color = Color.WHITE
+            canvas.drawCircle(tipX, cy, grooveH * 0.62f, paint)
+        }
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
     private fun applySeekBarStyle() {
         val d = resources.displayMetrics.density
-        val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 16)
-        val hPx = (thicknessDp * d).toInt().coerceAtLeast(4)
+        val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
+        val hPx = thicknessDp * d
         val liquidGlass = prefs.playerLiquidGlassBlur
         when (prefs.playerSeekBarStyle.coerceIn(0, 2)) {
             1 -> {
-                // Rainbow Storage-Bar style (matching About tab Storage Pool bar)
-                val bg = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setSize(-1, hPx)
-                    setColor(Color.parseColor("#1E242D"))
-                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 42))
-                }
-                val rainbow = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(
-                        Color.parseColor("#0EA5FF"),
-                        Color.parseColor("#06D6E8"),
-                        Color.parseColor("#9333EA"),
-                        Color.parseColor("#F97316"),
-                        Color.parseColor("#EF4444")
-                    )
-                ).apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setSize(-1, hPx)
-                }
-                val clip = android.graphics.drawable.ClipDrawable(rainbow, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)
-                b.seekBar.progressDrawable = android.graphics.drawable.LayerDrawable(arrayOf(bg, clip)).apply {
-                    setId(0, android.R.id.background)
-                    setId(1, android.R.id.progress)
-                }
-                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                b.seekBar.progressDrawable = RainbowSeekBarDrawable(hPx.coerceAtLeast(10f * d))
+                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.TRANSPARENT)
             }
             2 -> {
-                // Glassmorphic translucent outer pill + recessed groove + glowing white dot thumb
-                val outerH = (hPx + (8 * d).toInt()).coerceAtLeast((16 * d).toInt())
-                val outerShell = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(
-                        ColorUtils.setAlphaComponent(Color.WHITE, 64),
-                        ColorUtils.setAlphaComponent(Color.WHITE, 22)
-                    )
-                ).apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setSize(-1, outerH)
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 145))
-                }
-                val innerGroove = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setSize(-1, hPx)
-                    setColor(ColorUtils.setAlphaComponent(Color.parseColor("#0F172A"), 78))
-                }
-                val frostFill = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(
-                        ColorUtils.setAlphaComponent(Color.WHITE, 82),
-                        ColorUtils.setAlphaComponent(Color.WHITE, 225)
-                    )
-                ).apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setSize(-1, hPx)
-                }
-                val clip = android.graphics.drawable.ClipDrawable(frostFill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)
-                val grooveInset = (4 * d).toInt()
-                b.seekBar.progressDrawable = android.graphics.drawable.LayerDrawable(arrayOf(outerShell, innerGroove, clip)).apply {
-                    setId(0, android.R.id.background)
-                    setId(2, android.R.id.progress)
-                    setLayerInset(1, grooveInset, grooveInset, grooveInset, grooveInset)
-                    setLayerInset(2, grooveInset, grooveInset, grooveInset, grooveInset)
-                }
-                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                b.seekBar.progressDrawable = GlassSeekBarDrawable(hPx, d)
+                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.TRANSPARENT)
             }
             else -> {
                 val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
@@ -2992,7 +3094,6 @@ class PlayerActivity : AppCompatActivity() {
             packRow.addView(tv)
         }
         stylePackChips()
-        body.addView(packRow)
         resetters.add {
             prefs.playerIconPack = 0
             stylePackChips()
@@ -3182,7 +3283,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
 
-            val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 52) * d).toInt()
+            val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
             listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
                 ic.layoutParams = ic.layoutParams.apply {
                     width = titleIconSz
@@ -3193,19 +3294,17 @@ class PlayerActivity : AppCompatActivity() {
                 width = titleIconSz
                 height = titleIconSz
             }
-            b.btnDecoder.setPadding(0, 0, 0, 0)
-            b.btnDecoder.textSize = ((titleIconSz / d) * 0.25f).coerceIn(8.0f, 13.0f)
             applyDecoderButtonStyle()
 
             applySeekBarStyle()
 
-            val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 160) / 100f
+            val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
             val playSz = (68 * d * centerScale).toInt()
             b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply {
                 width = playSz
                 height = playSz
             }
-            val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
+            val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
             val transSz = (50 * d * sideScale).toInt()
             listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
                 tb.layoutParams = tb.layoutParams.apply {
@@ -3218,9 +3317,9 @@ class PlayerActivity : AppCompatActivity() {
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
-        // Category tabs so only a compact set of controls shows at once
+        // Category tabs so only a compact set of controls shows at once (persisted across opens)
         val catNames = listOf("Bars", "Icons", "Play Core", "Seek")
-        var activeCat = if (isTopBar) 0 else 3
+        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 3)
         val catRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -3314,27 +3413,29 @@ class PlayerActivity : AppCompatActivity() {
                     )
                 }
                 1 -> {
+                    (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
+                    catContainer.addView(packRow)
                     addCatPair(
-                        makeSliderCell("Title Icon Size", 28, 52, prefs.playerTitleIconSizeDp, 38, " dp") {
+                        makeSliderCell("Title Icon Size", 28, 72, prefs.playerTitleIconSizeDp, 38, " dp") {
                             prefs.playerTitleIconSizeDp = it; applyLive()
                         },
-                        makeSliderCell("Title Glyph", 60, 140, prefs.playerIconInnerScalePct, 100, "%") {
+                        makeSliderCell("Title Glyph", 50, 200, prefs.playerIconInnerScalePct, 100, "%") {
                             prefs.playerIconInnerScalePct = it; applyLive()
                         }
                     )
                     addCatPair(
-                        makeSliderCell("Center Button", 70, 160, prefs.playerButtonSizeScalePct, 100, "%") {
+                        makeSliderCell("Center Button", 70, 200, prefs.playerButtonSizeScalePct, 100, "%") {
                             prefs.playerButtonSizeScalePct = it; applyLive()
                         },
-                        makeSliderCell("Center Glyph", 60, 160, prefs.playerCenterIconInnerScalePct, 100, "%") {
+                        makeSliderCell("Center Glyph", 50, 200, prefs.playerCenterIconInnerScalePct, 100, "%") {
                             prefs.playerCenterIconInnerScalePct = it; applyLive()
                         }
                     )
                     addCatPair(
-                        makeSliderCell("Other Buttons", 70, 130, prefs.playerSideBtnSizeScalePct, 100, "%") {
+                        makeSliderCell("Other Buttons", 70, 200, prefs.playerSideBtnSizeScalePct, 100, "%") {
                             prefs.playerSideBtnSizeScalePct = it; applyLive()
                         },
-                        makeSliderCell("Side Glyph", 60, 140, prefs.playerSideIconInnerScalePct, 100, "%") {
+                        makeSliderCell("Side Glyph", 50, 200, prefs.playerSideIconInnerScalePct, 100, "%") {
                             prefs.playerSideIconInnerScalePct = it; applyLive()
                         }
                     )
@@ -3402,7 +3503,7 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerPlayCoreBlurPct = it; applyLive()
                         }
                     )
-                    val colorLabels = listOf("Accent", "Frost", "Glass", "Cyan", "Purple", "Pink")
+                    val colorLabels = listOf("Accent", "Frost", "Glass", "Cyan", "Purple", "Pink", "Custom")
                     val colorRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
@@ -3415,28 +3516,94 @@ class PlayerActivity : AppCompatActivity() {
                     fun styleColors(sel: Int) {
                         colorViews.forEachIndexed { ci, tv ->
                             val active = ci == sel
+                            val chipFill = if (active) {
+                                if (ci == 6) prefs.playerPlayCoreCustomColorHex else palette.primary
+                            } else ColorUtils.setAlphaComponent(palette.textSecondary, 28)
                             tv.setTextColor(if (active) Color.WHITE else palette.textSecondary)
                             tv.background = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = 999f * d
-                                setColor(if (active) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 28))
-                                setStroke(1, if (active) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 48))
+                                setColor(chipFill)
+                                setStroke(1, if (active) ColorUtils.setAlphaComponent(Color.WHITE, 120) else ColorUtils.setAlphaComponent(Color.WHITE, 48))
                             }
                         }
                     }
                     colorLabels.forEachIndexed { ci, cl ->
                         val tv = TextView(this).apply {
                             text = cl
-                            textSize = 9.5f
+                            textSize = 9.0f
+                            maxLines = 1
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding((6 * d).toInt(), (5 * d).toInt(), (6 * d).toInt(), (5 * d).toInt())
+                            setPadding((4 * d).toInt(), (7 * d).toInt(), (4 * d).toInt(), (7 * d).toInt())
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                                 if (ci < colorLabels.lastIndex) marginEnd = (3 * d).toInt()
                             }
                             setOnClickListener {
-                                prefs.playerPlayCoreColorMode = ci
-                                styleColors(ci)
-                                applyLive()
+                                if (ci == 6) {
+                                    val presetHexes = listOf(
+                                        "#E11D48", "#F97316", "#EAB308", "#10B981", "#06B6D4",
+                                        "#3B82F6", "#6366F1", "#9333EA", "#EC4899", "#FFFFFF", "#0F172A"
+                                    )
+                                    val colInput = android.widget.EditText(this@PlayerActivity).apply {
+                                        setText(String.format("#%06X", 0xFFFFFF and prefs.playerPlayCoreCustomColorHex))
+                                        setTextColor(palette.textPrimary)
+                                        setHintTextColor(palette.textSecondary)
+                                        hint = "#E11D48"
+                                        isSingleLine = true
+                                    }
+                                    val swatchRow = LinearLayout(this@PlayerActivity).apply {
+                                        orientation = LinearLayout.HORIZONTAL
+                                        gravity = Gravity.CENTER
+                                        setPadding(0, (6 * d).toInt(), 0, (10 * d).toInt())
+                                    }
+                                    presetHexes.take(7).forEach { hx ->
+                                        val col = Color.parseColor(hx)
+                                        swatchRow.addView(View(this@PlayerActivity).apply {
+                                            val sz = (28 * d).toInt()
+                                            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (6 * d).toInt() }
+                                            background = android.graphics.drawable.GradientDrawable().apply {
+                                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                                setColor(col)
+                                                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 140))
+                                            }
+                                            setOnClickListener {
+                                                colInput.setText(hx)
+                                                prefs.playerPlayCoreCustomColorHex = col
+                                                prefs.playerPlayCoreColorMode = 6
+                                                prefs.playerPlayCoreEnabled = true
+                                                styleColors(6)
+                                                applyLive()
+                                            }
+                                        })
+                                    }
+                                    val pickBody = LinearLayout(this@PlayerActivity).apply {
+                                        orientation = LinearLayout.VERTICAL
+                                        addView(swatchRow)
+                                        addView(colInput)
+                                    }
+                                    ThemeEngine.showStyledDialog(
+                                        context = this@PlayerActivity,
+                                        palette = palette,
+                                        title = "Play Button Color",
+                                        bodyView = pickBody,
+                                        positiveText = "Apply",
+                                        onPositive = {
+                                            runCatching { Color.parseColor(colInput.text.toString().trim()) }
+                                                .onSuccess { c ->
+                                                    prefs.playerPlayCoreCustomColorHex = c
+                                                    prefs.playerPlayCoreColorMode = 6
+                                                    prefs.playerPlayCoreEnabled = true
+                                                    styleColors(6)
+                                                    applyLive()
+                                                }
+                                        },
+                                        negativeText = "Cancel"
+                                    )
+                                } else {
+                                    prefs.playerPlayCoreColorMode = ci
+                                    styleColors(ci)
+                                    applyLive()
+                                }
                             }
                         }
                         colorViews.add(tv)
@@ -3510,13 +3677,15 @@ class PlayerActivity : AppCompatActivity() {
         catNames.forEachIndexed { idx, label ->
             val tv = TextView(this).apply {
                 text = label
-                textSize = 11f
+                textSize = 12f
+                minHeight = (38 * d).toInt()
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 gravity = Gravity.CENTER
-                setPadding((8 * d).toInt(), (5 * d).toInt(), (8 * d).toInt(), (5 * d).toInt())
+                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
                     activeCat = idx
+                    prefs.playerCustomizeTab = idx
                     styleCatTabs(idx)
                     buildCat(idx)
                 }
