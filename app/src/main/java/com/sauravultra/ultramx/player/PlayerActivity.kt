@@ -270,6 +270,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
                 )
             )
+            applyPlayerIconPadding()
             if (isInPictureInPictureMode) updatePipParams()
         }
 
@@ -626,6 +627,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (p.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
                 )
             )
+            applyPlayerIconPadding()
         }
     }
 
@@ -2861,159 +2863,15 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private class RainbowSeekBarDrawable(
-        private val barHeightPx: Float
-    ) : android.graphics.drawable.Drawable() {
-        private val trackPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#222730")
-        }
-        private val segPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val clipPath = android.graphics.Path()
-        private val segs = listOf(
-            0.38f to Color.parseColor("#0EA5FF"),
-            0.25f to Color.parseColor("#06D6E8"),
-            0.14f to Color.parseColor("#9333EA"),
-            0.11f to Color.parseColor("#F97316"),
-            0.12f to Color.parseColor("#EF4444")
-        )
-        override fun onLevelChange(level: Int): Boolean {
-            invalidateSelf()
-            return true
-        }
-        override fun draw(canvas: android.graphics.Canvas) {
-            val w = bounds.width().toFloat()
-            val h = bounds.height().toFloat()
-            if (w <= 0f || h <= 0f) return
-            val bh = barHeightPx.coerceIn(4f, h)
-            val top = bounds.exactCenterY() - bh * 0.5f
-            val r = bh * 0.5f
-            val rect = android.graphics.RectF(bounds.left.toFloat(), top, bounds.right.toFloat(), top + bh)
-            clipPath.reset()
-            clipPath.addRoundRect(rect, r, r, android.graphics.Path.Direction.CW)
-            canvas.save()
-            canvas.clipPath(clipPath)
-            canvas.drawRect(rect, trackPaint)
-
-            val frac = (level / 10000f).coerceIn(0f, 1f)
-            val fillRight = rect.left + rect.width() * frac
-            if (fillRight > rect.left) {
-                canvas.save()
-                canvas.clipRect(rect.left, rect.top, fillRight, rect.bottom)
-                var x = rect.left
-                segs.forEach { (pct, col) ->
-                    val sw = rect.width() * pct
-                    segPaint.color = col
-                    canvas.drawRect(x, rect.top, x + sw + 1f, rect.bottom, segPaint)
-                    x += sw
-                }
-                canvas.restore()
-            }
-            canvas.restore()
-        }
-        override fun setAlpha(alpha: Int) {}
-        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
-    private class GlassSeekBarDrawable(
-        private val barHeightPx: Float,
-        private val d: Float
-    ) : android.graphics.drawable.Drawable() {
-        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        private val strokePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            style = android.graphics.Paint.Style.STROKE
-        }
-        override fun onLevelChange(level: Int): Boolean {
-            invalidateSelf()
-            return true
-        }
-        override fun draw(canvas: android.graphics.Canvas) {
-            val w = bounds.width().toFloat()
-            val h = bounds.height().toFloat()
-            if (w <= 0f || h <= 0f) return
-            val outerH = (barHeightPx + 14f * d).coerceIn(18f * d, h.coerceAtLeast(24f * d))
-            val cy = bounds.exactCenterY()
-            val outerRect = android.graphics.RectF(bounds.left.toFloat(), cy - outerH * 0.5f, bounds.right.toFloat(), cy + outerH * 0.5f)
-            val outerR = outerH * 0.5f
-
-            // Translucent frosted glass outer capsule shell
-            paint.shader = android.graphics.LinearGradient(
-                0f, outerRect.top, 0f, outerRect.bottom,
-                intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 78), ColorUtils.setAlphaComponent(Color.WHITE, 26), ColorUtils.setAlphaComponent(Color.WHITE, 56)),
-                floatArrayOf(0f, 0.55f, 1f),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-            canvas.drawRoundRect(outerRect, outerR, outerR, paint)
-            paint.shader = null
-            strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 165)
-            strokePaint.strokeWidth = 1.25f * d
-            canvas.drawRoundRect(outerRect, outerR, outerR, strokePaint)
-
-            // Recessed horizontal slot/groove inside capsule
-            val grooveH = (outerH * 0.28f).coerceAtLeast(5f * d)
-            val padX = outerH * 0.42f
-            val grooveRect = android.graphics.RectF(outerRect.left + padX, cy - grooveH * 0.5f, outerRect.right - padX, cy + grooveH * 0.5f)
-            val grooveR = grooveH * 0.5f
-            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#0F172A"), 54)
-            canvas.drawRoundRect(grooveRect, grooveR, grooveR, paint)
-            strokePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 52)
-            strokePaint.strokeWidth = 0.8f * d
-            canvas.drawRoundRect(grooveRect, grooveR, grooveR, strokePaint)
-
-            // Soft glowing frosted progress fill + radiant white dot at tip
-            val frac = (level / 10000f).coerceIn(0f, 1f)
-            val tipX = grooveRect.left + grooveRect.width() * frac
-            val fillRect = android.graphics.RectF(grooveRect.left, grooveRect.top, tipX.coerceAtLeast(grooveRect.left + grooveH), grooveRect.bottom)
-            paint.shader = android.graphics.LinearGradient(
-                fillRect.left, 0f, fillRect.right, 0f,
-                ColorUtils.setAlphaComponent(Color.WHITE, 80),
-                ColorUtils.setAlphaComponent(Color.WHITE, 235),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-            canvas.drawRoundRect(fillRect, grooveR, grooveR, paint)
-            paint.shader = null
-
-            val glowR = grooveH * 2.1f
-            paint.shader = android.graphics.RadialGradient(
-                tipX, cy, glowR,
-                intArrayOf(Color.WHITE, ColorUtils.setAlphaComponent(Color.WHITE, 140), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.35f, 1f),
-                android.graphics.Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(tipX, cy, glowR, paint)
-            paint.shader = null
-            paint.color = Color.WHITE
-            canvas.drawCircle(tipX, cy, grooveH * 0.62f, paint)
-        }
-        override fun setAlpha(alpha: Int) {}
-        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
     private fun applySeekBarStyle() {
         val d = resources.displayMetrics.density
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
-        val hPx = thicknessDp * d
         val liquidGlass = prefs.playerLiquidGlassBlur
-        when (prefs.playerSeekBarStyle.coerceIn(0, 2)) {
-            1 -> {
-                b.seekBar.progressDrawable = RainbowSeekBarDrawable(hPx.coerceAtLeast(10f * d))
-                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-            }
-            2 -> {
-                b.seekBar.progressDrawable = GlassSeekBarDrawable(hPx, d)
-                b.seekBar.thumbTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-            }
-            else -> {
-                val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
-                b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
-                    d, thicknessDp, palette.primary, trackInactive
-                )
-                b.seekBar.thumbTintList = ColorStateList.valueOf(palette.primary)
-            }
-        }
+        val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
+        b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
+            d, thicknessDp, palette.primary, trackInactive
+        )
+        b.seekBar.thumbTintList = ColorStateList.valueOf(palette.primary)
     }
 
     private fun applySwapSkipSeek() {
@@ -3318,8 +3176,8 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         // Category tabs so only a compact set of controls shows at once (persisted across opens)
-        val catNames = listOf("Bars", "Icons", "Play Core", "Seek")
-        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 3)
+        val catNames = listOf("Bars", "Title", "Progress", "Icons", "Play Core")
+        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 4)
         val catRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -3413,6 +3271,42 @@ class PlayerActivity : AppCompatActivity() {
                     )
                 }
                 1 -> {
+                    addCatPair(
+                        makeSliderCell("Title Icon Size", 28, 72, prefs.playerTitleIconSizeDp, 38, " dp") {
+                            prefs.playerTitleIconSizeDp = it; applyLive()
+                        },
+                        makeSliderCell("Title Glyph", 50, 200, prefs.playerIconInnerScalePct, 100, "%") {
+                            prefs.playerIconInnerScalePct = it; applyLive()
+                        }
+                    )
+                    addCatPair(
+                        makeSliderCell("Top Offset", 0, 120, prefs.playerTopBarOffsetDp, 0, " dp") {
+                            prefs.playerTopBarOffsetDp = it; applyLive()
+                        },
+                        makeSliderCell("Bar Blur", 0, 200, prefs.playerBarBlurPct, 70, "%") {
+                            prefs.playerBarBlurPct = it; applyLive()
+                        }
+                    )
+                }
+                2 -> {
+                    addCatPair(
+                        makeSliderCell("Seek Thickness", 2, 16, prefs.progressThicknessDp, 6, " dp") {
+                            prefs.progressThicknessDp = it; applyLive()
+                        },
+                        makeSliderCell("Bottom Offset", 0, 120, prefs.playerBottomBarOffsetDp, 0, " dp") {
+                            prefs.playerBottomBarOffsetDp = it; applyLive()
+                        }
+                    )
+                    addCatPair(
+                        makeSliderCell("Bar Width", 50, 100, prefs.playerSeekWidthPct, 88, "%") {
+                            prefs.playerSeekWidthPct = it; prefs.playerTopBarWidthPct = it; applyLive()
+                        },
+                        makeSliderCell("Edge Blend", 0, 100, prefs.playerBarEdgeBlendPct, 0, "%") {
+                            prefs.playerBarEdgeBlendPct = it; applyLive()
+                        }
+                    )
+                }
+                3 -> {
                     (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
                     catContainer.addView(packRow)
                     addCatPair(
@@ -3467,7 +3361,7 @@ class PlayerActivity : AppCompatActivity() {
                         resetters.add { refreshSwapStyle() }
                     })
                 }
-                2 -> {
+                else -> {
                     catContainer.addView(TextView(this).apply {
                         textSize = 11f
                         setTypeface(null, android.graphics.Typeface.BOLD)
@@ -3612,65 +3506,6 @@ class PlayerActivity : AppCompatActivity() {
                     styleColors(prefs.playerPlayCoreColorMode)
                     resetters.add { styleColors(prefs.playerPlayCoreColorMode) }
                     catContainer.addView(colorRow)
-                }
-                else -> {
-                    addCatPair(
-                        makeSliderCell("Seek Thickness", 2, 16, prefs.progressThicknessDp, 6, " dp") {
-                            prefs.progressThicknessDp = it; applyLive()
-                        },
-                        makeSliderCell("Bar Width", 50, 100, prefs.playerSeekWidthPct, 88, "%") {
-                            prefs.playerSeekWidthPct = it; prefs.playerTopBarWidthPct = it; applyLive()
-                        }
-                    )
-                    catContainer.addView(TextView(this).apply {
-                        text = "Progress Bar Style"
-                        textSize = 10.5f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textSecondary)
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (6 * d).toInt(); bottomMargin = (4 * d).toInt() }
-                    })
-                    val seekLabels = listOf("Classic", "Rainbow", "Glass")
-                    val seekRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                    }
-                    val seekViews = mutableListOf<TextView>()
-                    fun styleSeekChips(sel: Int) {
-                        seekViews.forEachIndexed { si, tv ->
-                            val active = si == sel
-                            tv.setTextColor(if (active) Color.WHITE else palette.textSecondary)
-                            tv.background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (active) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 30))
-                                setStroke(1, if (active) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 50))
-                            }
-                        }
-                    }
-                    seekLabels.forEachIndexed { si, sl ->
-                        val tv = TextView(this).apply {
-                            text = sl
-                            textSize = 11f
-                            setTypeface(null, android.graphics.Typeface.BOLD)
-                            gravity = Gravity.CENTER
-                            setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
-                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                                if (si < seekLabels.lastIndex) marginEnd = (6 * d).toInt()
-                            }
-                            setOnClickListener {
-                                prefs.playerSeekBarStyle = si
-                                styleSeekChips(si)
-                                applyLive()
-                            }
-                        }
-                        seekViews.add(tv)
-                        seekRow.addView(tv)
-                    }
-                    styleSeekChips(prefs.playerSeekBarStyle)
-                    resetters.add { styleSeekChips(prefs.playerSeekBarStyle) }
-                    catContainer.addView(seekRow)
                 }
             }
         }

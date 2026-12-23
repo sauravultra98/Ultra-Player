@@ -624,8 +624,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
 
     var playerCustomizeTab: Int
-        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 3)
-        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 3)).apply()
+        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 4)
+        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 4)).apply()
 
     var playerPlayCoreEnabled: Boolean
         get() = prefs.getBoolean("player_play_core_enabled", false)

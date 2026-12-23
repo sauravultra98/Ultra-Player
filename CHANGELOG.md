@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.22.7
+- **Removed Rainbow & Glass Seek Bars, Fixed Play/Pause Resize Jump & Added Side-by-Side `Title` & `Progress` Tabs (`PlayerActivity`, `PreferencesManager`)**:
+  1. **Clean Classic Seek Bar (`PlayerActivity`)**: Removed `RainbowSeekBarDrawable`, `GlassSeekBarDrawable`, and the Seek Style chips.
+  2. **Play/Pause Button Never Resizes (`PlayerActivity`)**: Called `applyPlayerIconPadding()` immediately after every `b.btnPlayPause.setImageDrawable(...)` update (`onIsPlayingChanged` and `sameVideo` resume) so the `ScaledGlyphDrawable` wrapper and user glyph scale stay locked on Play ↔ Pause toggle.
+  3. **Side-by-Side `Title` & `Progress` Tabs (`PlayerActivity`, `PreferencesManager`)**: Reorganized the Player customize popup into 5 tabs — **`Bars` | `Title` | `Progress` | `Icons` | `Play Core`** — so both Title Bar and Progress Bar settings are directly reachable from any long press.
+
 ## v1.22.6
 - **1:1 Rainbow & Glassmorphic Seek Bars, 200% Overflow Icon Glyph Scaling, Remembered Customize Tab, Icon Pack Moved to `Icons` Tab, Custom Play Core Color Picker, Larger Tabs & Non-Overlapping 10s Double-Tap OSD (`PlayerActivity`, `PreferencesManager`, `MainActivity`)**:
   1. **1:1 Rainbow & Glassmorphic Seek Bars (`PlayerActivity`)**: Replaced gradient placeholders with custom `RainbowSeekBarDrawable` (distinct hard-cut solid segments matching the Storage Pool bar) and `GlassSeekBarDrawable` (translucent frosted outer capsule, recessed groove, glowing white fill, and radiant white dot thumb).
