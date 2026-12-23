@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.22.5
+- **Top/Bottom Offset Retention Fix, 160% Center Button & Glyph Max, Play Core Circle Controls, Compact 4-Tab Player Customize Popup & 3 Seek Bar Styles (`PlayerActivity`, `PreferencesManager`)**:
+  1. **Top & Bottom Offset Retention Fix (`PlayerActivity`)**: Fixed `applyCinemaControlInsets()` overwriting saved `playerTopBarOffsetDp` and `playerBottomBarOffsetDp` back to `0` when cinema bars were disabled.
+  2. **160% Center Button & Icon Glyph Max (`PreferencesManager`, `PlayerActivity`)**: Raised both `Center Button` and `Center Glyph` slider caps to **`160%`**.
+  3. **Play Core Color Circle Controls (`PreferencesManager`, `PlayerActivity`)**: Added toggle to show/hide the circle behind Play/Pause plus **`Core Inset`** (size), **`Core Opacity`** (blur/alpha), and **`Core Color`** chips (`Accent`, `Frost`, `Glass`, `Cyan`, `Purple`, `Pink`).
+  4. **Compact 4-Tab Player Customize Popup (`PlayerActivity`)**: Reorganized `showBarCustomizeDialog()` into 4 compact tabs: **`Bars`**, **`Icons`**, **`Play Core`**, and **`Seek`**.
+  5. **3 Seek Bar Styles (`PreferencesManager`, `PlayerActivity`)**: Added **`Classic`**, **`Rainbow`** (multi-color storage-bar style matching the About tab), and **`Glass`** (glassmorphic translucent outer pill with recessed groove and bright white dot thumb).
+
 ## v1.22.4
 - **Frosted Play/Pause Background for Colorful & Accent Packs, Player UI Persistence Fix & Non-Black Translucent Video Size/Quality Pills (`PlayerActivity`, `VideoAdapter`)**:
   1. **Play/Pause Visibility (`PlayerActivity`)**: Switched `b.btnPlayPause` to the same frosted glass circle background as the other transport buttons when using **Colorful** or **Accent** packs (no solid red inner circle hiding the red Play/Pause icon).

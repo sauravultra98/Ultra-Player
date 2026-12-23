@@ -462,8 +462,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_bottom_offset_dp", value.coerceIn(0, 120)).apply()
 
     var playerButtonSizeScalePct: Int
-        get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 130)
-        set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 130)).apply()
+        get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 160)
+        set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 160)).apply()
 
     var playerSideBtnSizeScalePct: Int
         get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 130)
@@ -616,12 +616,33 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
 
     var playerCenterIconInnerScalePct: Int
-        get() = prefs.getInt("player_center_icon_inner_scale_pct", 100).coerceIn(60, 140)
-        set(value) = prefs.edit().putInt("player_center_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+        get() = prefs.getInt("player_center_icon_inner_scale_pct", 100).coerceIn(60, 160)
+        set(value) = prefs.edit().putInt("player_center_icon_inner_scale_pct", value.coerceIn(60, 160)).apply()
 
     var playerSideIconInnerScalePct: Int
         get() = prefs.getInt("player_side_icon_inner_scale_pct", 100).coerceIn(60, 140)
         set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(60, 140)).apply()
+
+    var playerPlayCoreEnabled: Boolean
+        get() = prefs.getBoolean("player_play_core_enabled", false)
+        set(value) = prefs.edit().putBoolean("player_play_core_enabled", value).apply()
+
+    var playerPlayCoreInsetDp: Int
+        get() = prefs.getInt("player_play_core_inset_dp", 11).coerceIn(2, 24)
+        set(value) = prefs.edit().putInt("player_play_core_inset_dp", value.coerceIn(2, 24)).apply()
+
+    var playerPlayCoreColorMode: Int
+        get() = prefs.getInt("player_play_core_color_mode", 0).coerceIn(0, 5)
+        set(value) = prefs.edit().putInt("player_play_core_color_mode", value.coerceIn(0, 5)).apply()
+
+    var playerPlayCoreBlurPct: Int
+        get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()
+
+    // 0 = Classic, 1 = Rainbow Storage, 2 = Glassmorphic
+    var playerSeekBarStyle: Int
+        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 2)
+        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 2)).apply()
 
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)
