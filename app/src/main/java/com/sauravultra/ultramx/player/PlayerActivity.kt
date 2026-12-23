@@ -2749,12 +2749,18 @@ class PlayerActivity : AppCompatActivity() {
 
     private class ScaledGlyphDrawable(
         val inner: android.graphics.drawable.Drawable,
-        private val scale: Float
+        private val scale: Float,
+        private val opticalOffsetXFrac: Float = 0f
     ) : android.graphics.drawable.Drawable() {
         override fun draw(canvas: android.graphics.Canvas) {
             if (bounds.width() <= 0 || bounds.height() <= 0) return
             canvas.save()
-            canvas.scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
+            if (opticalOffsetXFrac != 0f) {
+                canvas.translate(bounds.width() * opticalOffsetXFrac, 0f)
+            }
+            if (scale != 1f) {
+                canvas.scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
+            }
             inner.bounds = bounds
             inner.draw(canvas)
             canvas.restore()
@@ -2765,19 +2771,29 @@ class PlayerActivity : AppCompatActivity() {
         override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    private fun applyScaledGlyph(iv: android.widget.ImageButton, glyphScale: Float, baseSizePx: Int, baseGlyphFrac: Float) {
+    private fun applyScaledGlyph(
+        iv: android.widget.ImageButton,
+        glyphScale: Float,
+        baseSizePx: Int,
+        baseGlyphFrac: Float,
+        opticalOffsetXFrac: Float = 0f
+    ) {
         val current = iv.drawable
         val raw = if (current is ScaledGlyphDrawable) current.inner else current
         if (raw != null) {
             if (glyphScale > 1.02f) {
                 iv.setPadding(0, 0, 0, 0)
                 val targetScale = (baseGlyphFrac * glyphScale).coerceIn(0.4f, 2.2f)
-                iv.setImageDrawable(ScaledGlyphDrawable(raw, targetScale))
+                iv.setImageDrawable(ScaledGlyphDrawable(raw, targetScale, opticalOffsetXFrac))
             } else {
-                if (current is ScaledGlyphDrawable) iv.setImageDrawable(raw)
                 val frac = (baseGlyphFrac * glyphScale).coerceIn(0.24f, 0.96f)
                 val pad = ((baseSizePx * (1f - frac)) * 0.5f).toInt().coerceAtLeast(0)
                 iv.setPadding(pad, pad, pad, pad)
+                if (opticalOffsetXFrac != 0f) {
+                    iv.setImageDrawable(ScaledGlyphDrawable(raw, 1f, opticalOffsetXFrac))
+                } else if (current is ScaledGlyphDrawable) {
+                    iv.setImageDrawable(raw)
+                }
             }
         }
     }
@@ -2820,7 +2836,8 @@ class PlayerActivity : AppCompatActivity() {
         val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
         val playSz = (68 * d * centerScale).toInt()
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        applyScaledGlyph(b.btnPlayPause, centerGlyphScale, playSz, 0.50f)
+        val playOpticalOffset = if (exoPlayer?.isPlaying == true) 0f else 0.045f
+        applyScaledGlyph(b.btnPlayPause, centerGlyphScale, playSz, 0.50f, playOpticalOffset)
         val showCore = prefs.playerPlayCoreEnabled
         if (!showCore) {
             b.btnPlayPause.background = makeFrostCircle()
