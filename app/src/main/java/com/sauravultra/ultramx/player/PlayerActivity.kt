@@ -1720,11 +1720,25 @@ class PlayerActivity : AppCompatActivity() {
             b.btnPlayPause.setPadding(pad, pad, pad, pad)
         }
         val haloInset = if (liquidGlass) (11 * d).toInt() else (12 * d).toInt()
-        b.btnPlayPause.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
-            setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
+        val isColoredPack = prefs.playerIconPack == 2 || prefs.playerIconPack == 3
+        b.btnPlayPause.background = if (isColoredPack) {
+            android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 46 else 38),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 20 else 16)
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 88 else 72))
+            }
+        } else {
+            android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
+                setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
+            }
         }
         if (prefs.playerIconPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
-        b.btnPlayPause.elevation = 2f * d
+        b.btnPlayPause.elevation = if (isColoredPack) 0f else 2f * d
 
         applyDecoderButtonStyle()
         b.btnPlayerTools.backgroundTintList = null
@@ -1831,19 +1845,19 @@ class PlayerActivity : AppCompatActivity() {
             true
         }
         val centerBtnScale = prefs.playerButtonSizeScalePct.coerceIn(70, 130) / 100f
-        if (kotlin.math.abs(centerBtnScale - 1f) > 0.01f) {
-            val playSz = (68 * d * centerBtnScale).toInt()
-            b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
-        }
+        val playSz = (68 * d * centerBtnScale).toInt()
+        b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
         val sideBtnScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 130) / 100f
-        if (kotlin.math.abs(sideBtnScale - 1f) > 0.01f) {
-            val transSz = (50 * d * sideBtnScale).toInt()
-            listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
-                tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
-            }
+        val transSz = (50 * d * sideBtnScale).toInt()
+        listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
+            tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
         }
         applyPlayerIconPadding()
         applySwapSkipSeek()
+        b.playerTopBar.requestLayout()
+        b.playerBottomBar.requestLayout()
+        b.centerControls.requestLayout()
+        b.controlsOverlay.post { updateHudBlurRegions() }
 
         val thicknessDp = prefs.progressThicknessDp
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
@@ -2774,6 +2788,36 @@ class PlayerActivity : AppCompatActivity() {
         val playPad = ((playSz * (1f - playGlyphFrac)) * 0.5f).toInt().coerceAtLeast((6 * d).toInt())
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         b.btnPlayPause.setPadding(playPad, playPad, playPad, playPad)
+        val isColoredPack = prefs.playerIconPack == 2 || prefs.playerIconPack == 3
+        if (isColoredPack) {
+            b.btnPlayPause.background = makeFrostCircle()
+            b.btnPlayPause.elevation = 0f
+        } else {
+            val accentLight = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.16f)
+            val accentDark = ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.12f)
+            val outerHalo = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 52 else 46),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 22 else 20)
+                )
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 92 else 80))
+            }
+            val innerCore = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(accentLight, accentDark)
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+            }
+            val haloInset = if (liquidGlass) (11 * d).toInt() else (12 * d).toInt()
+            b.btnPlayPause.background = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, innerCore)).apply {
+                setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
+            }
+            b.btnPlayPause.elevation = 2f * d
+        }
     }
 
     private fun applySwapSkipSeek() {
@@ -3402,6 +3446,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyPlayerTheme()
         val returningFromStop = wasStopped
         wasStopped = false
         PlaybackLogger.log(

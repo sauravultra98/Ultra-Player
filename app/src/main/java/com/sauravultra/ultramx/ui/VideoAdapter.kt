@@ -1844,17 +1844,16 @@ class VideoAdapter(
                 val spH = ((if (isCompact) 7f else 9f) * 1.12f * d * vPillScale).toInt()
                 val spV = ((if (isCompact) 2.5f else 3.5f) * 1.12f * d * vPillScale).toInt()
                 szPill.setPadding(spH, spV, spH, spV)
-                szPill.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
-                    targetView = szPill,
-                    backdropSourceProvider = { b.ivThumb },
-                    cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
-                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 58 else 72) * vBlurFactor).toInt().coerceIn(28, 175)),
-                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#475569"), ((if (palette.isDark) 78 else 64) * vBlurFactor).toInt().coerceIn(36, 165)),
-                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(48, 190)),
-                    strokeWidthPx = 1f,
-                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118),
-                    aggressive = true
-                )
+                szPill.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 78 else 96) * vBlurFactor).toInt().coerceIn(48, 165)),
+                        ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), ((if (palette.isDark) 42 else 58) * vBlurFactor).toInt().coerceIn(26, 120))
+                    )
+                ).apply {
+                    cornerRadius = prefs.videoPillRadiusDp.coerceIn(0, 32) * d
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(64, 190)))
+                }
             } else {
                 existingSizePill?.visibility = View.GONE
             }
@@ -1963,17 +1962,16 @@ class VideoAdapter(
                 val qH = ((if (isCompact) 7f else 9f) * 1.12f * d * vPillScale).toInt()
                 val qV = ((if (isCompact) 2.5f else 3.5f) * 1.12f * d * vPillScale).toInt()
                 b.tvTopBadge.setPadding(qH, qV, qH, qV)
-                b.tvTopBadge.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
-                    targetView = b.tvTopBadge,
-                    backdropSourceProvider = { b.ivThumb },
-                    cornerRadiusPx = prefs.videoPillRadiusDp.coerceIn(0, 32) * d,
-                    tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 58 else 72) * vBlurFactor).toInt().coerceIn(28, 175)),
-                    tintBottom = ColorUtils.setAlphaComponent(Color.parseColor("#475569"), ((if (palette.isDark) 78 else 64) * vBlurFactor).toInt().coerceIn(36, 165)),
-                    strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(48, 190)),
-                    strokeWidthPx = 1f,
-                    fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 118),
-                    aggressive = true
-                )
+                b.tvTopBadge.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 78 else 96) * vBlurFactor).toInt().coerceIn(48, 165)),
+                        ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), ((if (palette.isDark) 42 else 58) * vBlurFactor).toInt().coerceIn(26, 120))
+                    )
+                ).apply {
+                    cornerRadius = prefs.videoPillRadiusDp.coerceIn(0, 32) * d
+                    setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(64, 190)))
+                }
                 b.midBadgesRow.visibility = View.VISIBLE
                 b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
                 b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f

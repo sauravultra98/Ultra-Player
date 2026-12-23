@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.22.4
+- **Frosted Play/Pause Background for Colorful & Accent Packs, Player UI Persistence Fix & Non-Black Translucent Video Size/Quality Pills (`PlayerActivity`, `VideoAdapter`)**:
+  1. **Play/Pause Visibility (`PlayerActivity`)**: Switched `b.btnPlayPause` to the same frosted glass circle background as the other transport buttons when using **Colorful** or **Accent** packs (no solid red inner circle hiding the red Play/Pause icon).
+  2. **Player UI Changes Retained (`PlayerActivity`)**: Re-applies `applyPlayerTheme()` on every `onResume()`, always applies saved center/side button scales unconditionally (even at `1.0f`), and triggers `requestLayout()` + `updateHudBlurRegions()`.
+  3. **Videos Size & Quality Pills Never Black (`VideoAdapter`)**: Replaced `FrostedGlassBackdropDrawable` on the small size and quality pills (which cached `8×3` black placeholder pixels on bind) with crisp translucent frosted glass `GradientDrawable` pills.
+
 ## v1.22.3
 - **Dynamic Accent-Tinted Glass Icon Pack Derived From All 15 Transparent Colorful Icons (`PlayerIconPack`)**:
   - Updated the **Accent** pack (`pack == 3`) to dynamically HSV hue-shift all 15 transparent `ic_cl_*.webp` frosted glass icons (including `HW+`, `HW`, `SW`, `PLAY`, `PAUSE`, `FWD10`, `REW10`, `NEXT`, `PREV`) to the user's active accent color while keeping pure white text and frosted glass highlights crisp white.
