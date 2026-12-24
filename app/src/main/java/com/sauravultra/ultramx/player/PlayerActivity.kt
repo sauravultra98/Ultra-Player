@@ -2685,8 +2685,11 @@ class PlayerActivity : AppCompatActivity() {
         b.osdVerticalCard.visibility = View.VISIBLE
         val d = resources.displayMetrics.density
         val osdScale = prefs.playerOsdSliderScalePct.coerceIn(70, 160) / 100f
-        b.osdVerticalCard.scaleX = osdScale
-        b.osdVerticalCard.scaleY = osdScale
+        b.osdVerticalCard.scaleX = 1f
+        b.osdVerticalCard.scaleY = 1f
+        b.osdVerticalProgress.layoutParams = b.osdVerticalProgress.layoutParams.apply {
+            height = (120 * d * osdScale).toInt()
+        }
         val osdIconSz = (prefs.playerOsdIconSizeDp.coerceIn(14, 36) * d).toInt()
         b.osdVerticalIcon.layoutParams = b.osdVerticalIcon.layoutParams.apply {
             width = osdIconSz
@@ -3564,7 +3567,7 @@ class PlayerActivity : AppCompatActivity() {
                         }
                     }
                     val btnResetIcon = TextView(this).apply {
-                        text = "Reset"
+                        text = "Clear"
                         textSize = 11f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(palette.textPrimary)
