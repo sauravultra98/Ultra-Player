@@ -2528,7 +2528,7 @@ class MainActivity : AppCompatActivity() {
                 VideoFolder(
                     bucketId = "single:${v.uriString}",
                     name = v.title,
-                    path = formatDuration(v.durationMs),
+                    path = v.folderName,
                     videos = listOf(v),
                     totalSizeBytes = v.sizeBytes,
                     latestDateSec = v.dateAddedSec
