@@ -1916,7 +1916,7 @@ class VideoAdapter(
                 b.midBadgesRow.visibility = View.VISIBLE
                 val collapsedPlaylistCount = seriesPlaylistCounts[video.uriString]
                 if (collapsedPlaylistCount != null && collapsedPlaylistCount > 1) {
-                    b.tvNewBadge.text = "Playlist • $collapsedPlaylistCount"
+                    b.tvNewBadge.text = "Playlist"
                     b.tvNewBadge.visibility = View.VISIBLE
                 } else {
                     b.tvNewBadge.visibility = View.GONE
@@ -1982,16 +1982,30 @@ class VideoAdapter(
                 b.midBadgesRow.visibility = View.VISIBLE
                 val playlistCount = seriesPlaylistCounts[video.uriString]
                 if (playlistCount != null && playlistCount > 1) {
-                    b.tvNewBadge.text = "Playlist • $playlistCount"
+                    b.tvNewBadge.text = "Playlist"
                     b.tvNewBadge.visibility = View.VISIBLE
+                    b.tvNewBadge.textSize = if (isCompact) 9.5f else 11.2f
+                    b.tvNewBadge.setTextColor(Color.WHITE)
+                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                    b.tvNewBadge.elevation = 0f
                 } else {
                     b.tvNewBadge.text = "NEW"
                     b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
-                }
-                b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f
-                b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 999f * d
-                    setColor(accent)
+                    b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f
+                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(accent)
+                    }
+                    b.tvNewBadge.elevation = 6f * d
                 }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)

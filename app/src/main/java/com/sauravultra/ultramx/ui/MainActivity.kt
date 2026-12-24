@@ -1300,7 +1300,7 @@ class MainActivity : AppCompatActivity() {
         b.profileCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutAppCard.setPadding(pad12, pad8, pad12, pad8)
         b.aboutChangelogCard.setPadding(pad12, pad8, pad12, pad8)
-        val aboutCardFill = if (palette.isDark) Color.parseColor("#08090B") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
+        val aboutCardFill = if (palette.isDark) Color.parseColor("#08090B") else palette.cardBg
         val aboutCardBorder = if (palette.isDark) {
             ColorUtils.setAlphaComponent(Color.WHITE, 28)
         } else {
