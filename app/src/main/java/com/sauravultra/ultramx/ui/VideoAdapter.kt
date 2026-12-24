@@ -1931,7 +1931,7 @@ class VideoAdapter(
                         setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
                     }
                     b.tvNewBadge.elevation = 0f
-                    val countPill = (b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.midBadgesRow.context).apply {
+                    val countPill = (b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.leftBadgesGroup.context).apply {
                         tag = "playlist_count_pill"
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(Color.WHITE)
@@ -1940,7 +1940,7 @@ class VideoAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
-                        b.midBadgesRow.addView(this)
+                        b.leftBadgesGroup.addView(this)
                     }
                     countPill.text = "$collapsedPlaylistCount Videos"
                     countPill.textSize = if (isCompact) 9.5f else 11.2f
@@ -1957,7 +1957,7 @@ class VideoAdapter(
                     countPill.visibility = View.VISIBLE
                 } else {
                     b.tvNewBadge.visibility = View.GONE
-                    b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
+                    b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
                 }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
@@ -2035,7 +2035,7 @@ class VideoAdapter(
                         setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
                     }
                     b.tvNewBadge.elevation = 0f
-                    val countPill = (b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.midBadgesRow.context).apply {
+                    val countPill = (b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.leftBadgesGroup.context).apply {
                         tag = "playlist_count_pill"
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(Color.WHITE)
@@ -2044,7 +2044,7 @@ class VideoAdapter(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply { marginStart = (5 * d).toInt() }
-                        b.midBadgesRow.addView(this)
+                        b.leftBadgesGroup.addView(this)
                     }
                     countPill.text = "$playlistCount Videos"
                     countPill.textSize = if (isCompact) 9.5f else 11.2f
@@ -2060,7 +2060,7 @@ class VideoAdapter(
                     }
                     countPill.visibility = View.VISIBLE
                 } else {
-                    b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
+                    b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
                     b.tvNewBadge.text = "NEW"
                     b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
                     b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f

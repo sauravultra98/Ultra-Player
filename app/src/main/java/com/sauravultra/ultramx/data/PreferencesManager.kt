@@ -679,6 +679,10 @@ class PreferencesManager(context: Context) {
         prefs.edit().putBoolean("player_title_icon_vis_$key", visible).apply()
     }
 
+    var groupSeriesPlaylists: Boolean
+        get() = prefs.getBoolean("group_series_playlists", false)
+        set(value) = prefs.edit().putBoolean("group_series_playlists", value).apply()
+
     var playerPlayCoreBlurPct: Int
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()

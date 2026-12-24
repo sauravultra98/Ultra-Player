@@ -81,7 +81,9 @@ class MainActivity : AppCompatActivity() {
     private var currentTab = Tab.FOLDERS
     private var activeFilter = QuickFilter.ALL
     private var activeFolder: VideoFolder? = null
-    private var groupSeriesPlaylists: Boolean = false
+    private var groupSeriesPlaylists: Boolean
+        get() = prefs.groupSeriesPlaylists
+        set(value) { prefs.groupSeriesPlaylists = value }
     private var activeSeriesVideos: List<VideoItem>? = null
     private var activeSeriesGroups: Map<String, List<VideoItem>> = emptyMap()
     private var allFolders: List<VideoFolder> = emptyList()
