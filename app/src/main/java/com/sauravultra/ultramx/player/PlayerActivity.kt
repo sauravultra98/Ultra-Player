@@ -3525,66 +3525,65 @@ class PlayerActivity : AppCompatActivity() {
                         "prev" to "Prev", "rew10" to "Rew10", "play_pause" to "Play",
                         "fwd10" to "Fwd10", "next" to "Next", "brightness" to "Bright", "volume" to "Vol"
                     )
-                    val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent")
-                    val perIconScroll = android.widget.HorizontalScrollView(this).apply {
-                        isHorizontalScrollBarEnabled = false
+                    val iconPickerRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (4 * d).toInt() }
+                        ).apply { topMargin = (6 * d).toInt() }
                     }
-                    val perIconInner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                    perIcons.forEach { (key, label) ->
-                        val chip = TextView(this).apply {
-                            textSize = 10.5f
-                            setTypeface(null, android.graphics.Typeface.BOLD)
-                            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
-                            layoutParams = LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.WRAP_CONTENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply { marginEnd = (6 * d).toInt() }
-                            fun refresh() {
-                                val hasCustom = prefs.getPlayerCustomIconUri(key) != null
-                                val ov = prefs.getPlayerIconPackOverride(key)
-                                text = if (hasCustom) "$label: Custom" else "$label: ${packShort[ov] ?: "Auto"}"
-                                setTextColor(if (hasCustom || ov in 0..3) Color.WHITE else palette.textSecondary)
-                                background = android.graphics.drawable.GradientDrawable().apply {
-                                    cornerRadius = 999f * d
-                                    setColor(if (hasCustom || ov in 0..3) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                }
-                            }
-                            refresh()
-                            setOnClickListener {
-                                val opts = arrayOf("Auto (Global)", "Stock", "Plumpy", "Colorful", "Accent", "Pick Image From Storage…", "Clear Custom Image")
-                                androidx.appcompat.app.AlertDialog.Builder(this@PlayerActivity)
-                                    .setTitle("$label Icon")
-                                    .setItems(opts) { _, which ->
-                                        when (which) {
-                                            in 0..4 -> {
-                                                prefs.setPlayerCustomIconUri(key, null)
-                                                prefs.setPlayerIconPackOverride(key, which - 1)
-                                                refresh()
-                                                applyLive()
-                                            }
-                                            5 -> {
-                                                pendingCustomIconKey = key
-                                                pickCustomIconLauncher.launch(arrayOf("image/*"))
-                                            }
-                                            6 -> {
-                                                prefs.setPlayerCustomIconUri(key, null)
-                                                refresh()
-                                                applyLive()
-                                            }
-                                        }
-                                    }
-                                    .show()
-                            }
-                            resetters.add { refresh() }
+                    val iconSpinner = android.widget.Spinner(this).apply {
+                        adapter = android.widget.ArrayAdapter(
+                            this@PlayerActivity,
+                            android.R.layout.simple_spinner_dropdown_item,
+                            perIcons.map { it.second }
+                        )
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                            marginEnd = (6 * d).toInt()
                         }
-                        perIconInner.addView(chip)
                     }
-                    perIconScroll.addView(perIconInner)
-                    catContainer.addView(perIconScroll)
+                    val btnPickFile = TextView(this).apply {
+                        text = "Choose File"
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(palette.primary)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { marginEnd = (6 * d).toInt() }
+                        setOnClickListener {
+                            val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
+                            pendingCustomIconKey = key
+                            pickCustomIconLauncher.launch(arrayOf("image/*"))
+                        }
+                    }
+                    val btnResetIcon = TextView(this).apply {
+                        text = "Reset"
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textPrimary)
+                        setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                        }
+                        setOnClickListener {
+                            val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
+                            prefs.setPlayerCustomIconUri(key, null)
+                            prefs.setPlayerIconPackOverride(key, -1)
+                            applyLive()
+                        }
+                    }
+                    iconPickerRow.addView(iconSpinner)
+                    iconPickerRow.addView(btnPickFile)
+                    iconPickerRow.addView(btnResetIcon)
+                    catContainer.addView(iconPickerRow)
                 }
                 else -> {
                     addCatPair(

@@ -2240,10 +2240,12 @@ class MainActivity : AppCompatActivity() {
                     activeSeriesGroups = groupsMap
                     videoAdapter.seriesPlaylistCounts = countsMap
                     videoAdapter.submit(displayList, palette, useCinematic || videoCols > 1)
+                    videoAdapter.notifyDataSetChanged()
                 } else {
                     activeSeriesGroups = emptyMap()
                     videoAdapter.seriesPlaylistCounts = emptyMap()
                     videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
+                    videoAdapter.notifyDataSetChanged()
                 }
             }
             b.headerContainer.post { updateTopScrollLayout() }
@@ -2505,8 +2507,11 @@ class MainActivity : AppCompatActivity() {
             .replace(Regex("^\\[[^\\]]+\\]\\s*"), "")
             .replace('.', ' ')
             .replace('_', ' ')
-        s = s.replace(Regex("(?i)\\b(S\\d{1,2}E\\d{1,3}|S\\d{1,2}\\s*[-_ ]?\\s*E\\d{1,3}|\\d{1,2}x\\d{1,3}|EP(?:ISODE)?\\s*\\d{1,3}|E\\d{2,3})\\b.*$"), "")
-        s = s.replace(Regex("(?i)\\b(1080p|720p|2160p|4k|480p|x264|x265|hevc|10bit|web[- ]?dl|bluray|hdrip)\\b.*$"), "")
+        s = s.replace(Regex("(?i)\\b(S\\d{1,2}E\\d{1,3}|S\\d{1,2}\\s*[-_ ]?\\s*E\\d{1,3}|Season\\s*\\d{1,2}|\\d{1,2}x\\d{1,3}|EP(?:ISODE)?\\.?\\s*\\d{1,3}|E\\d{2,3}|Part\\s*\\d{1,2}|Vol\\.?\\s*\\d{1,2}|#\\d{1,3})\\b.*$"), "")
+        s = s.replace(Regex("(?i)\\b(1080p|720p|2160p|4k|480p|x264|x265|hevc|10bit|web[- ]?dl|bluray|hdrip|dual\\s*audio)\\b.*$"), "")
+        s = s.replace(Regex("\\s*[\\[(][^\\])]*[\\])]\\s*$"), "")
+        s = s.replace(Regex("\\s*[-–—:|]+\\s*\\d{1,3}\\s*$"), "")
+        s = s.replace(Regex("\\s+\\d{1,3}\\s*$"), "")
         s = s.replace(Regex("\\s*[-–—:|]+\\s*$"), "").replace(Regex("\\s+"), " ").trim()
         return s.ifEmpty { rawTitle.trim() }
     }

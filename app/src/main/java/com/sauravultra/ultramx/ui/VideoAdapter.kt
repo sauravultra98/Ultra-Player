@@ -1914,7 +1914,13 @@ class VideoAdapter(
                     setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 78))
                 }
                 b.midBadgesRow.visibility = View.VISIBLE
-                b.tvNewBadge.visibility = View.GONE
+                val collapsedPlaylistCount = seriesPlaylistCounts[video.uriString]
+                if (collapsedPlaylistCount != null && collapsedPlaylistCount > 1) {
+                    b.tvNewBadge.text = "Playlist • $collapsedPlaylistCount"
+                    b.tvNewBadge.visibility = View.VISIBLE
+                } else {
+                    b.tvNewBadge.visibility = View.GONE
+                }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
                 b.tvDuration.textSize = if (isCompact) 10.2f else 12.6f
