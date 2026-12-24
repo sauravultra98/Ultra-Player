@@ -1918,8 +1918,46 @@ class VideoAdapter(
                 if (collapsedPlaylistCount != null && collapsedPlaylistCount > 1) {
                     b.tvNewBadge.text = "Playlist"
                     b.tvNewBadge.visibility = View.VISIBLE
+                    b.tvNewBadge.textSize = if (isCompact) 9.5f else 11.2f
+                    b.tvNewBadge.setTextColor(Color.WHITE)
+                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                    b.tvNewBadge.elevation = 0f
+                    val countPill = (b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.midBadgesRow.context).apply {
+                        tag = "playlist_count_pill"
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { marginStart = (5 * d).toInt() }
+                        b.midBadgesRow.addView(this)
+                    }
+                    countPill.text = "$collapsedPlaylistCount Videos"
+                    countPill.textSize = if (isCompact) 9.5f else 11.2f
+                    countPill.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                    countPill.visibility = View.VISIBLE
                 } else {
                     b.tvNewBadge.visibility = View.GONE
+                    b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
                 }
                 b.tvDuration.visibility = View.VISIBLE
                 b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
@@ -1997,7 +2035,32 @@ class VideoAdapter(
                         setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
                     }
                     b.tvNewBadge.elevation = 0f
+                    val countPill = (b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.midBadgesRow.context).apply {
+                        tag = "playlist_count_pill"
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { marginStart = (5 * d).toInt() }
+                        b.midBadgesRow.addView(this)
+                    }
+                    countPill.text = "$playlistCount Videos"
+                    countPill.textSize = if (isCompact) 9.5f else 11.2f
+                    countPill.background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                    }
+                    countPill.visibility = View.VISIBLE
                 } else {
+                    b.midBadgesRow.findViewWithTag<TextView>("playlist_count_pill")?.visibility = View.GONE
                     b.tvNewBadge.text = "NEW"
                     b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
                     b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f
