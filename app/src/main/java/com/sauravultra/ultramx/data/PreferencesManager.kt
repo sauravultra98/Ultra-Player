@@ -643,6 +643,32 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_play_core_custom_hex", Color.parseColor("#E11D48"))
         set(value) = prefs.edit().putInt("player_play_core_custom_hex", value).apply()
 
+    var playerPlayBtnPaddingDp: Int
+        get() = prefs.getInt("player_play_btn_padding_dp", 0).coerceIn(0, 24)
+        set(value) = prefs.edit().putInt("player_play_btn_padding_dp", value.coerceIn(0, 24)).apply()
+
+    var playerOsdSliderScalePct: Int
+        get() = prefs.getInt("player_osd_slider_scale_pct", 100).coerceIn(70, 160)
+        set(value) = prefs.edit().putInt("player_osd_slider_scale_pct", value.coerceIn(70, 160)).apply()
+
+    var playerOsdIconSizeDp: Int
+        get() = prefs.getInt("player_osd_icon_size_dp", 22).coerceIn(14, 36)
+        set(value) = prefs.edit().putInt("player_osd_icon_size_dp", value.coerceIn(14, 36)).apply()
+
+    fun getPlayerIconPackOverride(key: String): Int =
+        prefs.getInt("player_icon_pack_ov_$key", -1).coerceIn(-1, 3)
+
+    fun setPlayerIconPackOverride(key: String, pack: Int) {
+        prefs.edit().putInt("player_icon_pack_ov_$key", pack.coerceIn(-1, 3)).apply()
+    }
+
+    fun isTitleIconVisible(key: String): Boolean =
+        prefs.getBoolean("player_title_icon_vis_$key", true)
+
+    fun setTitleIconVisible(key: String, visible: Boolean) {
+        prefs.edit().putBoolean("player_title_icon_vis_$key", visible).apply()
+    }
+
     var playerPlayCoreBlurPct: Int
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()

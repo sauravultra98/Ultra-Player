@@ -32,7 +32,7 @@ object PlayerIconPack {
     ): Drawable? {
         return when (pack.coerceIn(0, 3)) {
             0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
-            1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
+            1 -> getWhiteGlyphDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
             2 -> getColorfulGlyphDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
             3 -> getAccentGlyphDrawable(context, type, accentColor) ?: LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
             else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
@@ -54,6 +54,13 @@ object PlayerIconPack {
         IconType.PAUSE -> Pair(R.drawable.ic_cl_pause, false)
         IconType.FWD10 -> Pair(R.drawable.ic_cl_fwd10, false)
         IconType.NEXT -> Pair(R.drawable.ic_cl_next, false)
+    }
+
+    private fun getWhiteGlyphDrawable(context: Context, type: IconType): Drawable? {
+        val (resId, mirrorX) = getColorfulResSpec(type)
+        val dr = ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
+        dr.colorFilter = android.graphics.PorterDuffColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN)
+        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
     }
 
     private fun getColorfulGlyphDrawable(context: Context, type: IconType): Drawable? {
@@ -191,13 +198,18 @@ object PlayerIconPack {
         accentColor: Int,
         context: Context? = null
     ): Drawable {
-        if ((pack == 2 || pack == 3) && context != null) {
+        if ((pack == 1 || pack == 2 || pack == 3) && context != null) {
             val resId = when (label.uppercase()) {
                 "HW+" -> R.drawable.ic_cl_hw_plus
                 "SW" -> R.drawable.ic_cl_sw
                 else -> R.drawable.ic_cl_hw
             }
-            if (pack == 2) {
+            if (pack == 1) {
+                ContextCompat.getDrawable(context, resId)?.mutate()?.let {
+                    it.colorFilter = android.graphics.PorterDuffColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN)
+                    return it
+                }
+            } else if (pack == 2) {
                 ContextCompat.getDrawable(context, resId)?.mutate()?.let { return it }
             } else {
                 getAccentTintedBitmap(context, resId, accentColor)?.let {

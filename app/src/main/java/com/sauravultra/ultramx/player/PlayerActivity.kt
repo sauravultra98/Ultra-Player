@@ -2658,7 +2658,24 @@ class PlayerActivity : AppCompatActivity() {
             b.osdVerticalCard.layoutParams = lp
         }
         b.osdVerticalCard.visibility = View.VISIBLE
+        val d = resources.displayMetrics.density
+        val osdScale = prefs.playerOsdSliderScalePct.coerceIn(70, 160) / 100f
+        b.osdVerticalCard.scaleX = osdScale
+        b.osdVerticalCard.scaleY = osdScale
+        val osdIconSz = (prefs.playerOsdIconSizeDp.coerceIn(14, 36) * d).toInt()
+        b.osdVerticalIcon.layoutParams = b.osdVerticalIcon.layoutParams.apply {
+            width = osdIconSz
+            height = osdIconSz
+        }
         b.osdVerticalIcon.setImageResource(iconRes)
+        val osdKey = if (iconRes == R.drawable.ic_brightness) "brightness" else "volume"
+        val osdPack = prefs.getPlayerIconPackOverride(osdKey).let { if (it in 0..3) it else prefs.playerIconPack }
+        val osdTint = when (osdPack) {
+            2 -> if (osdKey == "brightness") Color.parseColor("#FBBF24") else Color.parseColor("#38BDF8")
+            3 -> palette.primary
+            else -> Color.WHITE
+        }
+        b.osdVerticalIcon.setColorFilter(osdTint, android.graphics.PorterDuff.Mode.SRC_IN)
         b.osdVerticalLabel.text = label
         b.osdVerticalProgress.progress = progress.coerceIn(0, 100)
         b.osdVerticalCard.post { updateHudBlurRegions() }
@@ -2687,27 +2704,37 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyPlayerIconPack() {
         val pack = prefs.playerIconPack.coerceIn(0, 3)
         val accent = palette.primary
+        fun effectivePack(key: String): Int = prefs.getPlayerIconPackOverride(key).let { if (it in 0..3) it else pack }
         val map = listOf(
-            Triple(b.btnBack, PlayerIconPack.IconType.BACK, R.drawable.ic_back),
-            Triple(b.btnPipWindow, PlayerIconPack.IconType.PIP, R.drawable.ic_pip),
-            Triple(b.btnFilters, PlayerIconPack.IconType.FILTERS, R.drawable.ic_palette),
-            Triple(b.btnAudio, PlayerIconPack.IconType.AUDIO, R.drawable.ic_audio),
-            Triple(b.btnSubtitles, PlayerIconPack.IconType.SUBTITLES, R.drawable.ic_subtitles),
-            Triple(b.btnPip, PlayerIconPack.IconType.ASPECT, R.drawable.ic_aspect),
-            Triple(b.btnPrevVideo, PlayerIconPack.IconType.PREV, R.drawable.ic_skip_prev),
-            Triple(b.btnRew10, PlayerIconPack.IconType.REW10, R.drawable.ic_replay_10),
-            Triple(b.btnFwd10, PlayerIconPack.IconType.FWD10, R.drawable.ic_forward_10),
-            Triple(b.btnNextVideo, PlayerIconPack.IconType.NEXT, R.drawable.ic_skip_next)
+            Triple(b.btnBack, Pair("back", PlayerIconPack.IconType.BACK), R.drawable.ic_back),
+            Triple(b.btnPipWindow, Pair("pip_window", PlayerIconPack.IconType.PIP), R.drawable.ic_pip),
+            Triple(b.btnFilters, Pair("filters", PlayerIconPack.IconType.FILTERS), R.drawable.ic_palette),
+            Triple(b.btnAudio, Pair("audio", PlayerIconPack.IconType.AUDIO), R.drawable.ic_audio),
+            Triple(b.btnSubtitles, Pair("subtitles", PlayerIconPack.IconType.SUBTITLES), R.drawable.ic_subtitles),
+            Triple(b.btnPip, Pair("pip", PlayerIconPack.IconType.ASPECT), R.drawable.ic_aspect),
+            Triple(b.btnPrevVideo, Pair("prev", PlayerIconPack.IconType.PREV), R.drawable.ic_skip_prev),
+            Triple(b.btnRew10, Pair("rew10", PlayerIconPack.IconType.REW10), R.drawable.ic_replay_10),
+            Triple(b.btnFwd10, Pair("fwd10", PlayerIconPack.IconType.FWD10), R.drawable.ic_forward_10),
+            Triple(b.btnNextVideo, Pair("next", PlayerIconPack.IconType.NEXT), R.drawable.ic_skip_next)
         )
-        map.forEach { (iv, type, stockRes) ->
-            iv.setImageDrawable(PlayerIconPack.getDrawable(this, type, pack, accent, stockRes))
-            if (pack == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
+        map.forEach { (iv, keyType, stockRes) ->
+            val (key, type) = keyType
+            val p = effectivePack(key)
+            iv.setImageDrawable(PlayerIconPack.getDrawable(this, type, p, accent, stockRes))
+            if (p == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
         }
+        b.btnPipWindow.visibility = if (prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
+        b.btnFilters.visibility = if (prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
+        b.btnAudio.visibility = if (prefs.isTitleIconVisible("audio")) View.VISIBLE else View.GONE
+        b.btnSubtitles.visibility = if (prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
+        b.btnPip.visibility = if (prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
+        b.btnDecoder.visibility = if (prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
         val playing = exoPlayer?.isPlaying == true
         val playType = if (playing) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY
         val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
-        b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, pack, accent, playStock))
-        if (pack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
+        val playPack = effectivePack("play_pause")
+        b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, playPack, accent, playStock))
+        if (playPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
         applyDecoderButtonStyle()
         applyPlayerIconPadding()
     }
@@ -2837,10 +2864,32 @@ class PlayerActivity : AppCompatActivity() {
         val playSz = (68 * d * centerScale).toInt()
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         val playOpticalOffset = if (exoPlayer?.isPlaying == true) 0f else 0.045f
-        applyScaledGlyph(b.btnPlayPause, centerGlyphScale, playSz, 0.50f, playOpticalOffset)
+        val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
+        val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
+        if (rawPlay != null) {
+            if (centerGlyphScale > 1.02f) {
+                b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
+                b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, centerGlyphScale.coerceIn(0.4f, 2.2f), playOpticalOffset))
+            } else {
+                b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
+                if (playOpticalOffset != 0f) {
+                    b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, 1f, playOpticalOffset))
+                } else if (b.btnPlayPause.drawable is ScaledGlyphDrawable) {
+                    b.btnPlayPause.setImageDrawable(rawPlay)
+                }
+            }
+        }
         val showCore = prefs.playerPlayCoreEnabled
+        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..3) it else prefs.playerIconPack }
         if (!showCore) {
-            b.btnPlayPause.background = makeFrostCircle()
+            if (playPack == 0) {
+                b.btnPlayPause.background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.parseColor("#E11D48"))
+                }
+            } else {
+                b.btnPlayPause.background = makeFrostCircle()
+            }
             b.btnPlayPause.elevation = 0f
         } else {
             val coreAlpha = ((prefs.playerPlayCoreBlurPct.coerceIn(0, 100) / 100f) * 255f).toInt().coerceIn(20, 255)
@@ -3304,6 +3353,52 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerBarBlurPct = it; applyLive()
                         }
                     )
+                    val titleToggles = listOf(
+                        "pip_window" to "PiP Win",
+                        "audio" to "Audio",
+                        "pip" to "PiP",
+                        "filters" to "Filters",
+                        "subtitles" to "Subs",
+                        "decoder" to "Decoder"
+                    )
+                    val titleToggleRow = android.widget.HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
+                    }
+                    val titleToggleInner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    titleToggles.forEach { (key, label) ->
+                        val chip = TextView(this).apply {
+                            textSize = 10.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { marginEnd = (6 * d).toInt() }
+                            fun refresh() {
+                                val vis = prefs.isTitleIconVisible(key)
+                                text = if (vis) "✓ $label" else label
+                                setTextColor(if (vis) Color.WHITE else palette.textSecondary)
+                                background = android.graphics.drawable.GradientDrawable().apply {
+                                    cornerRadius = 999f * d
+                                    setColor(if (vis) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                }
+                            }
+                            refresh()
+                            setOnClickListener {
+                                prefs.setTitleIconVisible(key, !prefs.isTitleIconVisible(key))
+                                refresh()
+                                applyLive()
+                            }
+                            resetters.add { refresh() }
+                        }
+                        titleToggleInner.addView(chip)
+                    }
+                    titleToggleRow.addView(titleToggleInner)
+                    catContainer.addView(titleToggleRow)
                 }
                 2 -> {
                     addCatPair(
@@ -3377,8 +3472,71 @@ class PlayerActivity : AppCompatActivity() {
                         }
                         resetters.add { refreshSwapStyle() }
                     })
+                    addCatPair(
+                        makeSliderCell("Vol/Bright Size", 70, 160, prefs.playerOsdSliderScalePct, 100, "%") {
+                            prefs.playerOsdSliderScalePct = it
+                        },
+                        makeSliderCell("Vol/Bright Icon", 14, 36, prefs.playerOsdIconSizeDp, 22, " dp") {
+                            prefs.playerOsdIconSizeDp = it
+                        }
+                    )
+                    val perIcons = listOf(
+                        "back" to "Back", "pip_window" to "PiP Win", "audio" to "Audio",
+                        "pip" to "PiP", "filters" to "Filters", "subtitles" to "Subs",
+                        "prev" to "Prev", "rew10" to "Rew10", "play_pause" to "Play",
+                        "fwd10" to "Fwd10", "next" to "Next", "brightness" to "Bright", "volume" to "Vol"
+                    )
+                    val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent")
+                    val perIconScroll = android.widget.HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
+                    }
+                    val perIconInner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    perIcons.forEach { (key, label) ->
+                        val chip = TextView(this).apply {
+                            textSize = 10.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { marginEnd = (6 * d).toInt() }
+                            fun refresh() {
+                                val ov = prefs.getPlayerIconPackOverride(key)
+                                text = "$label: ${packShort[ov] ?: "Auto"}"
+                                setTextColor(if (ov in 0..3) Color.WHITE else palette.textSecondary)
+                                background = android.graphics.drawable.GradientDrawable().apply {
+                                    cornerRadius = 999f * d
+                                    setColor(if (ov in 0..3) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                }
+                            }
+                            refresh()
+                            setOnClickListener {
+                                val cur = prefs.getPlayerIconPackOverride(key)
+                                val next = if (cur >= 3) -1 else cur + 1
+                                prefs.setPlayerIconPackOverride(key, next)
+                                refresh()
+                                applyLive()
+                            }
+                            resetters.add { refresh() }
+                        }
+                        perIconInner.addView(chip)
+                    }
+                    perIconScroll.addView(perIconInner)
+                    catContainer.addView(perIconScroll)
                 }
                 else -> {
+                    addCatPair(
+                        makeSliderCell("Play Padding", 0, 24, prefs.playerPlayBtnPaddingDp, 0, " dp") {
+                            prefs.playerPlayBtnPaddingDp = it; applyLive()
+                        },
+                        makeSliderCell("Core Size", 2, 24, prefs.playerPlayCoreInsetDp, 11, " dp") {
+                            prefs.playerPlayCoreInsetDp = it; applyLive()
+                        }
+                    )
                     catContainer.addView(TextView(this).apply {
                         textSize = 11f
                         setTypeface(null, android.graphics.Typeface.BOLD)
