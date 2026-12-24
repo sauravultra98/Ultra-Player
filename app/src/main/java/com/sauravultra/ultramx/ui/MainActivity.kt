@@ -81,6 +81,8 @@ class MainActivity : AppCompatActivity() {
     private var currentTab = Tab.FOLDERS
     private var activeFilter = QuickFilter.ALL
     private var activeFolder: VideoFolder? = null
+    private var groupSeriesPlaylists: Boolean = false
+    private var activeSeriesVideos: List<VideoItem>? = null
     private var allFolders: List<VideoFolder> = emptyList()
     private var allVideos: List<VideoItem> = emptyList()
     private var searchQuery: String = ""
@@ -204,7 +206,12 @@ class MainActivity : AppCompatActivity() {
             prefs = prefs,
             palette = palette,
             onFolderClick = { folder ->
-                activeFolder = folder
+                if (folder.bucketId.startsWith("series:")) {
+                    activeSeriesVideos = folder.videos
+                } else {
+                    activeSeriesVideos = null
+                    activeFolder = folder
+                }
                 renderCurrentView()
             },
             onFolderLongClick = { folder, _ ->
@@ -732,8 +739,13 @@ class MainActivity : AppCompatActivity() {
                         b.etSearch.setText("")
                         renderCurrentView()
                     }
+                    activeSeriesVideos != null -> {
+                        activeSeriesVideos = null
+                        renderCurrentView()
+                    }
                     activeFolder != null -> {
                         activeFolder = null
+                        activeSeriesVideos = null
                         currentTab = Tab.FOLDERS
                         renderCurrentView()
                         updateNavSelection()
@@ -2159,6 +2171,18 @@ class MainActivity : AppCompatActivity() {
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {
                 updateEmptyState(hasPermission = true)
+            } else if (groupSeriesPlaylists && activeSeriesVideos == null) {
+                b.emptyStateCard.visibility = View.GONE
+                val seriesFolders = buildSeriesPlaylists(videos)
+                val cols = prefs.folderGridColumns.coerceIn(1, 3)
+                b.recyclerView.recycledViewPool.clear()
+                b.recyclerView.layoutManager = if (cols > 1) {
+                    GridLayoutManager(this, cols)
+                } else {
+                    LinearLayoutManager(this)
+                }
+                b.recyclerView.adapter = folderAdapter
+                folderAdapter.submit(seriesFolders, palette)
             } else {
                 b.emptyStateCard.visibility = View.GONE
                 val useCinematic = prefs.cinematicUiEnabled
@@ -2259,6 +2283,47 @@ class MainActivity : AppCompatActivity() {
                 b.kmFilterChipsRow.addView(chip)
             }
             val onFoldersHome = currentTab == Tab.FOLDERS && activeFolder == null
+            if (!onFoldersHome) {
+                val seriesChip = TextView(this).apply {
+                    text = if (groupSeriesPlaylists) "Series ✓" else "Series"
+                    textSize = 13f
+                    setTypeface(null, if (groupSeriesPlaylists) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    gravity = Gravity.CENTER
+                    setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = (8 * d).toInt() }
+                    val aggr = prefs.aggressiveGlassBlur
+                    background = if (groupSeriesPlaylists) {
+                        android.graphics.drawable.GradientDrawable().apply {
+                            setColor(Color.parseColor("#E11D48"))
+                            cornerRadius = 999f * d
+                        }
+                    } else {
+                        com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                            targetView = this,
+                            backdropSourceProvider = { b.swipeRefresh },
+                            cornerRadiusPx = 999f * d,
+                            tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 170),
+                            tintBottom = if (palette.isDark) ColorUtils.setAlphaComponent(Color.BLACK, 52) else ColorUtils.setAlphaComponent(Color.parseColor("#E6ECF4"), 150),
+                            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145),
+                            strokeWidthPx = 1f,
+                            fallbackBgColor = if (palette.isDark) Color.parseColor("#0B0B10") else Color.parseColor("#EAEEF4"),
+                            aggressive = aggr
+                        )
+                    }
+                    clipToOutline = true
+                    setTextColor(if (groupSeriesPlaylists) Color.WHITE else palette.primary)
+                    setOnClickListener {
+                        groupSeriesPlaylists = !groupSeriesPlaylists
+                        activeSeriesVideos = null
+                        buildKmFilterChips()
+                        renderCurrentView()
+                    }
+                }
+                b.kmFilterChipsRow.addView(seriesChip)
+            }
             val anyExpanded = if (onFoldersHome) {
                 allFolders.any { !prefs.isFolderCollapsed(it.bucketId) }
             } else {
@@ -2366,6 +2431,47 @@ class MainActivity : AppCompatActivity() {
 
         // Context-aware Collapse All / Expand All toggle chip for Folders & Videos tabs
         val onFoldersHome = currentTab == Tab.FOLDERS && activeFolder == null
+        if (!onFoldersHome) {
+            val seriesChip = TextView(this).apply {
+                text = if (groupSeriesPlaylists) "Series ✓" else "Series"
+                textSize = 13f
+                setTypeface(null, if (groupSeriesPlaylists) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                setPadding((14 * d).toInt(), (9 * d).toInt(), (14 * d).toInt(), (9 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (9 * d).toInt() }
+                if (groupSeriesPlaylists) {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(palette.primary)
+                        cornerRadius = 999f * d
+                    }
+                    setTextColor(Color.WHITE)
+                } else {
+                    val fillTop = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 40) else ColorUtils.setAlphaComponent(Color.WHITE, 185)
+                    val fillBot = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 14) else ColorUtils.setAlphaComponent(Color.WHITE, 120)
+                    val stroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 88) else Color.WHITE
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(fillTop, fillBot)
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
+                    }
+                    setTextColor(palette.primary)
+                }
+                elevation = 2.5f * d
+                ThemeEngine.attachSpringTouch(this, palette.isFluid)
+                setOnClickListener {
+                    groupSeriesPlaylists = !groupSeriesPlaylists
+                    activeSeriesVideos = null
+                    buildKmFilterChips()
+                    renderCurrentView()
+                }
+            }
+            b.kmFilterChipsRow.addView(seriesChip)
+        }
         val anyExpanded = if (onFoldersHome) {
             allFolders.any { !prefs.isFolderCollapsed(it.bucketId) }
         } else {
@@ -2412,7 +2518,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun currentDisplayedVideos(): List<VideoItem> {
-        val base = activeFolder?.videos ?: allVideos
+        val base = activeSeriesVideos ?: activeFolder?.videos ?: allVideos
         val filteredByChip = when (activeFilter) {
             QuickFilter.ALL, QuickFilter.EXPLORER -> base
             QuickFilter.WATCHED -> base.filter { prefs.isWatched(it.uriString) }
@@ -2424,6 +2530,40 @@ class MainActivity : AppCompatActivity() {
             it.title.lowercase(Locale.ROOT).contains(q) ||
                 it.folderName.lowercase(Locale.ROOT).contains(q)
         }
+    }
+
+    private fun extractSeriesName(rawTitle: String): String {
+        var s = rawTitle.substringBeforeLast('.')
+            .replace(Regex("^\\[[^\\]]+\\]\\s*"), "")
+            .replace('.', ' ')
+            .replace('_', ' ')
+        s = s.replace(Regex("(?i)\\b(S\\d{1,2}E\\d{1,3}|S\\d{1,2}\\s*[-_ ]?\\s*E\\d{1,3}|\\d{1,2}x\\d{1,3}|EP(?:ISODE)?\\s*\\d{1,3}|E\\d{2,3})\\b.*$"), "")
+        s = s.replace(Regex("(?i)\\b(1080p|720p|2160p|4k|480p|x264|x265|hevc|10bit|web[- ]?dl|bluray|hdrip)\\b.*$"), "")
+        s = s.replace(Regex("\\s*[-–—:|]+\\s*$"), "").replace(Regex("\\s+"), " ").trim()
+        return s.ifEmpty { rawTitle.trim() }
+    }
+
+    private fun buildSeriesPlaylists(videos: List<VideoItem>): List<VideoFolder> {
+        val grouped = LinkedHashMap<String, MutableList<VideoItem>>()
+        val displayNames = HashMap<String, String>()
+        for (v in videos) {
+            val name = extractSeriesName(v.title)
+            val key = name.lowercase(Locale.ROOT)
+            if (!displayNames.containsKey(key)) displayNames[key] = name
+            grouped.getOrPut(key) { mutableListOf() }.add(v)
+        }
+        return grouped.entries.map { (key, list) ->
+            val sorted = list.sortedBy { it.title.lowercase(Locale.ROOT) }
+            val name = displayNames[key] ?: key
+            VideoFolder(
+                bucketId = "series:$key",
+                name = name,
+                path = "${sorted.size} ${if (sorted.size == 1) "video" else "videos"}",
+                videos = sorted,
+                totalSizeBytes = sorted.sumOf { it.sizeBytes },
+                latestDateSec = sorted.maxOfOrNull { it.dateAddedSec } ?: 0L
+            )
+        }.sortedBy { it.name.lowercase(Locale.ROOT) }
     }
 
     private fun updateEmptyState(hasPermission: Boolean) {
