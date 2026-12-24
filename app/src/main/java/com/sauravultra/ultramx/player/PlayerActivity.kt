@@ -2867,16 +2867,12 @@ class PlayerActivity : AppCompatActivity() {
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         if (rawPlay != null) {
-            if (centerGlyphScale > 1.02f) {
-                b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
-                b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, centerGlyphScale.coerceIn(0.4f, 2.2f), playOpticalOffset))
-            } else {
-                b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
-                if (playOpticalOffset != 0f) {
-                    b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, 1f, playOpticalOffset))
-                } else if (b.btnPlayPause.drawable is ScaledGlyphDrawable) {
-                    b.btnPlayPause.setImageDrawable(rawPlay)
-                }
+            b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
+            val targetScale = centerGlyphScale.coerceIn(0.4f, 2.0f)
+            if (targetScale != 1f || playOpticalOffset != 0f) {
+                b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, targetScale, playOpticalOffset))
+            } else if (b.btnPlayPause.drawable is ScaledGlyphDrawable) {
+                b.btnPlayPause.setImageDrawable(rawPlay)
             }
         }
         val showCore = prefs.playerPlayCoreEnabled
@@ -3247,11 +3243,11 @@ class PlayerActivity : AppCompatActivity() {
         val catRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding((3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt())
+            setPadding((2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (2 * d).toInt(); bottomMargin = (6 * d).toInt() }
+            ).apply { topMargin = (1 * d).toInt(); bottomMargin = (4 * d).toInt() }
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
                 setColor(ColorUtils.setAlphaComponent(palette.textSecondary, 30))

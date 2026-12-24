@@ -206,13 +206,25 @@ class MainActivity : AppCompatActivity() {
             prefs = prefs,
             palette = palette,
             onFolderClick = { folder ->
-                if (folder.bucketId.startsWith("series:")) {
-                    activeSeriesVideos = folder.videos
-                } else {
-                    activeSeriesVideos = null
-                    activeFolder = folder
+                when {
+                    folder.bucketId.startsWith("series:") -> {
+                        activeSeriesVideos = folder.videos
+                        renderCurrentView()
+                    }
+                    folder.bucketId.startsWith("single:") -> {
+                        val v = folder.videos.firstOrNull()
+                        if (v != null) {
+                            val list = currentDisplayedVideos()
+                            val idx = list.indexOfFirst { it.uriString == v.uriString }.coerceAtLeast(0)
+                            launchPlayer(list, idx)
+                        }
+                    }
+                    else -> {
+                        activeSeriesVideos = null
+                        activeFolder = folder
+                        renderCurrentView()
+                    }
                 }
-                renderCurrentView()
             },
             onFolderLongClick = { folder, _ ->
                 showFolderMenu(folder)
@@ -2499,17 +2511,29 @@ class MainActivity : AppCompatActivity() {
             if (!displayNames.containsKey(key)) displayNames[key] = name
             grouped.getOrPut(key) { mutableListOf() }.add(v)
         }
-        return grouped.entries.filter { it.value.size >= 2 }.map { (key, list) ->
-            val sorted = list.sortedBy { it.title.lowercase(Locale.ROOT) }
-            val name = displayNames[key] ?: key
-            VideoFolder(
-                bucketId = "series:$key",
-                name = name,
-                path = "${sorted.size} ${if (sorted.size == 1) "video" else "videos"}",
-                videos = sorted,
-                totalSizeBytes = sorted.sumOf { it.sizeBytes },
-                latestDateSec = sorted.maxOfOrNull { it.dateAddedSec } ?: 0L
-            )
+        return grouped.entries.map { (key, list) ->
+            if (list.size >= 2) {
+                val sorted = list.sortedBy { it.title.lowercase(Locale.ROOT) }
+                val name = displayNames[key] ?: key
+                VideoFolder(
+                    bucketId = "series:$key",
+                    name = name,
+                    path = "${sorted.size} videos",
+                    videos = sorted,
+                    totalSizeBytes = sorted.sumOf { it.sizeBytes },
+                    latestDateSec = sorted.maxOfOrNull { it.dateAddedSec } ?: 0L
+                )
+            } else {
+                val v = list.first()
+                VideoFolder(
+                    bucketId = "single:${v.uriString}",
+                    name = v.title,
+                    path = formatDuration(v.durationMs),
+                    videos = listOf(v),
+                    totalSizeBytes = v.sizeBytes,
+                    latestDateSec = v.dateAddedSec
+                )
+            }
         }.sortedBy { it.name.lowercase(Locale.ROOT) }
     }
 
