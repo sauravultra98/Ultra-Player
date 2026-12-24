@@ -662,6 +662,16 @@ class PreferencesManager(context: Context) {
         prefs.edit().putInt("player_icon_pack_ov_$key", pack.coerceIn(-1, 3)).apply()
     }
 
+    fun getPlayerCustomIconUri(key: String): String? =
+        prefs.getString("player_custom_icon_uri_$key", null)?.takeIf { it.isNotBlank() }
+
+    fun setPlayerCustomIconUri(key: String, uri: String?) {
+        val ed = prefs.edit()
+        if (uri.isNullOrBlank()) ed.remove("player_custom_icon_uri_$key")
+        else ed.putString("player_custom_icon_uri_$key", uri)
+        ed.apply()
+    }
+
     fun isTitleIconVisible(key: String): Boolean =
         prefs.getBoolean("player_title_icon_vis_$key", true)
 

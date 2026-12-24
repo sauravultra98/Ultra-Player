@@ -132,6 +132,31 @@ class PlayerActivity : AppCompatActivity() {
     @Volatile private var pendingScrubDecodeMs = -1L
     private var lastScrubDecodeMs = -10_000L
 
+    private var pendingCustomIconKey: String? = null
+    private val pickCustomIconLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val key = pendingCustomIconKey
+        pendingCustomIconKey = null
+        if (uri != null && key != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            prefs.setPlayerCustomIconUri(key, uri.toString())
+            applyPlayerTheme()
+        }
+    }
+
+    private fun loadCustomIconDrawable(key: String): android.graphics.drawable.Drawable? {
+        val uriStr = prefs.getPlayerCustomIconUri(key) ?: return null
+        return runCatching {
+            contentResolver.openInputStream(Uri.parse(uriStr))?.use { stream ->
+                val bmp = android.graphics.BitmapFactory.decodeStream(stream) ?: return null
+                android.graphics.drawable.BitmapDrawable(resources, bmp)
+            }
+        }.getOrNull()
+    }
+
     private val externalSubLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -2667,15 +2692,21 @@ class PlayerActivity : AppCompatActivity() {
             width = osdIconSz
             height = osdIconSz
         }
-        b.osdVerticalIcon.setImageResource(iconRes)
         val osdKey = if (iconRes == R.drawable.ic_brightness) "brightness" else "volume"
-        val osdPack = prefs.getPlayerIconPackOverride(osdKey).let { if (it in 0..3) it else prefs.playerIconPack }
-        val osdTint = when (osdPack) {
-            2 -> if (osdKey == "brightness") Color.parseColor("#FBBF24") else Color.parseColor("#38BDF8")
-            3 -> palette.primary
-            else -> Color.WHITE
+        val customOsd = loadCustomIconDrawable(osdKey)
+        if (customOsd != null) {
+            b.osdVerticalIcon.setImageDrawable(customOsd)
+            b.osdVerticalIcon.clearColorFilter()
+        } else {
+            b.osdVerticalIcon.setImageResource(iconRes)
+            val osdPack = prefs.getPlayerIconPackOverride(osdKey).let { if (it in 0..3) it else prefs.playerIconPack }
+            val osdTint = when (osdPack) {
+                2 -> if (osdKey == "brightness") Color.parseColor("#FBBF24") else Color.parseColor("#38BDF8")
+                3 -> palette.primary
+                else -> Color.WHITE
+            }
+            b.osdVerticalIcon.setColorFilter(osdTint, android.graphics.PorterDuff.Mode.SRC_IN)
         }
-        b.osdVerticalIcon.setColorFilter(osdTint, android.graphics.PorterDuff.Mode.SRC_IN)
         b.osdVerticalLabel.text = label
         b.osdVerticalProgress.progress = progress.coerceIn(0, 100)
         b.osdVerticalCard.post { updateHudBlurRegions() }
@@ -2719,9 +2750,15 @@ class PlayerActivity : AppCompatActivity() {
         )
         map.forEach { (iv, keyType, stockRes) ->
             val (key, type) = keyType
-            val p = effectivePack(key)
-            iv.setImageDrawable(PlayerIconPack.getDrawable(this, type, p, accent, stockRes))
-            if (p == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
+            val customDr = loadCustomIconDrawable(key)
+            if (customDr != null) {
+                iv.setImageDrawable(customDr)
+                iv.clearColorFilter()
+            } else {
+                val p = effectivePack(key)
+                iv.setImageDrawable(PlayerIconPack.getDrawable(this, type, p, accent, stockRes))
+                if (p == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
+            }
         }
         b.btnPipWindow.visibility = if (prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
         b.btnFilters.visibility = if (prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
@@ -2730,11 +2767,17 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPip.visibility = if (prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
         b.btnDecoder.visibility = if (prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
         val playing = exoPlayer?.isPlaying == true
-        val playType = if (playing) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY
-        val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
-        val playPack = effectivePack("play_pause")
-        b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, playPack, accent, playStock))
-        if (playPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
+        val customPlay = loadCustomIconDrawable("play_pause")
+        if (customPlay != null) {
+            b.btnPlayPause.setImageDrawable(customPlay)
+            b.btnPlayPause.clearColorFilter()
+        } else {
+            val playType = if (playing) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY
+            val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
+            val playPack = effectivePack("play_pause")
+            b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, playPack, accent, playStock))
+            if (playPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
+        }
         applyDecoderButtonStyle()
         applyPlayerIconPadding()
     }
@@ -3445,14 +3488,14 @@ class PlayerActivity : AppCompatActivity() {
                         textSize = 11f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
                         layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (6 * d).toInt() }
+                        ).apply { topMargin = (4 * d).toInt() }
                         fun refreshSwapStyle() {
                             val swapped = prefs.playerSwapSkipSeek
-                            text = if (swapped) "✓ Swapped: 10s Outer ↔ Prev/Next Inner" else "Swap 10s ↔ Prev/Next Buttons"
+                            text = if (swapped) "✓ Swapped: 10s ↔ Prev/Next" else "Swap 10s ↔ Prev/Next"
                             setTextColor(if (swapped) Color.WHITE else palette.textPrimary)
                             background = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = 999f * d
@@ -3488,7 +3531,7 @@ class PlayerActivity : AppCompatActivity() {
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (6 * d).toInt() }
+                        ).apply { topMargin = (4 * d).toInt() }
                     }
                     val perIconInner = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                     perIcons.forEach { (key, label) ->
@@ -3501,21 +3544,40 @@ class PlayerActivity : AppCompatActivity() {
                                 LinearLayout.LayoutParams.WRAP_CONTENT
                             ).apply { marginEnd = (6 * d).toInt() }
                             fun refresh() {
+                                val hasCustom = prefs.getPlayerCustomIconUri(key) != null
                                 val ov = prefs.getPlayerIconPackOverride(key)
-                                text = "$label: ${packShort[ov] ?: "Auto"}"
-                                setTextColor(if (ov in 0..3) Color.WHITE else palette.textSecondary)
+                                text = if (hasCustom) "$label: Custom" else "$label: ${packShort[ov] ?: "Auto"}"
+                                setTextColor(if (hasCustom || ov in 0..3) Color.WHITE else palette.textSecondary)
                                 background = android.graphics.drawable.GradientDrawable().apply {
                                     cornerRadius = 999f * d
-                                    setColor(if (ov in 0..3) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                    setColor(if (hasCustom || ov in 0..3) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
                                 }
                             }
                             refresh()
                             setOnClickListener {
-                                val cur = prefs.getPlayerIconPackOverride(key)
-                                val next = if (cur >= 3) -1 else cur + 1
-                                prefs.setPlayerIconPackOverride(key, next)
-                                refresh()
-                                applyLive()
+                                val opts = arrayOf("Auto (Global)", "Stock", "Plumpy", "Colorful", "Accent", "Pick Image From Storage…", "Clear Custom Image")
+                                androidx.appcompat.app.AlertDialog.Builder(this@PlayerActivity)
+                                    .setTitle("$label Icon")
+                                    .setItems(opts) { _, which ->
+                                        when (which) {
+                                            in 0..4 -> {
+                                                prefs.setPlayerCustomIconUri(key, null)
+                                                prefs.setPlayerIconPackOverride(key, which - 1)
+                                                refresh()
+                                                applyLive()
+                                            }
+                                            5 -> {
+                                                pendingCustomIconKey = key
+                                                pickCustomIconLauncher.launch(arrayOf("image/*"))
+                                            }
+                                            6 -> {
+                                                prefs.setPlayerCustomIconUri(key, null)
+                                                refresh()
+                                                applyLive()
+                                            }
+                                        }
+                                    }
+                                    .show()
                             }
                             resetters.add { refresh() }
                         }

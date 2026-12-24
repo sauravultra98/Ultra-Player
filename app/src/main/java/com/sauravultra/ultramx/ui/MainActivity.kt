@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
     private var activeFolder: VideoFolder? = null
     private var groupSeriesPlaylists: Boolean = false
     private var activeSeriesVideos: List<VideoItem>? = null
+    private var activeSeriesGroups: Map<String, List<VideoItem>> = emptyMap()
     private var allFolders: List<VideoFolder> = emptyList()
     private var allVideos: List<VideoItem> = emptyList()
     private var searchQuery: String = ""
@@ -237,9 +238,15 @@ class MainActivity : AppCompatActivity() {
             isGrid = prefs.isGridView,
             scope = lifecycleScope,
             onVideoClick = { video, _ ->
-                val list = currentDisplayedVideos()
-                val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
-                launchPlayer(list, idx)
+                val seriesList = if (groupSeriesPlaylists && activeSeriesVideos == null) activeSeriesGroups[video.uriString] else null
+                if (seriesList != null && seriesList.size > 1) {
+                    activeSeriesVideos = seriesList
+                    renderCurrentView()
+                } else {
+                    val list = currentDisplayedVideos()
+                    val idx = list.indexOfFirst { it.uriString == video.uriString }.coerceAtLeast(0)
+                    launchPlayer(list, idx)
+                }
             },
             onMoreClick = { video, anchor -> showVideoMenu(video, anchor) },
             onSelectionChanged = { count -> updateSelectionUi(count) }
@@ -592,18 +599,36 @@ class MainActivity : AppCompatActivity() {
 
         if (currentTab == Tab.VIDEOS || activeFolder != null) {
             addSectionTitle("Series Grouping")
-            root.addView(
-                makeGridRow(
-                    listOf(
-                        Triple(if (groupSeriesPlaylists) "Series Playlists: ON" else "Series Playlists: OFF", groupSeriesPlaylists) {
-                            groupSeriesPlaylists = !groupSeriesPlaylists
-                            activeSeriesVideos = null
-                            renderCurrentView()
-                            dialogRef.dismiss()
-                        }
-                    )
+            val seriesPill = TextView(this).apply {
+                text = if (groupSeriesPlaylists) "Series: ON ✓" else "Series: OFF"
+                textSize = 12f
+                setTypeface(null, if (groupSeriesPlaylists) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-            )
+                background = if (groupSeriesPlaylists) {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(palette.primary)
+                    }
+                } else {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"), if (palette.isDark) 24 else 14))
+                    }
+                }
+                setTextColor(if (groupSeriesPlaylists) Color.WHITE else palette.textPrimary)
+                setOnClickListener {
+                    groupSeriesPlaylists = !groupSeriesPlaylists
+                    activeSeriesVideos = null
+                    renderCurrentView()
+                    dialogRef.dismiss()
+                }
+            }
+            root.addView(seriesPill)
         }
 
         addSectionTitle("View Mode & Layout")
@@ -2199,31 +2224,6 @@ class MainActivity : AppCompatActivity() {
             val videos = currentDisplayedVideos()
             if (videos.isEmpty()) {
                 updateEmptyState(hasPermission = true)
-            } else if (groupSeriesPlaylists && activeSeriesVideos == null) {
-                val seriesFolders = buildSeriesPlaylists(videos)
-                if (seriesFolders.isNotEmpty()) {
-                    b.emptyStateCard.visibility = View.GONE
-                    b.recyclerView.recycledViewPool.clear()
-                    b.recyclerView.layoutManager = if (cols > 1) {
-                        GridLayoutManager(this, cols)
-                    } else {
-                        LinearLayoutManager(this)
-                    }
-                    b.recyclerView.adapter = folderAdapter
-                    folderAdapter.submit(seriesFolders, palette)
-                } else {
-                    b.emptyStateCard.visibility = View.GONE
-                    val useCinematic = prefs.cinematicUiEnabled
-                    videoAdapter.cinematicMode = useCinematic
-                    val videoCols = prefs.videoGridColumns.coerceIn(1, 3)
-                    b.recyclerView.layoutManager = if (videoCols > 1) {
-                        GridLayoutManager(this, videoCols)
-                    } else {
-                        LinearLayoutManager(this)
-                    }
-                    b.recyclerView.adapter = videoAdapter
-                    videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
-                }
             } else {
                 b.emptyStateCard.visibility = View.GONE
                 val useCinematic = prefs.cinematicUiEnabled
@@ -2235,7 +2235,16 @@ class MainActivity : AppCompatActivity() {
                     LinearLayoutManager(this)
                 }
                 b.recyclerView.adapter = videoAdapter
-                videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
+                if (groupSeriesPlaylists && activeSeriesVideos == null) {
+                    val (displayList, countsMap, groupsMap) = buildSeriesVideoItems(videos)
+                    activeSeriesGroups = groupsMap
+                    videoAdapter.seriesPlaylistCounts = countsMap
+                    videoAdapter.submit(displayList, palette, useCinematic || videoCols > 1)
+                } else {
+                    activeSeriesGroups = emptyMap()
+                    videoAdapter.seriesPlaylistCounts = emptyMap()
+                    videoAdapter.submit(videos, palette, useCinematic || videoCols > 1)
+                }
             }
             b.headerContainer.post { updateTopScrollLayout() }
         }
@@ -2502,7 +2511,9 @@ class MainActivity : AppCompatActivity() {
         return s.ifEmpty { rawTitle.trim() }
     }
 
-    private fun buildSeriesPlaylists(videos: List<VideoItem>): List<VideoFolder> {
+    private fun buildSeriesVideoItems(
+        videos: List<VideoItem>
+    ): Triple<List<VideoItem>, Map<String, Int>, Map<String, List<VideoItem>>> {
         val grouped = LinkedHashMap<String, MutableList<VideoItem>>()
         val displayNames = HashMap<String, String>()
         for (v in videos) {
@@ -2511,30 +2522,21 @@ class MainActivity : AppCompatActivity() {
             if (!displayNames.containsKey(key)) displayNames[key] = name
             grouped.getOrPut(key) { mutableListOf() }.add(v)
         }
-        return grouped.entries.map { (key, list) ->
+        val result = ArrayList<VideoItem>(grouped.size)
+        val counts = HashMap<String, Int>()
+        val groups = HashMap<String, List<VideoItem>>()
+        for ((key, list) in grouped) {
             if (list.size >= 2) {
                 val sorted = list.sortedBy { it.title.lowercase(Locale.ROOT) }
-                val name = displayNames[key] ?: key
-                VideoFolder(
-                    bucketId = "series:$key",
-                    name = name,
-                    path = "${sorted.size} videos",
-                    videos = sorted,
-                    totalSizeBytes = sorted.sumOf { it.sizeBytes },
-                    latestDateSec = sorted.maxOfOrNull { it.dateAddedSec } ?: 0L
-                )
+                val rep = sorted.first().copy(title = displayNames[key] ?: key)
+                result.add(rep)
+                counts[rep.uriString] = sorted.size
+                groups[rep.uriString] = sorted
             } else {
-                val v = list.first()
-                VideoFolder(
-                    bucketId = "single:${v.uriString}",
-                    name = v.title,
-                    path = v.folderName,
-                    videos = listOf(v),
-                    totalSizeBytes = v.sizeBytes,
-                    latestDateSec = v.dateAddedSec
-                )
+                result.add(list.first())
             }
-        }.sortedBy { it.name.lowercase(Locale.ROOT) }
+        }
+        return Triple(result, counts, groups)
     }
 
     private fun updateEmptyState(hasPermission: Boolean) {

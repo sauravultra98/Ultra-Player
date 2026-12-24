@@ -1640,6 +1640,7 @@ class VideoAdapter(
 
     private var lastStyleKey: String = ""
     var cinematicMode: Boolean = false
+    var seriesPlaylistCounts: Map<String, Int> = emptyMap()
     val selectedUris = LinkedHashSet<String>()
     var isSelectionMode: Boolean = false
         private set
@@ -1973,7 +1974,14 @@ class VideoAdapter(
                     setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(64, 190)))
                 }
                 b.midBadgesRow.visibility = View.VISIBLE
-                b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
+                val playlistCount = seriesPlaylistCounts[video.uriString]
+                if (playlistCount != null && playlistCount > 1) {
+                    b.tvNewBadge.text = "Playlist • $playlistCount"
+                    b.tvNewBadge.visibility = View.VISIBLE
+                } else {
+                    b.tvNewBadge.text = "NEW"
+                    b.tvNewBadge.visibility = if (isUnwatched) View.VISIBLE else View.GONE
+                }
                 b.tvNewBadge.textSize = if (isCompact) 8.5f else 10f
                 b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
