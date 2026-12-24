@@ -1920,15 +1920,13 @@ class VideoAdapter(
                     b.tvNewBadge.visibility = View.VISIBLE
                     b.tvNewBadge.textSize = if (isCompact) 9.5f else 11.2f
                     b.tvNewBadge.setTextColor(Color.WHITE)
-                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(
-                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
-                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
-                        )
-                    ).apply {
+                    b.tvNewBadge.layoutParams = (b.tvNewBadge.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                        marginEnd = (5 * d).toInt()
+                    } ?: b.tvNewBadge.layoutParams
+                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
                         cornerRadius = 999f * d
-                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                        setColor(Color.parseColor("#88000000"))
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 78))
                     }
                     b.tvNewBadge.elevation = 0f
                     val countPill = (b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.leftBadgesGroup.context).apply {
@@ -2024,15 +2022,13 @@ class VideoAdapter(
                     b.tvNewBadge.visibility = View.VISIBLE
                     b.tvNewBadge.textSize = if (isCompact) 9.5f else 11.2f
                     b.tvNewBadge.setTextColor(Color.WHITE)
-                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(
-                            ColorUtils.setAlphaComponent(Color.WHITE, 46),
-                            ColorUtils.setAlphaComponent(Color.WHITE, 22)
-                        )
-                    ).apply {
+                    b.tvNewBadge.layoutParams = (b.tvNewBadge.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                        marginEnd = (5 * d).toInt()
+                    } ?: b.tvNewBadge.layoutParams
+                    b.tvNewBadge.background = android.graphics.drawable.GradientDrawable().apply {
                         cornerRadius = 999f * d
-                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 90))
+                        setColor(Color.parseColor("#88000000"))
+                        setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 78))
                     }
                     b.tvNewBadge.elevation = 0f
                     val countPill = (b.leftBadgesGroup.findViewWithTag<TextView>("playlist_count_pill")) ?: TextView(b.leftBadgesGroup.context).apply {
