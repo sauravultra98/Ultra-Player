@@ -2174,7 +2174,6 @@ class MainActivity : AppCompatActivity() {
             } else if (groupSeriesPlaylists && activeSeriesVideos == null) {
                 b.emptyStateCard.visibility = View.GONE
                 val seriesFolders = buildSeriesPlaylists(videos)
-                val cols = prefs.folderGridColumns.coerceIn(1, 3)
                 b.recyclerView.recycledViewPool.clear()
                 b.recyclerView.layoutManager = if (cols > 1) {
                     GridLayoutManager(this, cols)
