@@ -2912,8 +2912,11 @@ class PlayerActivity : AppCompatActivity() {
         val playOpticalOffset = if (exoPlayer?.isPlaying == true) 0f else 0.045f
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
+        val showCore = prefs.playerPlayCoreEnabled
+        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..3) it else prefs.playerIconPack }
+        val effectivePlayPad = if (playPack == 0 || playPack == 1) 0 else playPadPx
         if (rawPlay != null) {
-            b.btnPlayPause.setPadding(playPadPx, playPadPx, playPadPx, playPadPx)
+            b.btnPlayPause.setPadding(effectivePlayPad, effectivePlayPad, effectivePlayPad, effectivePlayPad)
             val targetScale = centerGlyphScale.coerceIn(0.4f, 2.0f)
             if (targetScale != 1f || playOpticalOffset != 0f) {
                 b.btnPlayPause.setImageDrawable(ScaledGlyphDrawable(rawPlay, targetScale, playOpticalOffset))
@@ -2921,8 +2924,6 @@ class PlayerActivity : AppCompatActivity() {
                 b.btnPlayPause.setImageDrawable(rawPlay)
             }
         }
-        val showCore = prefs.playerPlayCoreEnabled
-        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..3) it else prefs.playerIconPack }
         if (!showCore) {
             if (playPack == 0) {
                 b.btnPlayPause.background = android.graphics.drawable.GradientDrawable().apply {
@@ -2979,7 +2980,38 @@ class PlayerActivity : AppCompatActivity() {
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d, thicknessDp, palette.primary, trackInactive
         )
-        b.seekBar.thumbTintList = ColorStateList.valueOf(palette.primary)
+        b.seekBar.thumb = when (prefs.playerSeekThumbStyle.coerceIn(0, 4)) {
+            1 -> android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 999f * d
+                setColor(palette.primary)
+                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                setSize((8 * d).toInt(), (18 * d).toInt())
+            }
+            2 -> android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke((2.5f * d).toInt().coerceAtLeast(2), palette.primary)
+                setSize((16 * d).toInt(), (16 * d).toInt())
+            }
+            3 -> android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.WHITE)
+                setStroke((3 * d).toInt().coerceAtLeast(2), palette.primary)
+                setSize((18 * d).toInt(), (18 * d).toInt())
+            }
+            4 -> android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                setSize(1, 1)
+            }
+            else -> android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(palette.primary)
+                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                setSize((14 * d).toInt(), (14 * d).toInt())
+            }
+        }
+        b.seekBar.thumbTintList = null
     }
 
     private fun applySwapSkipSeek() {
@@ -3459,6 +3491,48 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerBarEdgeBlendPct = it; applyLive()
                         }
                     )
+                    val thumbNames = listOf("Dot", "Pill", "Ring", "Glow", "None")
+                    val thumbRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
+                    }
+                    val thumbViews = mutableListOf<TextView>()
+                    fun refreshThumbs(sel: Int) {
+                        thumbViews.forEachIndexed { idx, tv ->
+                            val s = idx == sel
+                            tv.setTextColor(if (s) Color.WHITE else palette.textSecondary)
+                            tv.background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (s) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                            }
+                        }
+                    }
+                    thumbNames.forEachIndexed { idx, name ->
+                        val chip = TextView(this).apply {
+                            text = name
+                            textSize = 10.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            gravity = Gravity.CENTER
+                            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                if (idx < thumbNames.lastIndex) marginEnd = (4 * d).toInt()
+                            }
+                            setOnClickListener {
+                                prefs.playerSeekThumbStyle = idx
+                                refreshThumbs(idx)
+                                applyLive()
+                            }
+                        }
+                        thumbViews.add(chip)
+                        thumbRow.addView(chip)
+                    }
+                    refreshThumbs(prefs.playerSeekThumbStyle)
+                    resetters.add { refreshThumbs(prefs.playerSeekThumbStyle) }
+                    catContainer.addView(thumbRow)
                 }
                 3 -> {
                     (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
@@ -3583,7 +3657,43 @@ class PlayerActivity : AppCompatActivity() {
                             applyLive()
                         }
                     }
+                    val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent")
+                    val btnIconPackOv = TextView(this).apply {
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textPrimary)
+                        setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 999f * d
+                            setColor(ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                        }
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { marginEnd = (5 * d).toInt() }
+                        fun refreshPackBtn() {
+                            val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
+                            val ov = prefs.getPlayerIconPackOverride(key)
+                            text = packShort[ov] ?: "Auto"
+                        }
+                        refreshPackBtn()
+                        iconSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) { refreshPackBtn() }
+                            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+                        }
+                        setOnClickListener {
+                            val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
+                            val cur = prefs.getPlayerIconPackOverride(key)
+                            val next = if (cur >= 3) -1 else cur + 1
+                            prefs.setPlayerCustomIconUri(key, null)
+                            prefs.setPlayerIconPackOverride(key, next)
+                            refreshPackBtn()
+                            applyLive()
+                        }
+                        resetters.add { refreshPackBtn() }
+                    }
                     iconPickerRow.addView(iconSpinner)
+                    iconPickerRow.addView(btnIconPackOv)
                     iconPickerRow.addView(btnPickFile)
                     iconPickerRow.addView(btnResetIcon)
                     catContainer.addView(iconPickerRow)

@@ -2490,7 +2490,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun currentDisplayedVideos(): List<VideoItem> {
-        val base = activeSeriesVideos ?: activeFolder?.videos ?: allVideos
+        val series = activeSeriesVideos?.let { list ->
+            val liveUris = allVideos.mapTo(HashSet()) { it.uriString }
+            list.filter { it.uriString in liveUris }.also {
+                if (it.isEmpty()) activeSeriesVideos = null else activeSeriesVideos = it
+            }
+        }
+        val base = series ?: activeFolder?.videos ?: allVideos
         val filteredByChip = when (activeFilter) {
             QuickFilter.ALL, QuickFilter.EXPLORER -> base
             QuickFilter.WATCHED -> base.filter { prefs.isWatched(it.uriString) }
