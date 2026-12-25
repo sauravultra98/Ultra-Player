@@ -684,8 +684,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putBoolean("group_series_playlists", value).apply()
 
     var playerSeekThumbStyle: Int
-        get() = prefs.getInt("player_seek_thumb_style", 0).coerceIn(0, 4)
-        set(value) = prefs.edit().putInt("player_seek_thumb_style", value.coerceIn(0, 4)).apply()
+        get() = prefs.getInt("player_seek_thumb_style", 0).coerceIn(0, 5)
+        set(value) = prefs.edit().putInt("player_seek_thumb_style", value.coerceIn(0, 5)).apply()
 
     var playerPlayCoreBlurPct: Int
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)

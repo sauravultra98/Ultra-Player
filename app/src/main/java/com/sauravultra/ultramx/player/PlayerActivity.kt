@@ -2914,7 +2914,7 @@ class PlayerActivity : AppCompatActivity() {
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         val showCore = prefs.playerPlayCoreEnabled
         val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..3) it else prefs.playerIconPack }
-        val effectivePlayPad = if (playPack == 0 || playPack == 1) 0 else playPadPx
+        val effectivePlayPad = if (playPack == 0) (14 * d).toInt() else if (playPack == 1) 0 else playPadPx
         if (rawPlay != null) {
             b.btnPlayPause.setPadding(effectivePlayPad, effectivePlayPad, effectivePlayPad, effectivePlayPad)
             val targetScale = centerGlyphScale.coerceIn(0.4f, 2.0f)
@@ -2926,14 +2926,18 @@ class PlayerActivity : AppCompatActivity() {
         }
         if (!showCore) {
             if (playPack == 0) {
-                b.btnPlayPause.background = android.graphics.drawable.GradientDrawable().apply {
+                b.btnPlayPause.background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.parseColor("#FF3B6B"), Color.parseColor("#E11D48"))
+                ).apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.parseColor("#E11D48"))
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
                 }
+                b.btnPlayPause.elevation = 6f * d
             } else {
                 b.btnPlayPause.background = makeFrostCircle()
+                b.btnPlayPause.elevation = 0f
             }
-            b.btnPlayPause.elevation = 0f
         } else {
             val coreAlpha = ((prefs.playerPlayCoreBlurPct.coerceIn(0, 100) / 100f) * 255f).toInt().coerceIn(20, 255)
             val baseCoreColor = when (prefs.playerPlayCoreColorMode.coerceIn(0, 6)) {
@@ -2980,38 +2984,79 @@ class PlayerActivity : AppCompatActivity() {
         b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
             d, thicknessDp, palette.primary, trackInactive
         )
-        b.seekBar.thumb = when (prefs.playerSeekThumbStyle.coerceIn(0, 4)) {
-            1 -> android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 999f * d
-                setColor(palette.primary)
-                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
-                setSize((8 * d).toInt(), (18 * d).toInt())
+        when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
+            0 -> {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(palette.primary)
+                    setSize((16 * d).toInt(), (16 * d).toInt())
+                }
+                b.seekBar.thumbTintList = ColorStateList.valueOf(palette.primary)
             }
-            2 -> android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.TRANSPARENT)
-                setStroke((2.5f * d).toInt().coerceAtLeast(2), palette.primary)
-                setSize((16 * d).toInt(), (16 * d).toInt())
+            1 -> {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(palette.primary)
+                    setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                    setSize((14 * d).toInt(), (14 * d).toInt())
+                }
+                b.seekBar.thumbTintList = null
             }
-            3 -> android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.WHITE)
-                setStroke((3 * d).toInt().coerceAtLeast(2), palette.primary)
-                setSize((18 * d).toInt(), (18 * d).toInt())
+            2 -> {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 999f * d
+                    setColor(palette.primary)
+                    setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
+                    setSize((8 * d).toInt(), (18 * d).toInt())
+                }
+                b.seekBar.thumbTintList = null
             }
-            4 -> android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.TRANSPARENT)
-                setSize(1, 1)
+            3 -> {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.TRANSPARENT)
+                    setStroke((2.5f * d).toInt().coerceAtLeast(2), palette.primary)
+                    setSize((16 * d).toInt(), (16 * d).toInt())
+                }
+                b.seekBar.thumbTintList = null
             }
-            else -> android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(palette.primary)
-                setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.WHITE)
-                setSize((14 * d).toInt(), (14 * d).toInt())
+            4 -> {
+                val outerHalo = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(palette.primary, 95),
+                        ColorUtils.setAlphaComponent(palette.primary, 55)
+                    )
+                ).apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setSize((26 * d).toInt(), (26 * d).toInt())
+                }
+                val midGlow = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(ColorUtils.setAlphaComponent(Color.WHITE, 140))
+                }
+                val coreDot = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.WHITE)
+                    setStroke((2f * d).toInt().coerceAtLeast(1), palette.primary)
+                }
+                b.seekBar.thumb = android.graphics.drawable.LayerDrawable(arrayOf(outerHalo, midGlow, coreDot)).apply {
+                    val m1 = (4 * d).toInt()
+                    val m2 = (6 * d).toInt()
+                    setLayerInset(1, m1, m1, m1, m1)
+                    setLayerInset(2, m2, m2, m2, m2)
+                }
+                b.seekBar.thumbTintList = null
+            }
+            else -> {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.TRANSPARENT)
+                    setSize(1, 1)
+                }
+                b.seekBar.thumbTintList = null
             }
         }
-        b.seekBar.thumbTintList = null
     }
 
     private fun applySwapSkipSeek() {
@@ -3491,7 +3536,7 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerBarEdgeBlendPct = it; applyLive()
                         }
                     )
-                    val thumbNames = listOf("Dot", "Pill", "Ring", "Glow", "None")
+                    val thumbNames = listOf("Stock", "Dot", "Pill", "Ring", "Glow", "None")
                     val thumbRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
