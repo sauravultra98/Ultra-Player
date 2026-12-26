@@ -92,7 +92,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         synchronized(renderer.hudLock) {
             val clampedCount = count.coerceIn(0, 8)
             renderer.hudRegionCount = clampedCount
-            renderer.hudBlurStrength = strength.coerceIn(0f, 1.5f)
+            renderer.hudBlurStrength = strength.coerceIn(0f, 3.3f)
             for (i in 0 until clampedCount) {
                 val base = i * 4
                 renderer.hudRegions[base] = regions[base]
@@ -534,18 +534,17 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             }
 
             vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
-                vec2 rad = max(uTexelSize, vec2(0.0009)) * (20.0 * strength);
+                vec2 rad = max(uTexelSize, vec2(0.00125)) * (22.0 * strength);
                 // 64-tap deterministic Vogel/golden-angle Gaussian disk:
-                // dense enough to avoid dotty/pixelated undersampling on sharp 4K frames
-                // without introducing random grain or altering the blur radius.
-                vec3 acc = baseColor * 0.65;
-                float total = 0.65;
+                // silky frosted blur without dotty undersampling or extra GPU cost.
+                vec3 acc = baseColor * 0.40;
+                float total = 0.40;
                 float angleStep = 2.3999632;
                 for (int i = 1; i <= 64; i++) {
                     float fi = float(i);
                     float r = sqrt(fi / 64.0);
                     float a = fi * angleStep;
-                    float w = exp(-1.8 * r * r);
+                    float w = exp(-1.35 * r * r);
                     vec2 offset = vec2(cos(a), sin(a)) * rad * r;
                     acc += texture2D(sTexture, clamp(uv + offset, 0.0, 1.0)).rgb * w;
                     total += w;
@@ -573,7 +572,9 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
                 } else if (hudMask > 0.01) {
                     vec3 blurred = sampleFrostedBlur(vTexCoord, color, uHudBlurStrength);
-                    vec3 frosted = mix(blurred, vec3(0.96), 0.06);
+                    float luma = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
+                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.18), 0.0, 1.0);
+                    vec3 frosted = mix(vibrant, vec3(0.97), 0.07);
                     color = mix(color, frosted, hudMask);
                 }
                 if (uBypass == 1) {
