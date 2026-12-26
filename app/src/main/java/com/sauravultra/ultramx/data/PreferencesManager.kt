@@ -624,8 +624,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
 
     var playerCustomizeTab: Int
-        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 4)
-        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 4)).apply()
+        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 5)
+        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 5)).apply()
 
     var playerPlayCoreEnabled: Boolean
         get() = prefs.getBoolean("player_play_core_enabled", false)
@@ -716,10 +716,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()
 
-    // 0 = Classic, 1 = Rainbow, 2 = Sunset, 3 = Ocean, 4 = Neon
+    // 0 = Classic, 1 = Rainbow, 2 = Sunset, 3 = Ocean, 4 = Neon, 5 = Segments
     var playerSeekBarStyle: Int
-        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 4)
-        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 4)).apply()
+        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 5)
+        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 5)).apply()
 
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)

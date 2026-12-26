@@ -2983,59 +2983,117 @@ class PlayerActivity : AppCompatActivity() {
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
-        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 4)
-        b.seekBar.progressDrawable = if (seekStyle == 0) {
-            ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
-        } else {
-            val colors = when (seekStyle) {
-                1 -> intArrayOf(
-                    Color.parseColor("#EC4899"),
-                    Color.parseColor("#F97316"),
-                    Color.parseColor("#FACC15"),
-                    Color.parseColor("#10B981"),
-                    Color.parseColor("#06B6D4"),
-                    Color.parseColor("#6366F1")
-                )
-                2 -> intArrayOf(
-                    Color.parseColor("#F43F5E"),
-                    Color.parseColor("#FB923C"),
-                    Color.parseColor("#FACC15")
-                )
-                3 -> intArrayOf(
-                    Color.parseColor("#06B6D4"),
-                    Color.parseColor("#3B82F6"),
-                    Color.parseColor("#8B5CF6")
-                )
-                else -> intArrayOf(
-                    Color.parseColor("#00F5D4"),
-                    Color.parseColor("#7B2CBF"),
-                    Color.parseColor("#F15BB5")
-                )
+        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 5)
+        b.seekBar.progressDrawable = when (seekStyle) {
+            0 -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
+            5 -> {
+                val trackColor = Color.parseColor("#262932")
+                val segDrawable = object : android.graphics.drawable.Drawable() {
+                    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                    private val clipPath = android.graphics.Path()
+                    private val segs = listOf(
+                        0.50f to Color.parseColor("#0EA5FF"),
+                        0.27f to Color.parseColor("#00D4E6"),
+                        0.08f to Color.parseColor("#9B38F5"),
+                        0.07f to Color.parseColor("#FF6B1A"),
+                        0.08f to Color.parseColor("#F4434A")
+                    )
+                    override fun onLevelChange(level: Int): Boolean {
+                        invalidateSelf()
+                        return true
+                    }
+                    override fun draw(canvas: android.graphics.Canvas) {
+                        val hPx = (thicknessDp * d).coerceAtLeast(4f)
+                        val cy = bounds.exactCenterY()
+                        val top = cy - hPx / 2f
+                        val bot = cy + hPx / 2f
+                        val left = bounds.left.toFloat()
+                        val right = bounds.right.toFloat()
+                        val totalW = (right - left).coerceAtLeast(1f)
+                        val r = hPx / 2f
+
+                        clipPath.reset()
+                        clipPath.addRoundRect(left, top, right, bot, r, r, android.graphics.Path.Direction.CW)
+                        canvas.save()
+                        canvas.clipPath(clipPath)
+
+                        // Dark pill track
+                        paint.color = trackColor
+                        canvas.drawRect(left, top, right, bot, paint)
+
+                        // Hard-edged color segments clipped to current progress level
+                        val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
+                        if (fillW > 0f) {
+                            var x = left
+                            for ((frac, col) in segs) {
+                                val sw = fillW * frac
+                                paint.color = col
+                                canvas.drawRect(x, top, x + sw, bot, paint)
+                                x += sw
+                            }
+                        }
+                        canvas.restore()
+                    }
+                    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+                    override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+                    @Deprecated("Deprecated in Java")
+                    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+                }
+                android.graphics.drawable.LayerDrawable(arrayOf(segDrawable)).apply {
+                    setId(0, android.R.id.progress)
+                }
             }
-            val bg = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = 999f * d
-                setColor(trackInactive)
-            }
-            val prog = android.graphics.drawable.ClipDrawable(
-                android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    colors
-                ).apply {
+            else -> {
+                val colors = when (seekStyle) {
+                    1 -> intArrayOf(
+                        Color.parseColor("#EC4899"),
+                        Color.parseColor("#F97316"),
+                        Color.parseColor("#FACC15"),
+                        Color.parseColor("#10B981"),
+                        Color.parseColor("#06B6D4"),
+                        Color.parseColor("#6366F1")
+                    )
+                    2 -> intArrayOf(
+                        Color.parseColor("#F43F5E"),
+                        Color.parseColor("#FB923C"),
+                        Color.parseColor("#FACC15")
+                    )
+                    3 -> intArrayOf(
+                        Color.parseColor("#06B6D4"),
+                        Color.parseColor("#3B82F6"),
+                        Color.parseColor("#8B5CF6")
+                    )
+                    else -> intArrayOf(
+                        Color.parseColor("#00F5D4"),
+                        Color.parseColor("#7B2CBF"),
+                        Color.parseColor("#F15BB5")
+                    )
+                }
+                val bg = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                     cornerRadius = 999f * d
-                },
-                Gravity.START,
-                android.graphics.drawable.ClipDrawable.HORIZONTAL
-            )
-            android.graphics.drawable.LayerDrawable(arrayOf(bg, prog)).apply {
-                setId(0, android.R.id.background)
-                setId(1, android.R.id.progress)
-                val h = (thicknessDp * d).toInt().coerceAtLeast(2)
-                setLayerHeight(0, h)
-                setLayerHeight(1, h)
-                setLayerGravity(0, Gravity.CENTER_VERTICAL)
-                setLayerGravity(1, Gravity.CENTER_VERTICAL)
+                    setColor(trackInactive)
+                }
+                val prog = android.graphics.drawable.ClipDrawable(
+                    android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        colors
+                    ).apply {
+                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                        cornerRadius = 999f * d
+                    },
+                    Gravity.START,
+                    android.graphics.drawable.ClipDrawable.HORIZONTAL
+                )
+                android.graphics.drawable.LayerDrawable(arrayOf(bg, prog)).apply {
+                    setId(0, android.R.id.background)
+                    setId(1, android.R.id.progress)
+                    val h = (thicknessDp * d).toInt().coerceAtLeast(2)
+                    setLayerHeight(0, h)
+                    setLayerHeight(1, h)
+                    setLayerGravity(0, Gravity.CENTER_VERTICAL)
+                    setLayerGravity(1, Gravity.CENTER_VERTICAL)
+                }
             }
         }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
@@ -3415,8 +3473,8 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         // Category tabs so only a compact set of controls shows at once (persisted across opens)
-        val catNames = listOf("Bars", "Title", "Progress", "Icons", "Play Core")
-        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 4)
+        val catNames = listOf("Bars", "Title", "Progress", "Seekbar", "Icons", "Play Core")
+        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 5)
         val catRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -3590,6 +3648,15 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerBarEdgeBlendPct = it; applyLive()
                         }
                     )
+                }
+                3 -> {
+                    catContainer.addView(TextView(this).apply {
+                        text = "Thumb Style"
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textSecondary)
+                        setPadding((2 * d).toInt(), (4 * d).toInt(), 0, (4 * d).toInt())
+                    })
                     val thumbNames = listOf("Stock", "Dot", "Pill", "Ring", "Glow", "None")
                     val thumbRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -3597,7 +3664,7 @@ class PlayerActivity : AppCompatActivity() {
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (6 * d).toInt() }
+                        ).apply { bottomMargin = (8 * d).toInt() }
                     }
                     val thumbViews = mutableListOf<TextView>()
                     fun refreshThumbs(sel: Int) {
@@ -3616,7 +3683,7 @@ class PlayerActivity : AppCompatActivity() {
                             textSize = 10.5f
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                            setPadding((8 * d).toInt(), (7 * d).toInt(), (8 * d).toInt(), (7 * d).toInt())
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                                 if (idx < thumbNames.lastIndex) marginEnd = (4 * d).toInt()
                             }
@@ -3633,14 +3700,24 @@ class PlayerActivity : AppCompatActivity() {
                     resetters.add { refreshThumbs(prefs.playerSeekThumbStyle) }
                     catContainer.addView(thumbRow)
 
-                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon")
-                    val barRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
+                    catContainer.addView(TextView(this).apply {
+                        text = "Seek Bar Style"
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textSecondary)
+                        setPadding((2 * d).toInt(), (2 * d).toInt(), 0, (4 * d).toInt())
+                    })
+                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments")
+                    val barScroll = android.widget.HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (6 * d).toInt() }
+                        )
+                    }
+                    val barRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
                     }
                     val barViews = mutableListOf<TextView>()
                     fun refreshBars(sel: Int) {
@@ -3659,10 +3736,11 @@ class PlayerActivity : AppCompatActivity() {
                             textSize = 10.5f
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
-                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                                if (idx < barNames.lastIndex) marginEnd = (4 * d).toInt()
-                            }
+                            setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { if (idx < barNames.lastIndex) marginEnd = (5 * d).toInt() }
                             setOnClickListener {
                                 prefs.playerSeekBarStyle = idx
                                 refreshBars(idx)
@@ -3672,11 +3750,12 @@ class PlayerActivity : AppCompatActivity() {
                         barViews.add(chip)
                         barRow.addView(chip)
                     }
+                    barScroll.addView(barRow)
                     refreshBars(prefs.playerSeekBarStyle)
                     resetters.add { refreshBars(prefs.playerSeekBarStyle) }
-                    catContainer.addView(barRow)
+                    catContainer.addView(barScroll)
                 }
-                3 -> {
+                4 -> {
                     (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
                     catContainer.addView(packRow)
                     addCatPair(

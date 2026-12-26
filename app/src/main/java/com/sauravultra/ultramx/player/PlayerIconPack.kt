@@ -40,13 +40,178 @@ object PlayerIconPack {
         }
     }
 
-    private fun getIosGlyphDrawable(context: Context, type: IconType, stockResId: Int): Drawable? {
-        val dr = ContextCompat.getDrawable(context, stockResId)?.mutate() ?: return null
-        dr.colorFilter = android.graphics.PorterDuffColorFilter(
-            ColorUtils.setAlphaComponent(Color.WHITE, 235),
-            android.graphics.PorterDuff.Mode.SRC_IN
-        )
-        return dr
+    private fun getIosGlyphDrawable(context: Context, type: IconType, stockResId: Int): Drawable {
+        return IosControlIconDrawable(type)
+    }
+
+    private class IosControlIconDrawable(private val type: IconType) : Drawable() {
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.FILL
+        }
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-rounded", Typeface.BOLD)
+        }
+
+        override fun draw(canvas: Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            val s = minOf(w, h)
+            val cx = bounds.exactCenterX()
+            val cy = bounds.exactCenterY()
+            val sc = s / 24f
+            strokePaint.strokeWidth = 2.0f * sc
+            fillPaint.pathEffect = CornerPathEffect(1.8f * sc)
+
+            canvas.save()
+            canvas.translate(cx, cy)
+            when (type) {
+                IconType.PLAY -> {
+                    fillPaint.pathEffect = CornerPathEffect(2.4f * sc)
+                    val p = Path().apply {
+                        moveTo(-5.0f * sc, -7.8f * sc)
+                        lineTo(7.4f * sc, 0f)
+                        lineTo(-5.0f * sc, 7.8f * sc)
+                        close()
+                    }
+                    canvas.drawPath(p, fillPaint)
+                }
+                IconType.PAUSE -> {
+                    fillPaint.pathEffect = null
+                    val rw = 4.2f * sc
+                    val rh = 13.6f * sc
+                    val gap = 2.4f * sc
+                    val cr = 2.1f * sc
+                    canvas.drawRoundRect(-gap - rw, -rh / 2f, -gap, rh / 2f, cr, cr, fillPaint)
+                    canvas.drawRoundRect(gap, -rh / 2f, gap + rw, rh / 2f, cr, cr, fillPaint)
+                }
+                IconType.PREV -> {
+                    fillPaint.pathEffect = CornerPathEffect(1.6f * sc)
+                    val p = Path().apply {
+                        moveTo(5.8f * sc, -5.8f * sc)
+                        lineTo(-2.6f * sc, 0f)
+                        lineTo(5.8f * sc, 5.8f * sc)
+                        close()
+                    }
+                    canvas.drawPath(p, fillPaint)
+                    fillPaint.pathEffect = null
+                    canvas.drawRoundRect(-6.4f * sc, -5.8f * sc, -3.6f * sc, 5.8f * sc, 1.4f * sc, 1.4f * sc, fillPaint)
+                }
+                IconType.NEXT -> {
+                    fillPaint.pathEffect = CornerPathEffect(1.6f * sc)
+                    val p = Path().apply {
+                        moveTo(-5.8f * sc, -5.8f * sc)
+                        lineTo(2.6f * sc, 0f)
+                        lineTo(-5.8f * sc, 5.8f * sc)
+                        close()
+                    }
+                    canvas.drawPath(p, fillPaint)
+                    fillPaint.pathEffect = null
+                    canvas.drawRoundRect(3.6f * sc, -5.8f * sc, 6.4f * sc, 5.8f * sc, 1.4f * sc, 1.4f * sc, fillPaint)
+                }
+                IconType.REW10, IconType.FWD10 -> {
+                    fillPaint.pathEffect = null
+                    strokePaint.strokeWidth = 1.9f * sc
+                    val r = 7.4f * sc
+                    val rect = RectF(-r, -r, r, r)
+                    if (type == IconType.REW10) {
+                        canvas.drawArc(rect, -90f, 275f, false, strokePaint)
+                        val tip = Path().apply {
+                            moveTo(-1.2f * sc, -r - 2.7f * sc)
+                            lineTo(-4.4f * sc, -r)
+                            lineTo(-1.2f * sc, -r + 2.7f * sc)
+                        }
+                        canvas.drawPath(tip, strokePaint)
+                    } else {
+                        canvas.drawArc(rect, -90f, -275f, false, strokePaint)
+                        val tip = Path().apply {
+                            moveTo(1.2f * sc, -r - 2.7f * sc)
+                            lineTo(4.4f * sc, -r)
+                            lineTo(1.2f * sc, -r + 2.7f * sc)
+                        }
+                        canvas.drawPath(tip, strokePaint)
+                    }
+                    textPaint.textSize = 7.4f * sc
+                    canvas.drawText("10", 0f, 2.7f * sc, textPaint)
+                }
+                IconType.BACK -> {
+                    strokePaint.strokeWidth = 2.4f * sc
+                    val p = Path().apply {
+                        moveTo(3.2f * sc, -6.5f * sc)
+                        lineTo(-3.4f * sc, 0f)
+                        lineTo(3.2f * sc, 6.5f * sc)
+                    }
+                    canvas.drawPath(p, strokePaint)
+                }
+                IconType.PIP -> {
+                    fillPaint.pathEffect = null
+                    canvas.drawRoundRect(-7.5f * sc, -5.5f * sc, 7.5f * sc, 5.5f * sc, 2.2f * sc, 2.2f * sc, strokePaint)
+                    canvas.drawRoundRect(0.2f * sc, -0.4f * sc, 5.6f * sc, 3.8f * sc, 1.3f * sc, 1.3f * sc, fillPaint)
+                }
+                IconType.AUDIO -> {
+                    fillPaint.pathEffect = null
+                    val bars = listOf(-5.5f to 4.5f, -1.8f to 9.5f, 1.8f to 6.5f, 5.5f to 11.5f)
+                    bars.forEach { (x, hh) ->
+                        canvas.drawRoundRect(
+                            (x - 1.15f) * sc, -hh / 2f * sc, (x + 1.15f) * sc, hh / 2f * sc,
+                            1.15f * sc, 1.15f * sc, fillPaint
+                        )
+                    }
+                }
+                IconType.SUBTITLES -> {
+                    fillPaint.pathEffect = null
+                    canvas.drawRoundRect(-7.8f * sc, -5.6f * sc, 7.8f * sc, 5.6f * sc, 2.4f * sc, 2.4f * sc, strokePaint)
+                    canvas.drawRoundRect(-4.6f * sc, -1.2f * sc, 4.6f * sc, 0.7f * sc, 0.9f * sc, 0.9f * sc, fillPaint)
+                    canvas.drawRoundRect(-4.6f * sc, 1.9f * sc, 1.8f * sc, 3.6f * sc, 0.85f * sc, 0.85f * sc, fillPaint)
+                }
+                IconType.FILTERS -> {
+                    fillPaint.pathEffect = null
+                    val lines = listOf(-4.8f to -2.2f, 0f to 3.4f, 4.8f to -0.8f)
+                    lines.forEach { (y, knobX) ->
+                        canvas.drawLine(-7f * sc, y * sc, 7f * sc, y * sc, strokePaint)
+                        canvas.drawCircle(knobX * sc, y * sc, 2.4f * sc, fillPaint)
+                    }
+                }
+                IconType.ASPECT -> {
+                    fillPaint.pathEffect = null
+                    val e = 6.8f * sc
+                    val l = 3.2f * sc
+                    canvas.drawLine(-e, -e, -e + l, -e, strokePaint)
+                    canvas.drawLine(-e, -e, -e, -e + l, strokePaint)
+                    canvas.drawLine(e, -e, e - l, -e, strokePaint)
+                    canvas.drawLine(e, -e, e, -e + l, strokePaint)
+                    canvas.drawLine(-e, e, -e + l, e, strokePaint)
+                    canvas.drawLine(-e, e, -e, e - l, strokePaint)
+                    canvas.drawLine(e, e, e - l, e, strokePaint)
+                    canvas.drawLine(e, e, e, e - l, strokePaint)
+                }
+            }
+            canvas.restore()
+        }
+
+        override fun setAlpha(alpha: Int) {
+            fillPaint.alpha = alpha
+            strokePaint.alpha = alpha
+            textPaint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            fillPaint.colorFilter = colorFilter
+            strokePaint.colorFilter = colorFilter
+            textPaint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 
     private val accentBitmapCache = android.util.LruCache<String, Bitmap>(32)
