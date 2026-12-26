@@ -300,7 +300,7 @@ class MainActivity : AppCompatActivity() {
         b.ivProfileAvatar.setOnLongClickListener {
             when (currentTab) {
                 Tab.FOLDERS -> {
-                    showFolderCustomizeDialog()
+                    if (activeFolder != null) showVideoCustomizeDialog() else showFolderCustomizeDialog()
                     true
                 }
                 Tab.VIDEOS -> {
@@ -4859,10 +4859,22 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
         }
+        val previewLabel = TextView(this).apply {
+            text = "• PREVIEW"
+            textSize = 10f
+            letterSpacing = 0.08f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textSecondary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (10 * d).toInt() }
+        }
+        previewCard.addView(previewLabel)
         previewCard.addView(previewChip)
         previewCard.addView(previewSpacer)
         previewCard.addView(previewPill)
-        previewCard.visibility = View.GONE
+        previewCard.visibility = View.VISIBLE
         body.addView(previewCard)
 
         fun updatePreview() {
