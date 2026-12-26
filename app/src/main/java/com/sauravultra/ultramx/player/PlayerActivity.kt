@@ -579,7 +579,10 @@ class PlayerActivity : AppCompatActivity() {
         return ((containerH - targetVisibleHeight) / 2f).toInt().coerceAtLeast(0)
     }
 
+    private var lastCinemaOffsetPx: Int = 0
+
     private fun applyCinemaControlInsets(offsetPx: Int) {
+        lastCinemaOffsetPx = offsetPx
         val d = resources.displayMetrics.density
         val targetTop = offsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         val targetBot = offsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
@@ -605,7 +608,7 @@ class PlayerActivity : AppCompatActivity() {
         val targetHeight = if (enabled) computeCinemaBarHeight(w, h) else 0
         val startHeight = b.cinemaBarTop.layoutParams?.height?.coerceAtLeast(0) ?: 0
         val targetOffset = if (enabled) (h * 0.04f).toInt() else 0
-        val startOffset = (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.topMargin ?: 0
+        val startOffset = lastCinemaOffsetPx
 
         if (!animate || (startHeight == targetHeight && startOffset == targetOffset)) {
             b.cinemaBarTop.layoutParams = b.cinemaBarTop.layoutParams.apply { height = targetHeight }
@@ -1622,15 +1625,15 @@ class PlayerActivity : AppCompatActivity() {
         b.playerTopBar.background = barDrawable()
         (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
             val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
-            val mV = (14 * d).toInt()
-            setMargins(mH, mV, mH, 0)
+            val mVTop = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            setMargins(mH, mVTop, mH, 0)
             b.playerTopBar.layoutParams = this
         }
         b.playerBottomBar.background = barDrawable()
         (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
             val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
-            val mV = (14 * d).toInt()
-            setMargins(mH, 0, mH, mV)
+            val mVBot = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            setMargins(mH, 0, mH, mVBot)
             b.playerBottomBar.layoutParams = this
         }
 
@@ -1868,12 +1871,12 @@ class PlayerActivity : AppCompatActivity() {
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
-            topMargin = (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            topMargin = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
-            bottomMargin = (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
         b.playerTopBar.clipChildren = false
@@ -3405,13 +3408,13 @@ class PlayerActivity : AppCompatActivity() {
             val lpTop = b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             lpTop.matchConstraintPercentWidth = unifiedW
             lpTop.height = unifiedH
-            lpTop.topMargin = (prefs.playerTopBarOffsetDp * d).toInt()
+            lpTop.topMargin = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
             b.playerTopBar.layoutParams = lpTop
 
             val lpBot = b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             lpBot.matchConstraintPercentWidth = unifiedW
             lpBot.height = unifiedH
-            lpBot.bottomMargin = (prefs.playerBottomBarOffsetDp * d).toInt()
+            lpBot.bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
             b.playerBottomBar.layoutParams = lpBot
 
             val liquidGlass = prefs.playerLiquidGlassBlur
