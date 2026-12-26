@@ -1133,7 +1133,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             }
-            val cherry = Color.parseColor("#E11D48")
+            val cherry = palette.primary
             b.tvAppTitle.text = "ULTRA Player"
             b.tvAppTitle.setTypeface(null, android.graphics.Typeface.BOLD)
             val density = resources.displayMetrics.density
@@ -1979,7 +1979,7 @@ class MainActivity : AppCompatActivity() {
         }
         row.visibility = View.VISIBLE
         row.removeAllViews()
-        val cherry = Color.parseColor("#E11D48")
+        val cherry = palette.primary
         val inactiveColor = if (palette.isDark) Color.parseColor("#9CA3AF") else Color.parseColor("#52525B")
         val items = listOf(
             Triple(Tab.FOLDERS, "Folders", R.drawable.ic_folder),
@@ -2203,7 +2203,7 @@ class MainActivity : AppCompatActivity() {
             b.kmFilterChipsRow.visibility = if (filterChipsHiddenByLogo) View.GONE else View.VISIBLE
             val visibleFolders = allFolders.filter {
                 prefs.showHiddenFolders || !prefs.isFolderHidden(it.bucketId)
-            }
+            }.sortedByDescending { prefs.isFolderPinned(it.bucketId) }
             if (visibleFolders.isEmpty()) {
                 b.swipeRefresh.visibility = View.GONE
                 updateEmptyState(hasPermission = true)
@@ -2259,7 +2259,7 @@ class MainActivity : AppCompatActivity() {
         b.kmFilterChipsRow.removeAllViews()
         val d = resources.displayMetrics.density
         if (prefs.cinematicUiEnabled) {
-            val cherry = Color.parseColor("#E11D48")
+            val cherry = palette.primary
             val inactiveFill = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 42) else ColorUtils.setAlphaComponent(Color.WHITE, 210)
             val inactiveStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 90) else ColorUtils.setAlphaComponent(Color.BLACK, 28)
             QuickFilter.entries.forEach { filter ->
@@ -3462,6 +3462,15 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
+        addToggle(cardBars, "Liquid Glass Everywhere (ColorOS 17)", prefs.liquidGlassEverywhere) {
+            prefs.liquidGlassEverywhere = it
+            prefs.playerLiquidGlassBlur = it
+            refreshAll()
+        }
+        addSeekSlider(cardBars, "Tab Gradient Blur", 0, 100, prefs.tabGradientBlurPct, "%") {
+            prefs.tabGradientBlurPct = it
+            refreshAll()
+        }
         addSubTitle(cardBars, "Bottom Bar Shape")
         addChipRow(
             cardBars,
@@ -3650,6 +3659,12 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        val isPinned = prefs.isFolderPinned(folder.bucketId)
+        addMenuBtn(if (isPinned) "Unpin Folder" else "Pin Folder to Top") {
+            val nowPinned = prefs.togglePinFolder(folder.bucketId)
+            Toast.makeText(this, if (nowPinned) "Pinned ${folder.name}" else "Unpinned ${folder.name}", Toast.LENGTH_SHORT).show()
+            renderCurrentView()
+        }
         val isCollapsed = prefs.isFolderCollapsed(folder.bucketId)
         addMenuBtn(if (isCollapsed) "Expand Card" else "Collapse Card to Row") {
             prefs.setFolderCollapsed(folder.bucketId, !isCollapsed)

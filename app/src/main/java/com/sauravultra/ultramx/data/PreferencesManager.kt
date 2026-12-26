@@ -608,8 +608,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("video_resume_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
     var playerIconPack: Int
-        get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 3)
-        set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 3)).apply()
+        get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 4)
+        set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 4)).apply()
 
     var playerIconInnerScalePct: Int
         get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(50, 200)
@@ -656,10 +656,10 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_osd_icon_size_dp", value.coerceIn(14, 36)).apply()
 
     fun getPlayerIconPackOverride(key: String): Int =
-        prefs.getInt("player_icon_pack_ov_$key", -1).coerceIn(-1, 3)
+        prefs.getInt("player_icon_pack_ov_$key", -1).coerceIn(-1, 4)
 
     fun setPlayerIconPackOverride(key: String, pack: Int) {
-        prefs.edit().putInt("player_icon_pack_ov_$key", pack.coerceIn(-1, 3)).apply()
+        prefs.edit().putInt("player_icon_pack_ov_$key", pack.coerceIn(-1, 4)).apply()
     }
 
     fun getPlayerCustomIconUri(key: String): String? =
@@ -683,6 +683,31 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("group_series_playlists", false)
         set(value) = prefs.edit().putBoolean("group_series_playlists", value).apply()
 
+    fun getPinnedFolders(): Set<String> =
+        prefs.getStringSet("pinned_folders", emptySet())?.toSet() ?: emptySet()
+
+    fun isFolderPinned(bucketId: String): Boolean =
+        getPinnedFolders().contains(bucketId)
+
+    fun togglePinFolder(bucketId: String): Boolean {
+        val next = getPinnedFolders().toMutableSet()
+        val pinned = if (next.contains(bucketId)) {
+            next.remove(bucketId); false
+        } else {
+            next.add(bucketId); true
+        }
+        prefs.edit().putStringSet("pinned_folders", next).apply()
+        return pinned
+    }
+
+    var tabGradientBlurPct: Int
+        get() = prefs.getInt("tab_gradient_blur_pct", 0).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("tab_gradient_blur_pct", value.coerceIn(0, 100)).apply()
+
+    var liquidGlassEverywhere: Boolean
+        get() = prefs.getBoolean("liquid_glass_everywhere", false)
+        set(value) = prefs.edit().putBoolean("liquid_glass_everywhere", value).apply()
+
     var playerSeekThumbStyle: Int
         get() = prefs.getInt("player_seek_thumb_style", 0).coerceIn(0, 5)
         set(value) = prefs.edit().putInt("player_seek_thumb_style", value.coerceIn(0, 5)).apply()
@@ -691,10 +716,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()
 
-    // 0 = Classic, 1 = Rainbow Storage, 2 = Glassmorphic
+    // 0 = Classic, 1 = Rainbow, 2 = Sunset, 3 = Ocean, 4 = Neon
     var playerSeekBarStyle: Int
-        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 2)
-        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 2)).apply()
+        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 4)
+        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 4)).apply()
 
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)

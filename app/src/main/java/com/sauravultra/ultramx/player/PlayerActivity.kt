@@ -2738,7 +2738,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyPlayerIconPack() {
         val pack = prefs.playerIconPack.coerceIn(0, 4)
         val accent = palette.primary
-        fun effectivePack(key: String): Int = prefs.getPlayerIconPackOverride(key).let { if (it in 0..3) it else pack }
+        fun effectivePack(key: String): Int = prefs.getPlayerIconPackOverride(key).let { if (it in 0..4) it else pack }
         val map = listOf(
             Triple(b.btnBack, Pair("back", PlayerIconPack.IconType.BACK), R.drawable.ic_back),
             Triple(b.btnPipWindow, Pair("pip_window", PlayerIconPack.IconType.PIP), R.drawable.ic_pip),
@@ -2913,7 +2913,7 @@ class PlayerActivity : AppCompatActivity() {
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         val showCore = prefs.playerPlayCoreEnabled
-        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..3) it else prefs.playerIconPack }
+        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..4) it else prefs.playerIconPack }
         val effectivePlayPad = if (playPack == 0) (14 * d).toInt() else if (playPack == 1) 0 else playPadPx
         if (rawPlay != null) {
             b.btnPlayPause.setPadding(effectivePlayPad, effectivePlayPad, effectivePlayPad, effectivePlayPad)
@@ -2926,12 +2926,14 @@ class PlayerActivity : AppCompatActivity() {
         }
         if (!showCore) {
             if (playPack == 0) {
+                val topCol = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.18f)
+                val botCol = ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.12f)
                 b.btnPlayPause.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(Color.parseColor("#FF3B6B"), Color.parseColor("#E11D48"))
+                    intArrayOf(topCol, botCol)
                 ).apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 120))
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
                 }
                 b.btnPlayPause.elevation = 6f * d
             } else {
@@ -2981,9 +2983,61 @@ class PlayerActivity : AppCompatActivity() {
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
-        b.seekBar.progressDrawable = ThemeEngine.createProgressDrawable(
-            d, thicknessDp, palette.primary, trackInactive
-        )
+        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 4)
+        b.seekBar.progressDrawable = if (seekStyle == 0) {
+            ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
+        } else {
+            val colors = when (seekStyle) {
+                1 -> intArrayOf(
+                    Color.parseColor("#EC4899"),
+                    Color.parseColor("#F97316"),
+                    Color.parseColor("#FACC15"),
+                    Color.parseColor("#10B981"),
+                    Color.parseColor("#06B6D4"),
+                    Color.parseColor("#6366F1")
+                )
+                2 -> intArrayOf(
+                    Color.parseColor("#F43F5E"),
+                    Color.parseColor("#FB923C"),
+                    Color.parseColor("#FACC15")
+                )
+                3 -> intArrayOf(
+                    Color.parseColor("#06B6D4"),
+                    Color.parseColor("#3B82F6"),
+                    Color.parseColor("#8B5CF6")
+                )
+                else -> intArrayOf(
+                    Color.parseColor("#00F5D4"),
+                    Color.parseColor("#7B2CBF"),
+                    Color.parseColor("#F15BB5")
+                )
+            }
+            val bg = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 999f * d
+                setColor(trackInactive)
+            }
+            val prog = android.graphics.drawable.ClipDrawable(
+                android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    colors
+                ).apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 999f * d
+                },
+                Gravity.START,
+                android.graphics.drawable.ClipDrawable.HORIZONTAL
+            )
+            android.graphics.drawable.LayerDrawable(arrayOf(bg, prog)).apply {
+                setId(0, android.R.id.background)
+                setId(1, android.R.id.progress)
+                val h = (thicknessDp * d).toInt().coerceAtLeast(2)
+                setLayerHeight(0, h)
+                setLayerHeight(1, h)
+                setLayerGravity(0, Gravity.CENTER_VERTICAL)
+                setLayerGravity(1, Gravity.CENTER_VERTICAL)
+            }
+        }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
             0 -> {
                 b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
@@ -3578,6 +3632,49 @@ class PlayerActivity : AppCompatActivity() {
                     refreshThumbs(prefs.playerSeekThumbStyle)
                     resetters.add { refreshThumbs(prefs.playerSeekThumbStyle) }
                     catContainer.addView(thumbRow)
+
+                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon")
+                    val barRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
+                    }
+                    val barViews = mutableListOf<TextView>()
+                    fun refreshBars(sel: Int) {
+                        barViews.forEachIndexed { idx, tv ->
+                            val s = idx == sel
+                            tv.setTextColor(if (s) Color.WHITE else palette.textSecondary)
+                            tv.background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (s) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                            }
+                        }
+                    }
+                    barNames.forEachIndexed { idx, name ->
+                        val chip = TextView(this).apply {
+                            text = name
+                            textSize = 10.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            gravity = Gravity.CENTER
+                            setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                if (idx < barNames.lastIndex) marginEnd = (4 * d).toInt()
+                            }
+                            setOnClickListener {
+                                prefs.playerSeekBarStyle = idx
+                                refreshBars(idx)
+                                applyLive()
+                            }
+                        }
+                        barViews.add(chip)
+                        barRow.addView(chip)
+                    }
+                    refreshBars(prefs.playerSeekBarStyle)
+                    resetters.add { refreshBars(prefs.playerSeekBarStyle) }
+                    catContainer.addView(barRow)
                 }
                 3 -> {
                     (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)

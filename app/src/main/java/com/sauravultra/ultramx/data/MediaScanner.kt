@@ -48,15 +48,14 @@ object MediaScanner {
                 MediaStore.Video.Media.MIME_TYPE
             )
 
-            val queryUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                MediaStore.setIncludePending(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
-            } else {
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            }
+            val queryUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                "${MediaStore.Video.Media.IS_TRASHED} = 0 AND ${MediaStore.Video.Media.IS_PENDING} = 0"
+            } else null
             context.contentResolver.query(
                 queryUri,
                 projection,
-                null,
+                selection,
                 null,
                 "${MediaStore.Video.Media.DATE_ADDED} DESC"
             )?.use { cursor ->
@@ -80,6 +79,13 @@ object MediaScanner {
                     val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() }
                         ?: displayName.substringBeforeLast('.')
                     val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
+                    if (displayName.startsWith(".trashed-", ignoreCase = true) ||
+                        title.startsWith(".trashed-", ignoreCase = true) ||
+                        path.contains("/.trashed-", ignoreCase = true) ||
+                        path.contains("/.Trash/", ignoreCase = true)
+                    ) {
+                        continue
+                    }
                     val bucketId = if (bucketIdCol >= 0) cursor.getString(bucketIdCol) ?: "root" else "root"
                     val folderName = if (bucketNameCol >= 0) {
                         cursor.getString(bucketNameCol)?.takeIf { it.isNotBlank() } ?: "Internal Storage"
