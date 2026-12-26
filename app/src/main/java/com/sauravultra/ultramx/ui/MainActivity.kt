@@ -4826,17 +4826,50 @@ class MainActivity : AppCompatActivity() {
         val resetters = mutableListOf<() -> Unit>()
 
         val dragHandle = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (4 * d).toInt()).apply {
+            layoutParams = LinearLayout.LayoutParams((42 * d).toInt(), (4 * d).toInt()).apply {
                 gravity = android.view.Gravity.CENTER_HORIZONTAL
-                topMargin = (2 * d).toInt()
-                bottomMargin = (10 * d).toInt()
+                bottomMargin = (14 * d).toInt()
             }
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
-                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 72))
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 80))
             }
         }
         body.addView(dragHandle)
+
+        lateinit var customDialog: androidx.appcompat.app.AlertDialog
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * d).toInt() }
+        }
+        val tvTitle = TextView(this).apply {
+            text = title
+            textSize = 18.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val btnCloseX = TextView(this).apply {
+            text = "✕"
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(palette.textSecondary)
+            layoutParams = LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 28))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 42))
+            }
+            setOnClickListener { customDialog.dismiss() }
+        }
+        headerRow.addView(tvTitle)
+        headerRow.addView(btnCloseX)
+        body.addView(headerRow)
 
         val isFolderDlg = title.contains("Folder", ignoreCase = true)
         val isAboutDlg = title.contains("About", ignoreCase = true)
@@ -4951,6 +4984,10 @@ class MainActivity : AppCompatActivity() {
                 setColor(palette.primary)
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 72))
             }
+            previewCard.requestLayout()
+            previewCard.invalidate()
+            previewChip.invalidate()
+            previewPill.invalidate()
         }
         updatePreview()
 
@@ -5208,42 +5245,68 @@ class MainActivity : AppCompatActivity() {
         rebuildSliderRows(activeTabIdx)
         body.addView(sliderContainer)
 
-        body.addView(TextView(this).apply {
-            text = "Reset All Defaults"
-            textSize = 11f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = android.view.Gravity.CENTER
-            setTextColor(palette.primary)
-            setPadding((12 * d).toInt(), (5 * d).toInt(), (12 * d).toInt(), (5 * d).toInt())
+        val footerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (6 * d).toInt()
-                gravity = android.view.Gravity.END
-            }
-            ThemeEngine.applyPillSurface(
-                this,
-                ColorUtils.setAlphaComponent(palette.primary, 24),
-                ColorUtils.setAlphaComponent(palette.primary, 80),
-                999f,
-                palette.primary
-            )
+            ).apply { topMargin = (14 * d).toInt() }
+        }
+        val btnResetAll = TextView(this).apply {
+            text = "↺  Reset All Defaults"
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(palette.textSecondary)
+            setPadding((6 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnClickListener {
                 onResetAll()
                 resetters.forEach { it() }
-                onLiveRefresh()
+                wrappedRefresh()
             }
-        })
+        }
+        val btnDone = TextView(this).apply {
+            text = "Done"
+            textSize = 13.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding((24 * d).toInt(), (10 * d).toInt(), (24 * d).toInt(), (10 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.14f),
+                    palette.primary
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 80))
+            }
+            setOnClickListener {
+                wrappedRefresh()
+                customDialog.dismiss()
+            }
+        }
+        footerRow.addView(btnResetAll)
+        footerRow.addView(btnDone)
+        body.addView(footerRow)
 
-        ThemeEngine.showStyledDialog(
-            context = this,
-            palette = palette,
-            title = title,
-            bodyView = body,
-            positiveText = "Done",
-            onPositive = { onLiveRefresh() }
-        )
+        val outerCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((18 * d).toInt(), (12 * d).toInt(), (18 * d).toInt(), (16 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 24f * d
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#13161C") else Color.parseColor("#F8FAFC"), 244))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 180))
+            }
+            addView(body)
+        }
+        customDialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setView(outerCard)
+            .create()
+        customDialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        customDialog.show()
     }
 
     private fun showAboutCustomizeDialog() {
