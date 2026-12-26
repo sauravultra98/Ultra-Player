@@ -1597,41 +1597,16 @@ class PlayerActivity : AppCompatActivity() {
             )
         }
         val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
-        val effectiveBorderAlpha = (prefs.playerBarBorderAlpha.coerceIn(0, 200) * (1f - edgeBlend * 0.85f)).toInt()
-        val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, effectiveBorderAlpha)
-        val ribbonStrokeW = if (effectiveBorderAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
         val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
-        val barDrawable = {
-            if (edgeBlend > 0.01f) {
-                val midCol = ribbonColors[1]
-                val edgeCol = ColorUtils.setAlphaComponent(midCol, (Color.alpha(midCol) * (1f - edgeBlend)).toInt())
-                android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(edgeCol, ribbonColors[0], ribbonColors[1], ribbonColors[0], edgeCol)
-                ).apply {
-                    cornerRadius = barCornerPx
-                    setStroke(ribbonStrokeW, ribbonStroke)
-                }
-            } else {
-                android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    ribbonColors
-                ).apply {
-                    cornerRadius = barCornerPx
-                    setStroke(ribbonStrokeW, ribbonStroke)
-                }
-            }
-        }
-        b.playerTopBar.background = barDrawable()
+        val mH = ((20 * (1f - edgeBlend)) * d).toInt()
+        b.playerTopBar.background = buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx)
         (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
             val mVTop = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
             setMargins(mH, mVTop, mH, 0)
             b.playerTopBar.layoutParams = this
         }
-        b.playerBottomBar.background = barDrawable()
+        b.playerBottomBar.background = buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx)
         (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
             val mVBot = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
             setMargins(mH, 0, mH, mVBot)
             b.playerBottomBar.layoutParams = this
@@ -1959,6 +1934,53 @@ class PlayerActivity : AppCompatActivity() {
         b.controlsOverlay.post { updateHudBlurRegions() }
     }
 
+    private fun buildPlayerBarBackground(
+        d: Float,
+        ribbonColors: IntArray,
+        edgeBlend: Float,
+        borderAlpha: Int,
+        barCornerPx: Float
+    ): android.graphics.drawable.Drawable {
+        val blend = edgeBlend.coerceIn(0f, 1f)
+        val effCorner = barCornerPx * (1f - blend * 0.85f)
+        val effBorderAlpha = if (blend >= 0.90f) 0 else (borderAlpha.coerceIn(0, 200) * (1f - blend) * (1f - blend)).toInt()
+        val strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, effBorderAlpha)
+        val strokeW = if (effBorderAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
+        if (blend <= 0.01f) {
+            return android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                ribbonColors
+            ).apply {
+                cornerRadius = effCorner
+                setStroke(strokeW, strokeColor)
+            }
+        }
+        val blendedFill = ColorUtils.blendARGB(ribbonColors[0], ribbonColors[1], 0.55f)
+        val baseAlpha = ((Color.alpha(ribbonColors[0]) + Color.alpha(ribbonColors[1])) * 0.5f).toInt().coerceIn(24, 160)
+        val edgeAlpha = (baseAlpha * (1f - blend)).toInt().coerceIn(0, 255)
+        val midAlpha = (baseAlpha * (1f - blend * 0.15f)).toInt().coerceIn(0, 255)
+        val edgeCol = ColorUtils.setAlphaComponent(blendedFill, edgeAlpha)
+        val midCol = ColorUtils.setAlphaComponent(blendedFill, midAlpha)
+        val horizontalFade = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(edgeCol, midCol, midCol, edgeCol)
+        ).apply {
+            cornerRadius = effCorner
+            setStroke(strokeW, strokeColor)
+        }
+        val sheenScale = (1f - blend * 0.72f).coerceIn(0f, 1f)
+        val verticalSheen = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(ribbonColors[0], (Color.alpha(ribbonColors[0]) * sheenScale).toInt()),
+                ColorUtils.setAlphaComponent(ribbonColors[1], (Color.alpha(ribbonColors[1]) * sheenScale).toInt())
+            )
+        ).apply {
+            cornerRadius = effCorner
+        }
+        return android.graphics.drawable.LayerDrawable(arrayOf(horizontalFade, verticalSheen))
+    }
+
     private fun updateHudBlurRegions() {
         val openSheet = when {
             b.filterStudioSheet.visibility == View.VISIBLE -> b.filterStudioSheet
@@ -1979,9 +2001,12 @@ class PlayerActivity : AppCompatActivity() {
         if (openSheet != null) {
             targets.add(openSheet to 24f * d)
         } else if (isControlsVisible) {
-            val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
-            listOf(b.playerTopBar, b.playerBottomBar).forEach { v ->
-                targets.add(v to minOf(barCornerPx, minOf(v.width, v.height) * 0.5f))
+            val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
+            if (edgeBlend < 0.80f) {
+                val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d * (1f - edgeBlend * 0.85f)
+                listOf(b.playerTopBar, b.playerBottomBar).forEach { v ->
+                    targets.add(v to minOf(barCornerPx, minOf(v.width, v.height) * 0.5f))
+                }
             }
             listOf(
                 b.btnPrevVideo,
@@ -3430,31 +3455,10 @@ class PlayerActivity : AppCompatActivity() {
                 )
             }
             val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
-            val effBorderAlpha = (prefs.playerBarBorderAlpha.coerceIn(0, 200) * (1f - edgeBlend * 0.85f)).toInt()
-            val ribbonStroke = ColorUtils.setAlphaComponent(Color.WHITE, effBorderAlpha)
-            val ribbonStrokeW = if (effBorderAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
             val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
-            val mH = ((20 * (1f - edgeBlend * 0.75f)) * d).toInt()
+            val mH = ((20 * (1f - edgeBlend)) * d).toInt()
             listOf(b.playerTopBar, b.playerBottomBar).forEach { bar ->
-                bar.background = if (edgeBlend > 0.01f) {
-                    val midCol = ribbonColors[1]
-                    val edgeCol = ColorUtils.setAlphaComponent(midCol, (Color.alpha(midCol) * (1f - edgeBlend)).toInt())
-                    android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        intArrayOf(edgeCol, ribbonColors[0], ribbonColors[1], ribbonColors[0], edgeCol)
-                    ).apply {
-                        cornerRadius = barCornerPx
-                        setStroke(ribbonStrokeW, ribbonStroke)
-                    }
-                } else {
-                    android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        ribbonColors
-                    ).apply {
-                        cornerRadius = barCornerPx
-                        setStroke(ribbonStrokeW, ribbonStroke)
-                    }
-                }
+                bar.background = buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx)
                 (bar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
                     marginStart = mH
                     marginEnd = mH
