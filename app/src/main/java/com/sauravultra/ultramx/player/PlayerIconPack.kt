@@ -21,7 +21,7 @@ object PlayerIconPack {
         PREV, REW10, PLAY, PAUSE, FWD10, NEXT
     }
 
-    val PACK_LABELS = listOf("Stock", "Plumpy", "Colorful", "Accent")
+    val PACK_LABELS = listOf("Stock", "Plumpy", "Colorful", "Accent", "iOS")
 
     fun getDrawable(
         context: Context,
@@ -30,13 +30,23 @@ object PlayerIconPack {
         accentColor: Int,
         stockResId: Int
     ): Drawable? {
-        return when (pack.coerceIn(0, 3)) {
+        return when (pack.coerceIn(0, 4)) {
             0 -> ContextCompat.getDrawable(context, stockResId)?.mutate()
             1 -> LayeredPlayerIconDrawable(type, style = 1, accent = accentColor)
             2 -> getColorfulGlyphDrawable(context, type) ?: LayeredPlayerIconDrawable(type, style = 2, accent = accentColor)
             3 -> getAccentGlyphDrawable(context, type, accentColor) ?: LayeredPlayerIconDrawable(type, style = 3, accent = accentColor)
+            4 -> getIosGlyphDrawable(context, type, stockResId)
             else -> ContextCompat.getDrawable(context, stockResId)?.mutate()
         }
+    }
+
+    private fun getIosGlyphDrawable(context: Context, type: IconType, stockResId: Int): Drawable? {
+        val dr = ContextCompat.getDrawable(context, stockResId)?.mutate() ?: return null
+        dr.colorFilter = android.graphics.PorterDuffColorFilter(
+            ColorUtils.setAlphaComponent(Color.WHITE, 235),
+            android.graphics.PorterDuff.Mode.SRC_IN
+        )
+        return dr
     }
 
     private val accentBitmapCache = android.util.LruCache<String, Bitmap>(32)

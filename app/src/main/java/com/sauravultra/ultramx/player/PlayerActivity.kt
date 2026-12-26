@@ -2736,7 +2736,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerIconPack() {
-        val pack = prefs.playerIconPack.coerceIn(0, 3)
+        val pack = prefs.playerIconPack.coerceIn(0, 4)
         val accent = palette.primary
         fun effectivePack(key: String): Int = prefs.getPlayerIconPackOverride(key).let { if (it in 0..3) it else pack }
         val map = listOf(
@@ -2787,7 +2787,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun applyDecoderButtonStyle() {
         val d = resources.displayMetrics.density
-        val pack = prefs.playerIconPack.coerceIn(0, 3)
+        val pack = prefs.playerIconPack.coerceIn(0, 4)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
@@ -3105,7 +3105,7 @@ class PlayerActivity : AppCompatActivity() {
         })
         val packChips = mutableListOf<TextView>()
         fun stylePackChips() {
-            val active = prefs.playerIconPack.coerceIn(0, 3)
+            val active = prefs.playerIconPack.coerceIn(0, 4)
             packChips.forEachIndexed { idx, tv ->
                 val sel = idx == active
                 tv.setTextColor(if (sel) Color.WHITE else palette.textPrimary)
@@ -3702,7 +3702,7 @@ class PlayerActivity : AppCompatActivity() {
                             applyLive()
                         }
                     }
-                    val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent")
+                    val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent", 4 to "iOS")
                     val btnIconPackOv = TextView(this).apply {
                         textSize = 11f
                         setTypeface(null, android.graphics.Typeface.BOLD)
@@ -3729,7 +3729,7 @@ class PlayerActivity : AppCompatActivity() {
                         setOnClickListener {
                             val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
                             val cur = prefs.getPlayerIconPackOverride(key)
-                            val next = if (cur >= 3) -1 else cur + 1
+                            val next = if (cur >= 4) -1 else cur + 1
                             prefs.setPlayerCustomIconUri(key, null)
                             prefs.setPlayerIconPackOverride(key, next)
                             refreshPackBtn()

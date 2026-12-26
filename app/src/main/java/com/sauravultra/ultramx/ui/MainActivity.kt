@@ -3416,30 +3416,8 @@ class MainActivity : AppCompatActivity() {
             prefs.folderBorderEnabled = it; refreshAll()
         }
 
-        // CARD 3: Dual-Tone Header & Bottom Navigation Bar
-        val cardBars = createCard("Dual-Tone Header & Bottom Bar", "Live blur, liquid glass & surface controls")
-        val headerPreview = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (42 * d).toInt())
-                .apply { bottomMargin = (6 * d).toInt() }
-        }
-        ThemeEngine.applyDualToneGlassHeader(
-            headerPreview,
-            palette,
-            prefs.dualToneHeaderEnabled,
-            window = null,
-            topInsetPx = 0,
-            blurIntensity = prefs.dualToneBlurIntensity,
-            liquidIntensity = prefs.dualToneLiquidIntensity
-        )
-        headerPreview.addView(TextView(this).apply {
-            text = "Dual-Tone Header Preview"
-            textSize = 12f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(palette.textPrimary)
-        })
-        cardBars.addView(headerPreview)
+        // CARD 3: Header Logo & Bottom Navigation Bar
+        val cardBars = createCard("Header Logo & Bottom Bar", "Logo pill & floating bar controls")
 
         val bottomPreview = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3483,12 +3461,6 @@ class MainActivity : AppCompatActivity() {
                 Triple("Glass Prism", prefs.logoIconStyle == 2) { prefs.logoIconStyle = 2; refreshAll() }
             )
         )
-        addSeekSlider(cardBars, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
-            prefs.dualToneBlurIntensity = it; refreshAll()
-        }
-        addSeekSlider(cardBars, "Dual-Tone Liquid Intensity", 0, 100, prefs.dualToneLiquidIntensity, "%") {
-            prefs.dualToneLiquidIntensity = it; refreshAll()
-        }
 
         addSubTitle(cardBars, "Bottom Bar Shape")
         addChipRow(
@@ -3568,17 +3540,6 @@ class MainActivity : AppCompatActivity() {
         addToggle(cardVideo, "Show FPS, Size & Quality Badges", prefs.showVideoProMeta) {
             prefs.showVideoProMeta = it; refreshAll()
         }
-        addSubTitle(cardVideo, "Player UI Icon Pack")
-        addChipRow(
-            cardVideo,
-            com.sauravultra.ultramx.player.PlayerIconPack.PACK_LABELS.mapIndexed { idx, label ->
-                Triple(label, prefs.playerIconPack == idx) {
-                    prefs.playerIconPack = idx
-                    refreshAll()
-                }
-            }
-        )
-        // Player bar dimensions, thickness, blur, radius, border, icon size & edge blend moved to long-press popup in PlayerActivity.
         val popupPreviewBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
@@ -3604,9 +3565,6 @@ class MainActivity : AppCompatActivity() {
         })
         cardVideo.addView(popupPreviewBox)
 
-        addSeekSlider(cardVideo, "Player UI Opacity", 10, 100, prefs.playerUiOpacity, "%") {
-            prefs.playerUiOpacity = it; refreshAll()
-        }
         addSeekSlider(cardVideo, "Popup Frost Alpha / Opacity", 20, 100, prefs.popupMenuOpacity, "%") {
             prefs.popupMenuOpacity = it; refreshAll()
         }
