@@ -4825,39 +4825,29 @@ class MainActivity : AppCompatActivity() {
         }
         val resetters = mutableListOf<() -> Unit>()
 
-        // Live mini preview showing real border, chip, pill & frost changes
+        val dragHandle = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                topMargin = (2 * d).toInt()
+                bottomMargin = (10 * d).toInt()
+            }
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f * d
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 72))
+            }
+        }
+        body.addView(dragHandle)
+
         val isFolderDlg = title.contains("Folder", ignoreCase = true)
+        val isAboutDlg = title.contains("About", ignoreCase = true)
         val previewCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (6 * d).toInt() }
-        }
-        val previewChip = TextView(this).apply {
-            text = if (isFolderDlg) "12 Videos · 4.2 GB" else "1080p · 420 MB"
-            textSize = 9.5f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = android.view.Gravity.CENTER
-            setTextColor(palette.textPrimary)
-            setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (8 * d).toInt() }
-        }
-        val previewSpacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-        }
-        val previewPill = TextView(this).apply {
-            text = if (isFolderDlg) "▶ Play" else "▶ Resume"
-            textSize = 10f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = android.view.Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+            ).apply { bottomMargin = (10 * d).toInt() }
         }
         val previewLabel = TextView(this).apply {
             text = "• PREVIEW"
@@ -4868,46 +4858,98 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (10 * d).toInt() }
+            ).apply { marginEnd = (12 * d).toInt() }
+        }
+        val previewChip = TextView(this).apply {
+            text = if (isFolderDlg) "12 Videos · 4.2 GB" else if (isAboutDlg) "ULTRA Player" else "1080p · 420 MB"
+            textSize = 10f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(palette.textPrimary)
+            setPadding((10 * d).toInt(), (5 * d).toInt(), (10 * d).toInt(), (5 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (8 * d).toInt() }
+        }
+        val previewSpacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        }
+        val previewPill = TextView(this).apply {
+            text = if (isFolderDlg) "▶ Play Button" else if (isAboutDlg) "Check Update" else "▶ Resume"
+            textSize = 10.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
         }
         previewCard.addView(previewLabel)
         previewCard.addView(previewChip)
-        previewCard.addView(previewSpacer)
         previewCard.addView(previewPill)
-        previewCard.visibility = View.VISIBLE
-        body.addView(previewCard)
+        previewCard.addView(previewSpacer)
+
+        var activeTabIdx = initialPillTarget.coerceIn(0, (pillTargetOptions?.lastIndex ?: 0))
 
         fun updatePreview() {
+            val activeLabel = pillTargetOptions?.getOrNull(activeTabIdx) ?: ""
             val borderA = if (isFolderDlg) prefs.folderCardBorderAlpha else prefs.videoCardBorderAlpha
             val blurPct = if (isFolderDlg) prefs.folderFrostBlurPct else prefs.videoFrostBlurPct
-            val frostPad = ((if (isFolderDlg) prefs.folderFrostHeightDp else prefs.videoFrostHeightDp).coerceIn(2, 24) * d * 0.65f).toInt().coerceAtLeast((3 * d).toInt())
+            val frostPad = ((if (isFolderDlg) prefs.folderFrostHeightDp else prefs.videoFrostHeightDp).coerceIn(2, 24) * d * 0.7f).toInt().coerceAtLeast((6 * d).toInt())
             val pillScale = (if (isFolderDlg) prefs.folderPillSizePct else prefs.videoPillSizePct) / 100f
             val pillRad = (if (isFolderDlg) prefs.folderPillRadiusDp else prefs.videoPillRadiusDp) * d
             val chipScale = if (isFolderDlg) prefs.folderChipSizePct / 100f else pillScale
-            val targetIdx = if (isFolderDlg) prefs.folderPillTarget else prefs.videoPillTarget
-            val bgStyle = if (isFolderDlg) prefs.folderPillBgStyle else prefs.videoPillBgStyle
-            val fillA = (28 + (blurPct * 1.4f)).toInt().coerceIn(20, 185)
-            previewCard.setPadding((10 * d).toInt(), frostPad, (10 * d).toInt(), frostPad)
+            val fillA = (28 + (blurPct * 1.4f)).toInt().coerceIn(24, 195)
+
+            previewCard.setPadding((14 * d).toInt(), frostPad, (14 * d).toInt(), frostPad)
             previewCard.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = if (targetIdx == 0 || (isFolderDlg && targetIdx == 4) || (!isFolderDlg && targetIdx == 2)) {
-                    pillRad.coerceAtMost(20f * d)
-                } else 14f * d
-                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#1D222B") else Color.WHITE, fillA))
-                setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, borderA.coerceIn(0, 220)))
+                cornerRadius = 14f * d
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#1A1D24") else Color.WHITE, fillA))
+                setStroke(1, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, (if (borderA > 0) borderA else 48).coerceIn(24, 220)))
             }
+
+            when {
+                activeLabel.contains("Play", ignoreCase = true) || activeLabel.contains("Resume", ignoreCase = true) -> {
+                    previewChip.visibility = View.GONE
+                    previewPill.visibility = View.VISIBLE
+                    previewPill.text = if (isFolderDlg) "▶ Play Button" else "▶ Resume • 12:34"
+                }
+                activeLabel.contains("Meta", ignoreCase = true) || activeLabel.contains("Size", ignoreCase = true) || activeLabel.contains("Pill", ignoreCase = true) -> {
+                    previewChip.visibility = View.VISIBLE
+                    previewPill.visibility = View.GONE
+                    previewChip.text = if (isFolderDlg) "12 Videos · 4.2 GB · 4K" else "1080p · 420 MB · HEVC"
+                }
+                activeLabel.contains("Carousel", ignoreCase = true) -> {
+                    previewChip.visibility = View.VISIBLE
+                    previewPill.visibility = View.GONE
+                    previewChip.text = "${prefs.folderCarouselCardCount} Carousel Cards · ${prefs.folderCardHeightDp} dp"
+                }
+                activeLabel.contains("Footer", ignoreCase = true) || activeLabel.contains("Card", ignoreCase = true) -> {
+                    previewChip.visibility = View.VISIBLE
+                    previewPill.visibility = View.VISIBLE
+                    previewChip.text = if (isFolderDlg) "Card ${prefs.folderCardHeightDp} dp · Blur $blurPct%" else "Card ${prefs.videoCardHeightDp} dp · Blur $blurPct%"
+                    previewPill.text = if (isFolderDlg) "▶ Play" else "▶ Resume"
+                }
+                else -> {
+                    previewChip.visibility = View.VISIBLE
+                    previewPill.visibility = View.VISIBLE
+                    previewChip.text = if (activeLabel.isNotBlank()) activeLabel else if (isAboutDlg) "ULTRA Player" else "Sample"
+                    previewPill.text = if (isAboutDlg) "Check Update" else "▶ Play"
+                }
+            }
+
             previewChip.scaleX = chipScale.coerceIn(0.75f, 1.25f)
             previewChip.scaleY = chipScale.coerceIn(0.75f, 1.25f)
             previewChip.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = pillRad
-                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 28))
-                setStroke(if (borderA > 0) 1 else 0, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, (borderA * 0.6f).toInt()))
+                setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, 32))
+                setStroke(1, ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, (borderA * 0.65f).toInt().coerceAtLeast(36)))
             }
             previewPill.scaleX = pillScale.coerceIn(0.75f, 1.25f)
             previewPill.scaleY = pillScale.coerceIn(0.75f, 1.25f)
             previewPill.background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = pillRad
                 setColor(palette.primary)
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 72))
             }
         }
         updatePreview()
@@ -4918,7 +4960,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         var tabBarRefresh: ((Int) -> Unit)? = null
-        var activeTabIdx = initialPillTarget.coerceIn(0, (pillTargetOptions?.lastIndex ?: 0))
         val sliderContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
@@ -4997,6 +5038,7 @@ class MainActivity : AppCompatActivity() {
                 styleTabs(0)
             }
         }
+        body.addView(previewCard)
 
         fun makeCell(spec: CompactSliderSpec): LinearLayout {
             val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
