@@ -4926,7 +4926,7 @@ class MainActivity : AppCompatActivity() {
                 activeLabel.contains("Footer", ignoreCase = true) || activeLabel.contains("Card", ignoreCase = true) -> {
                     previewChip.visibility = View.VISIBLE
                     previewPill.visibility = View.VISIBLE
-                    previewChip.text = if (isFolderDlg) "Card ${prefs.folderCardHeightDp} dp · Blur $blurPct%" else "Card ${prefs.videoCardHeightDp} dp · Blur $blurPct%"
+                    previewChip.text = if (isFolderDlg) "Card ${prefs.folderCardHeightDp} dp · Blur $blurPct%" else "Frost ${prefs.videoFrostHeightDp} dp · Blur $blurPct%"
                     previewPill.text = if (isFolderDlg) "▶ Play" else "▶ Resume"
                 }
                 else -> {
