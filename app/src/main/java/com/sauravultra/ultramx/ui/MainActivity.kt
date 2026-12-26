@@ -4878,45 +4878,47 @@ class MainActivity : AppCompatActivity() {
             clipToOutline = true
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (10 * d).toInt() }
+                (92 * d).toInt()
+            ).apply { bottomMargin = (12 * d).toInt() }
         }
         val previewBackdrop = View(this).apply {
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             )
-            val c1 = ColorUtils.blendARGB(palette.primary, Color.parseColor("#FF4D6D"), 0.25f)
-            val c2 = ColorUtils.blendARGB(Color.parseColor("#3B82F6"), palette.primary, 0.30f)
-            val c3 = if (palette.isDark) Color.parseColor("#0F172A") else Color.parseColor("#E2E8F0")
+            val baseStart = if (palette.isDark) ColorUtils.blendARGB(Color.parseColor("#181B24"), palette.primary, 0.22f) else ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.primary, 0.14f)
+            val baseMid = if (palette.isDark) Color.parseColor("#12151C") else Color.parseColor("#F1F5F9")
+            val baseEnd = if (palette.isDark) ColorUtils.blendARGB(Color.parseColor("#141926"), Color.parseColor("#3B82F6"), 0.20f) else ColorUtils.blendARGB(Color.parseColor("#DBEAFE"), palette.primary, 0.10f)
             val baseGrad = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(c1, c2, c3)
+                intArrayOf(baseStart, baseMid, baseEnd)
             )
-            val orb1 = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ColorUtils.setAlphaComponent(palette.primary, 175))
+            val accentGlow = android.graphics.drawable.GradientDrawable().apply {
+                gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                gradientRadius = 115f * d
+                setGradientCenter(0.18f, 0.52f)
+                colors = intArrayOf(
+                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 135 else 85),
+                    Color.TRANSPARENT
+                )
             }
-            val orb2 = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ColorUtils.setAlphaComponent(Color.parseColor("#38BDF8"), 155))
+            val coolGlow = android.graphics.drawable.GradientDrawable().apply {
+                gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+                gradientRadius = 120f * d
+                setGradientCenter(0.84f, 0.48f)
+                colors = intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.parseColor("#38BDF8"), if (palette.isDark) 95 else 65),
+                    Color.TRANSPARENT
+                )
             }
-            val orb3 = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ColorUtils.setAlphaComponent(Color.parseColor("#F59E0B"), 130))
-            }
-            background = android.graphics.drawable.LayerDrawable(arrayOf(baseGrad, orb1, orb2, orb3)).apply {
-                setLayerInset(1, (-18 * d).toInt(), (-24 * d).toInt(), (180 * d).toInt(), (12 * d).toInt())
-                setLayerInset(2, (165 * d).toInt(), (-14 * d).toInt(), (-12 * d).toInt(), (16 * d).toInt())
-                setLayerInset(3, (78 * d).toInt(), (26 * d).toInt(), (95 * d).toInt(), (-22 * d).toInt())
-            }
+            background = android.graphics.drawable.LayerDrawable(arrayOf(baseGrad, accentGlow, coolGlow))
         }
         val previewScrim = View(this).apply {
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.WHITE, if (palette.isDark) 52 else 28))
+            setBackgroundColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.WHITE, if (palette.isDark) 40 else 20))
         }
         val previewContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5127,12 +5129,15 @@ class MainActivity : AppCompatActivity() {
                     ColorUtils.setAlphaComponent(Color.WHITE, borderA.coerceIn(0, 220))
                 )
             }
-            val stageMinH = when {
-                isFolderDlg -> (74 + ((prefs.folderCardHeightDp - 50) * 0.22f)).toInt().coerceIn(72, 112)
-                isAboutDlg -> (84 + ((prefs.aboutAvatarSizeDp - 68) * 0.35f)).toInt().coerceIn(82, 118)
-                else -> (72 + ((prefs.videoCardHeightPct - 60) * 0.35f)).toInt().coerceIn(70, 110)
+            val stageH = when {
+                isFolderDlg -> (84 + ((prefs.folderCardHeightDp - 50) * 0.16f)).toInt().coerceIn(82, 108)
+                isAboutDlg -> (88 + ((prefs.aboutAvatarSizeDp - 68) * 0.28f)).toInt().coerceIn(86, 112)
+                else -> (82 + ((prefs.videoCardHeightPct - 60) * 0.25f)).toInt().coerceIn(80, 106)
             }
-            previewStage.minimumHeight = (stageMinH * d).toInt()
+            val stageLp = previewStage.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (stageH * d).toInt())
+            stageLp.height = (stageH * d).toInt()
+            previewStage.layoutParams = stageLp
 
             // Frosted footer bar inside stage
             previewCard.setPadding((10 * d).toInt(), frostPad, (10 * d).toInt(), frostPad)
