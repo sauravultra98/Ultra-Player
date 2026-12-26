@@ -273,18 +273,24 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
 
+        private var lastLoggedTrackUri: String = ""
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             PlaybackLogger.log(this@PlayerActivity, "onPlaybackStateChanged state=$playbackState pos=${exoPlayer?.currentPosition}")
             if (playbackState == Player.STATE_READY) {
-                exoPlayer?.let { p ->
-                    val vFmt = p.currentTracks.groups
-                        .firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
-                        ?.getTrackFormat(0)
-                    val ext = videoPath.substringAfterLast('.', videoUriString.substringAfterLast('.', "?")).lowercase()
-                    PlaybackLogger.log(
-                        this@PlayerActivity,
-                        "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} ext=$ext dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
-                    )
+                if (useGlShader) b.glSurfaceView.requestRender()
+                if (lastLoggedTrackUri != videoUriString) {
+                    lastLoggedTrackUri = videoUriString
+                    exoPlayer?.let { p ->
+                        val vFmt = p.currentTracks.groups
+                            .firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
+                            ?.getTrackFormat(0)
+                        val ext = videoPath.substringAfterLast('.', videoUriString.substringAfterLast('.', "?")).lowercase()
+                        PlaybackLogger.log(
+                            this@PlayerActivity,
+                            "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} ext=$ext dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
+                        )
+                    }
                 }
             }
             b.bufferingSpinner.visibility =
@@ -302,6 +308,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onRenderedFirstFrame() {
+            if (useGlShader) b.glSurfaceView.requestRender()
             PlaybackLogger.log(this@PlayerActivity, "onRenderedFirstFrame mode=${PlayerHolder.decoderMode} useGl=$useGlShader")
         }
 
@@ -814,9 +821,32 @@ class PlayerActivity : AppCompatActivity() {
                 isUserSeeking = false
                 pendingScrubDecodeMs = -1L
                 scrubPreviewCard?.visibility = View.GONE
-                val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
+                val p = exoPlayer
+                val dur = p?.duration?.coerceAtLeast(0L) ?: 0L
                 val target = (dur * (sb?.progress ?: 0)) / 1000L
-                exoPlayer?.seekTo(target)
+                val wasPlaying = p?.playWhenReady == true
+                p?.seekTo(target)
+                if (useGlShader) b.glSurfaceView.requestRender()
+                if (wasPlaying && p != null) {
+                    val baselinePos = p.currentPosition
+                    handler.postDelayed({
+                        if (!isFinishing && !isDestroyed && !isUserSeeking) {
+                            val curP = exoPlayer ?: return@postDelayed
+                            val curPos = curP.currentPosition
+                            if (curP.playWhenReady && curP.playbackState == Player.STATE_READY &&
+                                kotlin.math.abs(curPos - baselinePos) < 15L &&
+                                kotlin.math.abs(curPos - target) > 2500L
+                            ) {
+                                PlaybackLogger.log(this@PlayerActivity, "seekWatchdog nudge cur=$curPos target=$target")
+                                curP.seekTo((curPos + 120L).coerceAtMost(dur))
+                                curP.play()
+                                if (useGlShader) b.glSurfaceView.requestRender()
+                            } else if (curP.playWhenReady && curP.playbackState == Player.STATE_READY && useGlShader) {
+                                b.glSurfaceView.requestRender()
+                            }
+                        }
+                    }, 450L)
+                }
                 scheduleHideControls()
             }
         })
@@ -970,9 +1000,7 @@ class PlayerActivity : AppCompatActivity() {
                             }.getOrNull()
                         }
                         tryOption(android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                            ?: tryOption(android.media.MediaMetadataRetriever.OPTION_CLOSEST)
                             ?: tryOption(android.media.MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)
-                            ?: runCatching { retriever.getFrameAtTime(timeUs, android.media.MediaMetadataRetriever.OPTION_CLOSEST) }.getOrNull()
                     } else null
                     lastScrubDecodeMs = msToDecode
                     if (bmp != null && isUserSeeking) {
