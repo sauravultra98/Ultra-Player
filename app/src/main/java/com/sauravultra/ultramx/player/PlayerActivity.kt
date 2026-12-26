@@ -196,20 +196,35 @@ class PlayerActivity : AppCompatActivity() {
         updateHudBlurRegions()
     }
 
+    private var lastRenderedDurMs = -1L
+    private var lastRenderedPosSec = -1L
+
     private val progressTicker = object : Runnable {
         override fun run() {
             val p = exoPlayer
+            var nextDelay = 1000L
             if (p != null) {
+                val isPlaying = p.isPlaying
+                val controlsShown = b.controlsOverlay.visibility == View.VISIBLE
+                val hasAbLoop = abPointAMs >= 0L && abPointBMs > abPointAMs
                 val pos = p.currentPosition.coerceAtLeast(0L)
                 val dur = p.duration.coerceAtLeast(0L)
 
-                if (!isUserSeeking && dur > 0L) {
-                    b.seekBar.progress = ((pos * 1000L) / dur).toInt().coerceIn(0, 1000)
-                    b.tvCurrentTime.text = MediaScanner.formatDuration(pos)
-                    b.tvTotalTime.text = MediaScanner.formatDuration(dur)
+                if (controlsShown && !isUserSeeking && dur > 0L) {
+                    val prog = ((pos * 1000L) / dur).toInt().coerceIn(0, 1000)
+                    if (b.seekBar.progress != prog) b.seekBar.progress = prog
+                    val posSec = pos / 1000L
+                    if (posSec != lastRenderedPosSec) {
+                        lastRenderedPosSec = posSec
+                        b.tvCurrentTime.text = MediaScanner.formatDuration(pos)
+                    }
+                    if (dur != lastRenderedDurMs) {
+                        lastRenderedDurMs = dur
+                        b.tvTotalTime.text = MediaScanner.formatDuration(dur)
+                    }
                 }
 
-                if (abPointAMs >= 0L && abPointBMs > abPointAMs && pos >= abPointBMs) {
+                if (hasAbLoop && pos >= abPointBMs) {
                     p.seekTo(abPointAMs)
                 }
 
@@ -221,8 +236,14 @@ class PlayerActivity : AppCompatActivity() {
                         Toast.makeText(this@PlayerActivity, "Sleep timer paused playback", Toast.LENGTH_SHORT).show()
                     }
                 }
+
+                nextDelay = when {
+                    hasAbLoop && isPlaying -> 250L
+                    isPlaying && controlsShown -> 500L
+                    else -> 1000L
+                }
             }
-            handler.postDelayed(this, 500L)
+            handler.postDelayed(this, nextDelay)
         }
     }
 

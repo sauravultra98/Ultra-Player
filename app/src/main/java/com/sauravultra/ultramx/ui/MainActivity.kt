@@ -1687,14 +1687,22 @@ class MainActivity : AppCompatActivity() {
                     b.kmFilterChipsRow.getChildAt(i)?.invalidate()
                 }
             }
+            var lastGlassInvalidateMs = 0L
+            fun invalidateGlassThrottled() {
+                val now = android.os.SystemClock.uptimeMillis()
+                if (now - lastGlassInvalidateMs >= 32L) {
+                    lastGlassInvalidateMs = now
+                    invalidateGlass()
+                }
+            }
             b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                    if (dy != 0) invalidateGlass()
+                    if (dy != 0) invalidateGlassThrottled()
                 }
             })
             b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
                 if (b.swipeRefresh.visibility != View.VISIBLE) {
-                    invalidateGlass()
+                    invalidateGlassThrottled()
                 }
             }
         }
