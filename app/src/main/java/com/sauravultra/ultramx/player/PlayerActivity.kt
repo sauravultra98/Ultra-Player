@@ -3036,7 +3036,7 @@ class PlayerActivity : AppCompatActivity() {
         b.seekBar.progressDrawable = when (seekStyle) {
             0 -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
             5 -> {
-                val trackColor = Color.parseColor("#262932")
+                val trackColor = trackInactive
                 val segDrawable = object : android.graphics.drawable.Drawable() {
                     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                     private val clipPath = android.graphics.Path()
