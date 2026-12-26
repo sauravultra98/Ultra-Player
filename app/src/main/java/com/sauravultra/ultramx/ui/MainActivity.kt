@@ -3462,15 +3462,6 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        addToggle(cardBars, "Liquid Glass Everywhere (ColorOS 17)", prefs.liquidGlassEverywhere) {
-            prefs.liquidGlassEverywhere = it
-            prefs.playerLiquidGlassBlur = it
-            refreshAll()
-        }
-        addSeekSlider(cardBars, "Tab Gradient Blur", 0, 100, prefs.tabGradientBlurPct, "%") {
-            prefs.tabGradientBlurPct = it
-            refreshAll()
-        }
         addSubTitle(cardBars, "Bottom Bar Shape")
         addChipRow(
             cardBars,

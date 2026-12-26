@@ -2992,7 +2992,7 @@ class PlayerActivity : AppCompatActivity() {
                     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
                     private val clipPath = android.graphics.Path()
                     private val segs = listOf(
-                        0.50f to Color.parseColor("#0EA5FF"),
+                        0.50f to Color.parseColor("#E11D48"),
                         0.27f to Color.parseColor("#00D4E6"),
                         0.08f to Color.parseColor("#9B38F5"),
                         0.07f to Color.parseColor("#FF6B1A"),
