@@ -1168,13 +1168,20 @@ class PlayerActivity : AppCompatActivity() {
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 }
+                val lgOn = prefs.playerLiquidGlassBlur
+                val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+                val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 val fill = if (item.active) {
                     palette.primary
+                } else if (lgOn) {
+                    ColorUtils.setAlphaComponent(Color.WHITE, (22 + (18 * lgAmt)).toInt().coerceIn(14, 92))
                 } else {
                     ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 28 else 16)
                 }
                 val stroke = if (item.active) {
                     palette.primary
+                } else if (lgOn) {
+                    ColorUtils.setAlphaComponent(Color.WHITE, (lgBorder * 190f).toInt().coerceIn(0, 220))
                 } else {
                     ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 85 else 34)
                 }
@@ -1684,25 +1691,31 @@ class PlayerActivity : AppCompatActivity() {
         applyPlayerIconPack()
 
         if (liquidGlass) {
+            val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+            val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+            val lgStrokeA = (lgBorder * 190f).toInt().coerceIn(0, 220)
+            val lgStrokeW = if (lgStrokeA > 0) (1f * d).toInt().coerceAtLeast(1) else 0
+            val lgTopA = (32 + (22 * lgAmt)).toInt().coerceIn(20, 96)
+            val lgBotA = (44 + (14 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(32, 92)
             b.osdVerticalCard.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                    ColorUtils.setAlphaComponent(Color.BLACK, 48)
+                    ColorUtils.setAlphaComponent(Color.WHITE, lgTopA),
+                    ColorUtils.setAlphaComponent(Color.BLACK, lgBotA)
                 )
             ).apply {
                 cornerRadius = 999f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 85))
+                setStroke(lgStrokeW, ColorUtils.setAlphaComponent(Color.WHITE, lgStrokeA))
             }
             b.osdCenterCard.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 48),
-                    ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), 92)
+                    ColorUtils.setAlphaComponent(Color.WHITE, lgTopA),
+                    ColorUtils.setAlphaComponent(Color.parseColor("#181C24"), (72 + (18 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(58, 128))
                 )
             ).apply {
                 cornerRadius = 999f * d
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 118))
+                setStroke(lgStrokeW, ColorUtils.setAlphaComponent(Color.WHITE, lgStrokeA))
             }
             b.osdCenterCard.setPadding((22 * d).toInt(), (10 * d).toInt(), (22 * d).toInt(), (10 * d).toInt())
             b.osdCenterCard.elevation = 6f * d
@@ -1718,12 +1731,12 @@ class PlayerActivity : AppCompatActivity() {
             b.osdVerticalIcon.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 64),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 22)
+                    ColorUtils.setAlphaComponent(Color.WHITE, (38 + (24 * lgAmt)).toInt().coerceIn(24, 110)),
+                    ColorUtils.setAlphaComponent(Color.WHITE, (16 + (10 * lgAmt)).toInt().coerceIn(10, 48))
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 85))
+                setStroke(lgStrokeW, ColorUtils.setAlphaComponent(Color.WHITE, lgStrokeA))
             }
             b.osdVerticalIcon.elevation = 3f * d
             b.osdCenterTitle.setTextColor(Color.WHITE)
@@ -1799,15 +1812,18 @@ class PlayerActivity : AppCompatActivity() {
 
         applyDecoderButtonStyle()
         b.btnPlayerTools.backgroundTintList = null
+        val toolsGlassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+        val toolsGlassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+        val toolsStrokeA = if (liquidGlass) (toolsGlassBorder * 190f).toInt().coerceIn(0, 220) else 64
         b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                ColorUtils.setAlphaComponent(Color.WHITE, 18)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * toolsGlassAmt)).toInt().coerceIn(22, 96) else 42),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * toolsGlassAmt)).toInt().coerceIn(8, 44) else 18)
             )
         ).apply {
             cornerRadius = 999f * d
-            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+            setStroke(if (toolsStrokeA > 0) (1f * d).toInt().coerceAtLeast(1) else 0, ColorUtils.setAlphaComponent(Color.WHITE, toolsStrokeA))
         }
         b.btnPlayerTools.setTextColor(Color.WHITE)
         b.btnPlayerTools.elevation = 0f
@@ -3108,6 +3124,22 @@ class PlayerActivity : AppCompatActivity() {
                         val totalW = (right - left).coerceAtLeast(1f)
                         val r = hPx / 2f
 
+                        // Draw outer accent glow OUTSIDE clipPath so it actually radiates visibly
+                        val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
+                        val accentMain = palette.primary
+                        val accentDeep = ColorUtils.blendARGB(accentMain, Color.BLACK, 0.22f)
+                        val accentBright = ColorUtils.blendARGB(accentMain, Color.WHITE, 0.14f)
+                        if (fillW > 0f) {
+                            val fx = left + fillW
+                            paint.color = ColorUtils.setAlphaComponent(accentMain, 85)
+                            fillRect.set(left - 2f * d, top - 4.5f * d, fx + 2f * d, bot + 4.5f * d)
+                            canvas.drawRoundRect(fillRect, r + 4.5f * d, r + 4.5f * d, paint)
+
+                            paint.color = ColorUtils.setAlphaComponent(accentMain, 145)
+                            fillRect.set(left, top - 2f * d, fx + 1f * d, bot + 2f * d)
+                            canvas.drawRoundRect(fillRect, r + 2f * d, r + 2f * d, paint)
+                        }
+
                         clipPath.reset()
                         clipPath.addRoundRect(left, top, right, bot, r, r, android.graphics.Path.Direction.CW)
                         canvas.save()
@@ -3127,23 +3159,9 @@ class PlayerActivity : AppCompatActivity() {
                         canvas.drawRect(left, top, right, bot, paint)
                         paint.shader = null
 
-                        // Dual-layer outer accent glow bloom behind filled liquid
-                        val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
+                        // Rich saturated accent liquid progress fill
                         if (fillW > 0f) {
                             val fx = left + fillW
-                            val accentMain = palette.primary
-                            val accentDeep = ColorUtils.blendARGB(accentMain, Color.BLACK, 0.22f)
-                            val accentBright = ColorUtils.blendARGB(accentMain, Color.WHITE, 0.14f)
-
-                            paint.color = ColorUtils.setAlphaComponent(accentMain, 90)
-                            fillRect.set(left - 2f * d, top - 3.5f * d, fx + 2f * d, bot + 3.5f * d)
-                            canvas.drawRoundRect(fillRect, r + 3.5f * d, r + 3.5f * d, paint)
-
-                            paint.color = ColorUtils.setAlphaComponent(accentMain, 155)
-                            fillRect.set(left, top - 1.5f * d, fx + 1f * d, bot + 1.5f * d)
-                            canvas.drawRoundRect(fillRect, r + 1.5f * d, r + 1.5f * d, paint)
-
-                            // Rich saturated accent liquid progress fill
                             paint.shader = android.graphics.LinearGradient(
                                 left, top, fx, bot,
                                 intArrayOf(accentMain, accentDeep, accentBright),
@@ -3626,6 +3644,24 @@ class PlayerActivity : AppCompatActivity() {
                 height = titleIconSz
             }
             applyDecoderButtonStyle()
+
+            val lgOn = prefs.playerLiquidGlassBlur
+            val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+            val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+            val toolsStrokeA = if (lgOn) (lgBorder * 190f).toInt().coerceIn(0, 220) else 64
+            b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (lgOn) (34 + (24 * lgAmt)).toInt().coerceIn(22, 96) else 42),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (lgOn) (14 + (10 * lgAmt)).toInt().coerceIn(8, 44) else 18)
+                )
+            ).apply {
+                cornerRadius = 999f * d
+                setStroke(if (toolsStrokeA > 0) (1f * d).toInt().coerceAtLeast(1) else 0, ColorUtils.setAlphaComponent(Color.WHITE, toolsStrokeA))
+            }
+            if (b.playerToolsSheet.visibility == View.VISIBLE) {
+                rebuildToolsGrid()
+            }
 
             applySeekBarStyle()
 
