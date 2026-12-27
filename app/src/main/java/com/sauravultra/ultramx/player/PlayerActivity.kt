@@ -1878,11 +1878,13 @@ class PlayerActivity : AppCompatActivity() {
         val unifiedBarW = (prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f)
         val unifiedBarH = (prefs.playerBottomBarHeightDp.coerceIn(40, 120) * d).toInt()
         b.playerTopBar.layoutParams = (b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
+            matchConstraintDefaultWidth = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
             topMargin = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
+            matchConstraintDefaultWidth = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
             bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
@@ -2886,17 +2888,20 @@ class PlayerActivity : AppCompatActivity() {
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
         val innerScale = (prefs.playerIconInnerScalePct.coerceIn(50, 200) / 100f)
         val label = PlayerHolder.decoderMode.badge
+        val glassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f
+        val glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+        val effStrokeAlpha = if (liquidGlass) (glassBorder * 190f).toInt().coerceIn(0, 220) else borderAlpha.coerceIn(0, 140)
         val frostCircle = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 42 else 36),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 18 else 16)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
             )
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setStroke(
-                if (borderAlpha > 0) 1 else 0,
-                ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha.coerceIn(0, 140))
+                if (effStrokeAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0,
+                ColorUtils.setAlphaComponent(Color.WHITE, effStrokeAlpha)
             )
         }
         val chipDrawable = PlayerIconPack.getDecoderIconDrawable(label, pack, palette.primary, context = this)
@@ -2968,18 +2973,21 @@ class PlayerActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val liquidGlass = prefs.playerLiquidGlassBlur
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
+        val glassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f
+        val glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+        val effStrokeAlpha = if (liquidGlass) (glassBorder * 190f).toInt().coerceIn(0, 220) else borderAlpha.coerceIn(0, 140)
         fun makeFrostCircle(): android.graphics.drawable.Drawable =
             android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 42 else 36),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 18 else 16)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setStroke(
-                    if (borderAlpha > 0) 1 else 0,
-                    ColorUtils.setAlphaComponent(Color.WHITE, borderAlpha.coerceIn(0, 140))
+                    if (effStrokeAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0,
+                    ColorUtils.setAlphaComponent(Color.WHITE, effStrokeAlpha)
                 )
             }
         val topScale = prefs.playerIconInnerScalePct.coerceIn(50, 200) / 100f
@@ -3076,9 +3084,96 @@ class PlayerActivity : AppCompatActivity() {
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
         val liquidGlass = prefs.playerLiquidGlassBlur
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
-        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 5)
+        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 6)
         b.seekBar.progressDrawable = when (seekStyle) {
             0 -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
+            6 -> {
+                val glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+                val tubeStrokeAlpha = (glassBorder * 185f).toInt().coerceIn(28, 210)
+                val liquidRedDrawable = object : android.graphics.drawable.Drawable() {
+                    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                    private val clipPath = android.graphics.Path()
+                    private val fillRect = android.graphics.RectF()
+                    override fun onLevelChange(level: Int): Boolean {
+                        invalidateSelf()
+                        return true
+                    }
+                    override fun draw(canvas: android.graphics.Canvas) {
+                        val hPx = (thicknessDp * d).coerceAtLeast(6f)
+                        val cy = bounds.exactCenterY()
+                        val top = cy - hPx / 2f
+                        val bot = cy + hPx / 2f
+                        val left = bounds.left.toFloat()
+                        val right = bounds.right.toFloat()
+                        val totalW = (right - left).coerceAtLeast(1f)
+                        val r = hPx / 2f
+
+                        clipPath.reset()
+                        clipPath.addRoundRect(left, top, right, bot, r, r, android.graphics.Path.Direction.CW)
+                        canvas.save()
+                        canvas.clipPath(clipPath)
+
+                        // Translucent liquid glass tube track
+                        paint.shader = android.graphics.LinearGradient(
+                            0f, top, 0f, bot,
+                            intArrayOf(
+                                ColorUtils.setAlphaComponent(Color.WHITE, 78),
+                                ColorUtils.setAlphaComponent(Color.WHITE, 26),
+                                ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                            ),
+                            floatArrayOf(0f, 0.45f, 1f),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                        canvas.drawRect(left, top, right, bot, paint)
+                        paint.shader = null
+
+                        // Glowing red liquid progress fill
+                        val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
+                        if (fillW > 0f) {
+                            val fx = left + fillW
+                            paint.shader = android.graphics.LinearGradient(
+                                left, top, fx, bot,
+                                intArrayOf(
+                                    Color.parseColor("#FF4D6D"),
+                                    Color.parseColor("#E11D48"),
+                                    Color.parseColor("#BE123C")
+                                ),
+                                floatArrayOf(0f, 0.55f, 1f),
+                                android.graphics.Shader.TileMode.CLAMP
+                            )
+                            fillRect.set(left, top, fx, bot)
+                            canvas.drawRoundRect(fillRect, r, r, paint)
+                            paint.shader = null
+
+                            // Glossy upper specular liquid sheen
+                            val sheenH = (hPx * 0.38f).coerceAtLeast(1.5f)
+                            paint.shader = android.graphics.LinearGradient(
+                                0f, top, 0f, top + sheenH,
+                                ColorUtils.setAlphaComponent(Color.WHITE, 145),
+                                Color.TRANSPARENT,
+                                android.graphics.Shader.TileMode.CLAMP
+                            )
+                            canvas.drawRoundRect(left + 1f, top + 0.5f, (fx - 1f).coerceAtLeast(left + 1f), top + sheenH, r, r, paint)
+                            paint.shader = null
+                        }
+                        canvas.restore()
+
+                        // Crisp outer liquid glass rim border
+                        paint.style = android.graphics.Paint.Style.STROKE
+                        paint.strokeWidth = (1f * d).coerceAtLeast(1f)
+                        paint.color = ColorUtils.setAlphaComponent(Color.WHITE, tubeStrokeAlpha)
+                        canvas.drawRoundRect(left + 0.5f, top + 0.5f, right - 0.5f, bot - 0.5f, r, r, paint)
+                        paint.style = android.graphics.Paint.Style.FILL
+                    }
+                    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+                    override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+                    @Deprecated("Deprecated in Java")
+                    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+                }
+                android.graphics.drawable.LayerDrawable(arrayOf(liquidRedDrawable)).apply {
+                    setId(0, android.R.id.progress)
+                }
+            }
             5 -> {
                 val trackColor = trackInactive
                 val segDrawable = object : android.graphics.drawable.Drawable() {
@@ -3779,7 +3874,7 @@ class PlayerActivity : AppCompatActivity() {
                         setTextColor(palette.textSecondary)
                         setPadding((2 * d).toInt(), (2 * d).toInt(), 0, (4 * d).toInt())
                     })
-                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments")
+                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments", "Liquid Red")
                     val barScroll = android.widget.HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
                         layoutParams = LinearLayout.LayoutParams(
