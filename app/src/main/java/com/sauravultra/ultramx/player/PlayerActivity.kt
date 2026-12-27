@@ -2054,7 +2054,7 @@ class PlayerActivity : AppCompatActivity() {
             targets.add(b.osdVerticalCard to minOf(b.osdVerticalCard.width, b.osdVerticalCard.height) * 0.5f)
         }
         if (b.osdCenterCard.visibility == View.VISIBLE) {
-            targets.add(b.osdCenterCard to 20f * d)
+            targets.add(b.osdCenterCard to minOf(b.osdCenterCard.width, b.osdCenterCard.height) * 0.5f)
         }
         val regions = FloatArray(8 * 4)
         val radii = FloatArray(8)
