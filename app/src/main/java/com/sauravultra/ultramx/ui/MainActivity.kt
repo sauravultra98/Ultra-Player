@@ -1686,7 +1686,9 @@ class MainActivity : AppCompatActivity() {
             strokeWidthPx = dockStrokeW,
             fallbackBgColor = dockFallback,
             aggressive = aggrGlass || liquidNav,
-            liquidGlass = liquidNav
+            liquidGlass = liquidNav,
+            glassIntensity = navGlassAmt,
+            glassBorder = navBorderPct
         )
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = 2f * d
