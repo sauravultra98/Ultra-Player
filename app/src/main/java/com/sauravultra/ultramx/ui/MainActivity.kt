@@ -2098,11 +2098,53 @@ class MainActivity : AppCompatActivity() {
                     setStroke((1.1f * d).toInt().coerceAtLeast(1), pillStroke)
                 }
                 container.elevation = 0f
+                container.animate().cancel()
+                container.scaleX = 0.92f
+                container.scaleY = 0.92f
+                container.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(220L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.35f))
+                    .withLayer()
+                    .start()
             } else {
                 container.background = null
                 container.elevation = 0f
+                container.animate().cancel()
+                container.scaleX = 1f
+                container.scaleY = 1f
             }
-            ThemeEngine.attachSpringTouch(container, palette.isFluid)
+            if (container.tag != "nav_liquid_spring") {
+                container.tag = "nav_liquid_spring"
+                container.setOnTouchListener { v, ev ->
+                    when (ev.actionMasked) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            v.animate().cancel()
+                            v.animate()
+                                .scaleX(0.90f)
+                                .scaleY(0.90f)
+                                .alpha(0.86f)
+                                .setDuration(90L)
+                                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                                .withLayer()
+                                .start()
+                        }
+                        android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                            v.animate().cancel()
+                            v.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .alpha(1f)
+                                .setDuration(220L)
+                                .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+                                .withLayer()
+                                .start()
+                        }
+                    }
+                    false
+                }
+            }
         }
     }
 

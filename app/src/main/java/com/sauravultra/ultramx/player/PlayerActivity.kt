@@ -586,6 +586,17 @@ class PlayerActivity : AppCompatActivity() {
         return ((containerH - targetVisibleHeight) / 2f).toInt().coerceAtLeast(0)
     }
 
+    private var titleBarIconsHidden: Boolean = false
+
+    private fun applyTitleBarIconsVisibility() {
+        b.btnPipWindow.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
+        b.btnFilters.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
+        b.btnAudio.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("audio")) View.VISIBLE else View.GONE
+        b.btnSubtitles.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
+        b.btnPip.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
+        b.btnDecoder.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
+    }
+
     private var lastCinemaOffsetPx: Int = 0
 
     private fun applyCinemaControlInsets(offsetPx: Int) {
@@ -1921,6 +1932,22 @@ class PlayerActivity : AppCompatActivity() {
             height = titleIconSz
         }
         applyDecoderButtonStyle()
+        val topBarTapDetector = android.view.GestureDetector(
+            this,
+            object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                    titleBarIconsHidden = !titleBarIconsHidden
+                    b.playerTopBar.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    applyTitleBarIconsVisibility()
+                    scheduleHideControls()
+                    return true
+                }
+            }
+        )
+        b.playerTopBar.setOnTouchListener { _, ev ->
+            topBarTapDetector.onTouchEvent(ev)
+            false
+        }
         b.playerTopBar.setOnLongClickListener {
             showBarCustomizeDialog(isTopBar = true)
             true
@@ -2093,10 +2120,11 @@ class PlayerActivity : AppCompatActivity() {
                 count++
             }
         }
+        val barBlur = ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
         val blurStrength = if (openSheet != null) {
-            (prefs.popupMenuBlur.coerceIn(25, 100) / 68f).coerceIn(0.85f, 1.45f)
+            maxOf(barBlur, (prefs.popupMenuBlur.coerceIn(25, 100) / 42f)).coerceIn(1.65f, 3.3f)
         } else {
-            ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
+            barBlur
         }
         val glassIntensity = if (prefs.playerLiquidGlassBlur) {
             (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f)
@@ -2874,12 +2902,7 @@ class PlayerActivity : AppCompatActivity() {
                 if (p == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
             }
         }
-        b.btnPipWindow.visibility = if (prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
-        b.btnFilters.visibility = if (prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
-        b.btnAudio.visibility = if (prefs.isTitleIconVisible("audio")) View.VISIBLE else View.GONE
-        b.btnSubtitles.visibility = if (prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
-        b.btnPip.visibility = if (prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
-        b.btnDecoder.visibility = if (prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
+        applyTitleBarIconsVisibility()
         val playing = exoPlayer?.isPlaying == true
         val customPlay = loadCustomIconDrawable("play_pause")
         if (customPlay != null) {
