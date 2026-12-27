@@ -172,23 +172,47 @@ class FrostedGlassBackdropDrawable(
         }
     }
 
-    private fun applyLiquidGlassOptics(bmp: Bitmap, radiusPx: Float, intensity: Float, border: Float) {
-        val w = bmp.width
-        val h = bmp.height
-        if (w <= 4 || h <= 4) return
+    private var lutW = 0
+    private var lutH = 0
+    private var lutR = -1f
+    private var lutIntensity = -1f
+    private var lutBorder = -1f
+    private var lutSx = IntArray(0)
+    private var lutSy = IntArray(0)
+    private var lutRsx = IntArray(0)
+    private var lutRsy = IntArray(0)
+    private var lutBsx = IntArray(0)
+    private var lutBsy = IntArray(0)
+    private var lutDMix = FloatArray(0)
+    private var lutInnerGlow = FloatArray(0)
+
+    private fun ensureOpticsLut(w: Int, h: Int, radiusPx: Float, intensity: Float, border: Float) {
+        if (lutW == w && lutH == h && lutR == radiusPx && lutIntensity == intensity && lutBorder == border) return
+        lutW = w
+        lutH = h
+        lutR = radiusPx
+        lutIntensity = intensity
+        lutBorder = border
         val len = w * h
-        val src = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
-        val dst = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
-        bmp.getPixels(src, 0, w, 0, 0, w, h)
+        if (lutSx.size < len) {
+            lutSx = IntArray(len)
+            lutSy = IntArray(len)
+            lutRsx = IntArray(len)
+            lutRsy = IntArray(len)
+            lutBsx = IntArray(len)
+            lutBsy = IntArray(len)
+            lutDMix = FloatArray(len)
+            lutInnerGlow = FloatArray(len)
+        }
 
         val halfW = w * 0.5f
         val halfH = h * 0.5f
         val r = min(radiusPx, min(halfW, halfH))
-        val bevelPx = (min(halfW, halfH) * 0.52f).coerceIn(3f, 14f)
+        val bevelPx = (min(halfW, halfH) * 0.52f).coerceIn(2.5f, 10f)
         val glassAmt = intensity.coerceIn(0f, 3.0f)
         val borderAmt = border.coerceIn(0f, 1.0f)
-        val vib = 1.18f + 0.16f * min(glassAmt, 1.5f)
-        val sheenMix = 0.04f + 0.03f * min(glassAmt, 1.5f)
+        val lDirX = -0.62f
+        val lDirY = -0.78f
 
         fun sdf(px: Float, py: Float): Float {
             val qx = kotlin.math.abs(px) - halfW + r
@@ -199,18 +223,15 @@ class FrostedGlassBackdropDrawable(
             return (if (inside < 0f) inside else 0f) + kotlin.math.sqrt(mx * mx + my * my) - r
         }
 
-        val lDirX = -0.62f
-        val lDirY = -0.78f
-
         for (y in 0 until h) {
             val py = (y + 0.5f) - halfH
             val row = y * w
             for (x in 0 until w) {
                 val px = (x + 0.5f) - halfW
+                val idx = row + x
                 val d = sdf(px, py)
                 val tRim = ((d + bevelPx) / bevelPx).coerceIn(0f, 1f)
-                val rimMask = tRim * tRim * (3f - 2f * tRim) // smoothstep
-
+                val rimMask = tRim * tRim * (3f - 2f * tRim)
                 var nx = 0f
                 var ny = -1f
                 if (rimMask > 0.01f) {
@@ -222,56 +243,67 @@ class FrostedGlassBackdropDrawable(
                         ny = dy / glen
                     }
                 }
-
-                // Curved-bezel optical lens refraction
-                val refract = rimMask * rimMask * 5.2f * min(glassAmt, 2.5f)
-                val sx = (x - nx * refract).toInt().coerceIn(0, w - 1)
-                val sy = (y - ny * refract).toInt().coerceIn(0, h - 1)
-                val base = src[sy * w + sx]
-
-                var rf = ((base shr 16) and 0xFF) / 255f
-                var gf = ((base shr 8) and 0xFF) / 255f
-                var bf = (base and 0xFF) / 255f
-
-                // Chromatic prism RGB dispersion along curved glass lip
-                val disp = rimMask * 1.45f * min(glassAmt, 2.5f)
-                if (disp > 0.15f) {
-                    val rsx = (x - nx * (refract + disp)).toInt().coerceIn(0, w - 1)
-                    val rsy = (y - ny * (refract + disp)).toInt().coerceIn(0, h - 1)
-                    val bsx = (x - nx * (refract - disp)).toInt().coerceIn(0, w - 1)
-                    val bsy = (y - ny * (refract - disp)).toInt().coerceIn(0, h - 1)
-                    val rSample = ((src[rsy * w + rsx] shr 16) and 0xFF) / 255f
-                    val bSample = (src[bsy * w + bsx] and 0xFF) / 255f
-                    val dMix = (0.55f * rimMask * min(glassAmt, 1.5f)).coerceIn(0f, 0.85f)
-                    rf = rf + (rSample - rf) * dMix
-                    bf = bf + (bSample - bf) * dMix
+                val refract = rimMask * rimMask * 3.0f * min(glassAmt, 2.2f)
+                lutSx[idx] = (x - nx * refract).toInt().coerceIn(0, w - 1)
+                lutSy[idx] = (y - ny * refract).toInt().coerceIn(0, h - 1)
+                val disp = rimMask * 0.90f * min(glassAmt, 2.0f)
+                if (disp > 0.12f) {
+                    lutRsx[idx] = (x - nx * (refract + disp)).toInt().coerceIn(0, w - 1)
+                    lutRsy[idx] = (y - ny * (refract + disp)).toInt().coerceIn(0, h - 1)
+                    lutBsx[idx] = (x - nx * (refract - disp)).toInt().coerceIn(0, w - 1)
+                    lutBsy[idx] = (y - ny * (refract - disp)).toInt().coerceIn(0, h - 1)
+                    lutDMix[idx] = (0.42f * rimMask * min(glassAmt, 1.5f)).coerceIn(0f, 0.55f)
+                } else {
+                    lutDMix[idx] = 0f
                 }
-
-                // Vibrant color boost + light luminous liquid glass sheen
-                val luma = 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
-                rf = (luma + (rf - luma) * vib).coerceIn(0f, 1f)
-                gf = (luma + (gf - luma) * vib).coerceIn(0f, 1f)
-                bf = (luma + (bf - luma) * vib).coerceIn(0f, 1f)
-
-                rf = rf + (0.97f - rf) * sheenMix
-                gf = gf + (0.98f - gf) * sheenMix
-                bf = bf + (1.0f - bf) * sheenMix
-
-                // Soft directional Fresnel inner glow on curved bezel
                 val topLeft = (nx * lDirX + ny * lDirY).coerceIn(0f, 1f)
                 val botRight = (-nx * lDirX - ny * lDirY).coerceIn(0f, 1f)
-                val innerGlow = rimMask * (0.14f * topLeft + 0.06f * botRight) * borderAmt * min(glassAmt, 1.8f)
-                rf = (rf + innerGlow).coerceIn(0f, 1f)
-                gf = (gf + innerGlow).coerceIn(0f, 1f)
-                bf = (bf + innerGlow).coerceIn(0f, 1f)
-
-                dst[row + x] = (0xFF shl 24) or
-                    ((rf * 255f).toInt() shl 16) or
-                    ((gf * 255f).toInt() shl 8) or
-                    (bf * 255f).toInt()
+                lutInnerGlow[idx] = rimMask * (0.14f * topLeft + 0.06f * botRight) * borderAmt * min(glassAmt, 1.8f)
             }
         }
-        bmp.setPixels(dst, 0, w, 0, 0, w, h)
+    }
+
+    private fun applyLiquidGlassOptics(src: IntArray, dst: IntArray, w: Int, h: Int, radiusPx: Float, intensity: Float, border: Float) {
+        if (w <= 4 || h <= 4) return
+        ensureOpticsLut(w, h, radiusPx, intensity, border)
+        val glassAmt = intensity.coerceIn(0f, 3.0f)
+        val vib = 1.18f + 0.16f * min(glassAmt, 1.5f)
+        val sheenMix = 0.04f + 0.03f * min(glassAmt, 1.5f)
+        val len = w * h
+
+        for (idx in 0 until len) {
+            val base = src[lutSy[idx] * w + lutSx[idx]]
+            var rf = ((base shr 16) and 0xFF) / 255f
+            var gf = ((base shr 8) and 0xFF) / 255f
+            var bf = (base and 0xFF) / 255f
+
+            val dMix = lutDMix[idx]
+            if (dMix > 0.01f) {
+                val rSample = ((src[lutRsy[idx] * w + lutRsx[idx]] shr 16) and 0xFF) / 255f
+                val bSample = (src[lutBsy[idx] * w + lutBsx[idx]] and 0xFF) / 255f
+                rf += (rSample - rf) * dMix
+                bf += (bSample - bf) * dMix
+            }
+
+            val luma = 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
+            rf = (luma + (rf - luma) * vib).coerceIn(0f, 1f)
+            gf = (luma + (gf - luma) * vib).coerceIn(0f, 1f)
+            bf = (luma + (bf - luma) * vib).coerceIn(0f, 1f)
+
+            rf += (0.97f - rf) * sheenMix
+            gf += (0.98f - gf) * sheenMix
+            bf += (1.0f - bf) * sheenMix
+
+            val innerGlow = lutInnerGlow[idx]
+            rf = (rf + innerGlow).coerceIn(0f, 1f)
+            gf = (gf + innerGlow).coerceIn(0f, 1f)
+            bf = (bf + innerGlow).coerceIn(0f, 1f)
+
+            dst[idx] = (0xFF shl 24) or
+                ((rf * 255f).toInt() shl 16) or
+                ((gf * 255f).toInt() shl 8) or
+                (bf * 255f).toInt()
+        }
     }
 
     private fun captureAndBlur(source: View, w: Int, h: Int): Bitmap? {
@@ -283,15 +315,15 @@ class FrostedGlassBackdropDrawable(
         // Skip capture if target doesn't overlap the source view vertically
         if (dy + h <= 0f || dy >= source.height.toFloat()) return null
 
-        val scale = if (liquidGlass) 0.25f else 0.125f
-        val maxW = if (liquidGlass) 192 else 160
-        val maxH = if (liquidGlass) 96 else 80
+        val scale = if (liquidGlass) 0.125f else 0.10f
+        val maxW = if (liquidGlass) 96 else 96
+        val maxH = if (liquidGlass) 48 else 48
         val bw = (w * scale).toInt().coerceIn(16, maxW)
-        val bh = (h * scale).toInt().coerceIn(12, maxH)
+        val bh = (h * scale).toInt().coerceIn(10, maxH)
 
         var bmp = scaledBitmap
         val now = android.os.SystemClock.uptimeMillis()
-        if (bmp != null && bmp.width == bw && bmp.height == bh && (now - lastCaptureMs) < 24L) {
+        if (bmp != null && bmp.width == bw && bmp.height == bh && (now - lastCaptureMs) < 33L) {
             return bmp
         }
         if (bmp == null || bmp.width != bw || bmp.height != bh) {
@@ -312,12 +344,17 @@ class FrostedGlassBackdropDrawable(
             source.draw(cc)
             cc.restoreToCount(cSave)
             if (liquidGlass) {
-                fastBoxBlur(bmp, radius = 2)
+                val len = bw * bh
+                val pixels = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
+                val tmp = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
+                bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
+                boxBlurArrays(pixels, tmp, bw, bh, radius = 2)
                 val rScaled = (min(cornerRadiusPx, min(w.toFloat(), h.toFloat()) * 0.5f) * (bw.toFloat() / w.toFloat()))
-                applyLiquidGlassOptics(bmp, rScaled, glassIntensity, glassBorder)
+                applyLiquidGlassOptics(pixels, tmp, bw, bh, rScaled, glassIntensity, glassBorder)
+                bmp.setPixels(tmp, 0, bw, 0, 0, bw, bh)
             } else if (aggressive) {
-                fastBoxBlur(bmp, radius = 4)
                 fastBoxBlur(bmp, radius = 3)
+                fastBoxBlur(bmp, radius = 2)
             } else {
                 fastBoxBlur(bmp, radius = 2)
             }
@@ -338,6 +375,12 @@ class FrostedGlassBackdropDrawable(
         val pixels = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
         val tmp = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
         bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+        boxBlurArrays(pixels, tmp, w, h, radius)
+        bmp.setPixels(pixels, 0, w, 0, 0, w, h)
+    }
+
+    private fun boxBlurArrays(pixels: IntArray, tmp: IntArray, w: Int, h: Int, radius: Int) {
+        if (w <= 2 || h <= 2 || radius <= 0) return
         val div = radius * 2 + 1
 
         // Horizontal pass
@@ -392,8 +435,6 @@ class FrostedGlassBackdropDrawable(
                 bSum += (pAdd and 0xFF) - (pRem and 0xFF)
             }
         }
-
-        bmp.setPixels(pixels, 0, w, 0, 0, w, h)
     }
 
     override fun setAlpha(alpha: Int) {

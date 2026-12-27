@@ -168,6 +168,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uMVPMatrixLoc = 0
         private var uSTMatrixLoc = 0
         private var uTextureLoc = 0
+        private var uBlurTextureLoc = 0
+        private var uHasBlurTexLoc = 0
         private var uBrightnessLoc = 0
         private var uContrastLoc = 0
         private var uSaturationLoc = 0
@@ -188,6 +190,26 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uHudRegionCountLoc = 0
         private var uHudRegionsLoc = 0
         private var uHudRadiiLoc = 0
+        // Downsampled 2-pass separable Gaussian blur FBOs (eliminates stipple/grain on popups & bars)
+        private var oesCopyProgramId = 0
+        private var copyAPosLoc = 0
+        private var copyATexLoc = 0
+        private var copyUMvpLoc = 0
+        private var copyUStLoc = 0
+        private var copyUTexLoc = 0
+
+        private var blurProgramId = 0
+        private var blurAPosLoc = 0
+        private var blurATexLoc = 0
+        private var blurUTexLoc = 0
+        private var blurUDirLoc = 0
+
+        private var blurFboA = 0
+        private var blurTexA = 0
+        private var blurFboB = 0
+        private var blurTexB = 0
+        private var blurW = 0
+        private var blurH = 0
         @Volatile var backdropBlur: Float = 0f
         @Volatile var frameBlendEnabled: Boolean = false
         @Volatile var needsInitialClear: Boolean = true
@@ -228,6 +250,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uMVPMatrixLoc = GLES20.glGetUniformLocation(programId, "uMVPMatrix")
             uSTMatrixLoc = GLES20.glGetUniformLocation(programId, "uSTMatrix")
             uTextureLoc = GLES20.glGetUniformLocation(programId, "sTexture")
+            uBlurTextureLoc = GLES20.glGetUniformLocation(programId, "sBlurTexture")
+            uHasBlurTexLoc = GLES20.glGetUniformLocation(programId, "uHasBlurTex")
             uBrightnessLoc = GLES20.glGetUniformLocation(programId, "uBrightness")
             uContrastLoc = GLES20.glGetUniformLocation(programId, "uContrast")
             uSaturationLoc = GLES20.glGetUniformLocation(programId, "uSaturation")
@@ -248,6 +272,19 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uHudRegionCountLoc = GLES20.glGetUniformLocation(programId, "uHudRegionCount")
             uHudRegionsLoc = GLES20.glGetUniformLocation(programId, "uHudRegions")
             uHudRadiiLoc = GLES20.glGetUniformLocation(programId, "uHudRadii")
+
+            oesCopyProgramId = createProgram(VERTEX_SHADER, OES_COPY_FRAGMENT_SHADER)
+            copyAPosLoc = GLES20.glGetAttribLocation(oesCopyProgramId, "aPosition")
+            copyATexLoc = GLES20.glGetAttribLocation(oesCopyProgramId, "aTexCoord")
+            copyUMvpLoc = GLES20.glGetUniformLocation(oesCopyProgramId, "uMVPMatrix")
+            copyUStLoc = GLES20.glGetUniformLocation(oesCopyProgramId, "uSTMatrix")
+            copyUTexLoc = GLES20.glGetUniformLocation(oesCopyProgramId, "sTexture")
+
+            blurProgramId = createProgram(BLUR_VERTEX_SHADER, BLUR_FRAGMENT_SHADER)
+            blurAPosLoc = GLES20.glGetAttribLocation(blurProgramId, "aPosition")
+            blurATexLoc = GLES20.glGetAttribLocation(blurProgramId, "aTexCoord")
+            blurUTexLoc = GLES20.glGetUniformLocation(blurProgramId, "sTexture")
+            blurUDirLoc = GLES20.glGetUniformLocation(blurProgramId, "uDir")
 
             val textures = IntArray(1)
             GLES20.glGenTextures(1, textures, 0)
@@ -311,6 +348,31 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             } catch (_: Exception) {
             }
 
+            computeMvpMatrix()
+
+            val countSnap: Int
+            val strengthSnap: Float
+            val glassSnap: Float
+            val borderSnap: Float
+            synchronized(hudLock) {
+                countSnap = hudRegionCount
+                strengthSnap = hudBlurStrength
+                glassSnap = hudGlassIntensity
+                borderSnap = hudGlassBorder
+                if (countSnap > 0) {
+                    System.arraycopy(hudRegions, 0, uploadRegions, 0, countSnap * 4)
+                    System.arraycopy(hudRadii, 0, uploadRadii, 0, countSnap)
+                }
+            }
+
+            val needBlurFbo = backdropBlur > 0.01f || (countSnap > 0 && strengthSnap > 0.01f)
+            val blurReady = if (needBlurFbo) {
+                val eff = if (backdropBlur > 0.01f) backdropBlur else strengthSnap
+                renderBlurPasses(eff)
+            } else {
+                false
+            }
+
             val blend = frameBlendEnabled
             if (blend) {
                 if (needsInitialClear) {
@@ -326,13 +388,16 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             }
 
-            computeMvpMatrix()
-
             GLES20.glUseProgram(programId)
 
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
             GLES20.glUniform1i(uTextureLoc, 0)
+
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, if (blurReady) blurTexB else 0)
+            GLES20.glUniform1i(uBlurTextureLoc, 1)
+            GLES20.glUniform1i(uHasBlurTexLoc, if (blurReady) 1 else 0)
 
             GLES20.glUniformMatrix4fv(uMVPMatrixLoc, 1, false, mvpMatrix, 0)
             GLES20.glUniformMatrix4fv(uSTMatrixLoc, 1, false, stMatrix, 0)
@@ -356,20 +421,6 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glUniform1f(uFrameAlphaLoc, if (frameBlendEnabled) 0.55f else 1.0f)
             GLES20.glUniform1f(uBackdropBlurLoc, backdropBlur)
             GLES20.glUniform2f(uViewSizeLoc, viewWidth.toFloat(), viewHeight.toFloat())
-            val countSnap: Int
-            val strengthSnap: Float
-            val glassSnap: Float
-            val borderSnap: Float
-            synchronized(hudLock) {
-                countSnap = hudRegionCount
-                strengthSnap = hudBlurStrength
-                glassSnap = hudGlassIntensity
-                borderSnap = hudGlassBorder
-                if (countSnap > 0) {
-                    System.arraycopy(hudRegions, 0, uploadRegions, 0, countSnap * 4)
-                    System.arraycopy(hudRadii, 0, uploadRadii, 0, countSnap)
-                }
-            }
             GLES20.glUniform1f(uHudBlurStrengthLoc, strengthSnap)
             GLES20.glUniform1f(uHudGlassIntensityLoc, glassSnap)
             GLES20.glUniform1f(uHudGlassBorderLoc, borderSnap)
@@ -475,10 +526,138 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         }
 
         fun releaseSurfaceObjects() {
+            releaseBlurObjects()
             outputSurface?.release()
             outputSurface = null
             surfaceTexture?.release()
             surfaceTexture = null
+        }
+
+        private fun releaseBlurObjects() {
+            if (blurFboA != 0 || blurFboB != 0) {
+                GLES20.glDeleteFramebuffers(2, intArrayOf(blurFboA, blurFboB), 0)
+                blurFboA = 0
+                blurFboB = 0
+            }
+            if (blurTexA != 0 || blurTexB != 0) {
+                GLES20.glDeleteTextures(2, intArrayOf(blurTexA, blurTexB), 0)
+                blurTexA = 0
+                blurTexB = 0
+            }
+            blurW = 0
+            blurH = 0
+        }
+
+        private fun ensureBlurFbos(): Boolean {
+            val targetW = (viewWidth / 8).coerceIn(96, 256)
+            val targetH = (viewHeight / 8).coerceIn(54, 144)
+            if (blurFboA != 0 && blurFboB != 0 && blurTexA != 0 && blurTexB != 0 && blurW == targetW && blurH == targetH) {
+                return true
+            }
+            releaseBlurObjects()
+            val fbos = IntArray(2)
+            val texs = IntArray(2)
+            GLES20.glGenFramebuffers(2, fbos, 0)
+            GLES20.glGenTextures(2, texs, 0)
+            for (i in 0..1) {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texs[i])
+                GLES20.glTexImage2D(
+                    GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA,
+                    targetW, targetH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null
+                )
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbos[i])
+                GLES20.glFramebufferTexture2D(
+                    GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                    GLES20.GL_TEXTURE_2D, texs[i], 0
+                )
+            }
+            val complete = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            if (!complete) {
+                GLES20.glDeleteFramebuffers(2, fbos, 0)
+                GLES20.glDeleteTextures(2, texs, 0)
+                return false
+            }
+            blurFboA = fbos[0]
+            blurTexA = texs[0]
+            blurFboB = fbos[1]
+            blurTexB = texs[1]
+            blurW = targetW
+            blurH = targetH
+            return true
+        }
+
+        private fun renderBlurPasses(strength: Float): Boolean {
+            if (oesCopyProgramId == 0 || blurProgramId == 0 || oesTextureId == 0) return false
+            if (!ensureBlurFbos()) return false
+
+            GLES20.glDisable(GLES20.GL_BLEND)
+            GLES20.glViewport(0, 0, blurW, blurH)
+
+            // Pass 1: Downsample OES video frame into blurFboB using exact screen MVP/ST transform
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
+            GLES20.glClearColor(0f, 0f, 0f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            GLES20.glUseProgram(oesCopyProgramId)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
+            GLES20.glUniform1i(copyUTexLoc, 0)
+            GLES20.glUniformMatrix4fv(copyUMvpLoc, 1, false, mvpMatrix, 0)
+            GLES20.glUniformMatrix4fv(copyUStLoc, 1, false, stMatrix, 0)
+
+            vertexBuffer.position(0)
+            GLES20.glVertexAttribPointer(copyAPosLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(copyAPosLoc)
+            vertexBuffer.position(3)
+            GLES20.glVertexAttribPointer(copyATexLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(copyATexLoc)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            // Pass 2 & 3: Ping-pong separable 9-tap Gaussian blur (silky smooth, zero grain)
+            GLES20.glUseProgram(blurProgramId)
+            GLES20.glUniform1i(blurUTexLoc, 0)
+            vertexBuffer.position(0)
+            GLES20.glVertexAttribPointer(blurAPosLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(blurAPosLoc)
+            vertexBuffer.position(3)
+            GLES20.glVertexAttribPointer(blurATexLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(blurATexLoc)
+
+            val tx = 1f / blurW.toFloat()
+            val ty = 1f / blurH.toFloat()
+            val scale = strength.coerceIn(0.4f, 2.2f)
+
+            // Iteration 1: H -> A, V -> B
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
+            GLES20.glUniform2f(blurUDirLoc, tx * (1.0f * scale), 0f)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.0f * scale))
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            // Iteration 2: wider creamy Gaussian for buttery frosted glass on popups
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
+            GLES20.glUniform2f(blurUDirLoc, tx * (1.75f * scale), 0f)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.75f * scale))
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            // Restore screen framebuffer & viewport
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            GLES20.glViewport(0, 0, viewWidth, viewHeight)
+            return true
         }
 
         private fun createProgram(vertexSrc: String, fragmentSrc: String): Int {
@@ -527,6 +706,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             #extension GL_OES_EGL_image_external : require
             precision mediump float;
             uniform samplerExternalOES sTexture;
+            uniform sampler2D sBlurTexture;
+            uniform int uHasBlurTex;
             varying vec2 vTexCoord;
             varying vec2 vScreenCoord;
 
@@ -556,28 +737,9 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
             }
 
-            vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
-                float effStrength = min(strength, 1.75);
-                vec2 rad = max(uTexelSize, vec2(0.0011)) * (14.5 * effStrength);
-                // 64-tap deterministic Vogel/golden-angle Gaussian disk:
-                // overlapping kernels for silky noise-free frosted blur on popups and bars.
-                vec3 acc = baseColor * 0.55;
-                float total = 0.55;
-                float angleStep = 2.3999632;
-                for (int i = 1; i <= 64; i++) {
-                    float fi = float(i);
-                    float r = sqrt(fi / 64.0);
-                    float a = fi * angleStep;
-                    float w = exp(-1.95 * r * r);
-                    vec2 offset = vec2(cos(a), sin(a)) * rad * r;
-                    acc += texture2D(sTexture, clamp(uv + offset, 0.0, 1.0)).rgb * w;
-                    total += w;
-                }
-                return acc / total;
-            }
-
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
+                vec2 screenUv = clamp(gl_FragCoord.xy / max(uViewSize, vec2(1.0)), 0.0, 1.0);
                 float hudMask = 0.0;
                 float bestDist = 9999.0;
                 vec2 bestP = vec2(0.0);
@@ -604,10 +766,12 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         }
                     }
                 }
-                if (uBackdropBlur > 0.01) {
-                    color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
+                if (uBackdropBlur > 0.01 && uHasBlurTex == 1) {
+                    vec3 bCol = texture2D(sBlurTexture, screenUv).rgb;
+                    color = mix(color, bCol, clamp(uBackdropBlur / 0.75, 0.0, 1.0));
                 } else if (hudMask > 0.01) {
                     vec2 sampleUv = vTexCoord;
+                    vec2 blurUv = screenUv;
                     float glassAmt = clamp(uHudGlassIntensity, 0.0, 3.0);
                     float gSafe = min(glassAmt, 1.35);
                     float rimMask = 0.0;
@@ -621,21 +785,27 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         vec2 grad = vec2(dx, dy);
                         float glen = length(grad);
                         if (glen > 0.0001) rimNormal = grad / glen;
-                        // Smooth subtle curved-glass lens refraction along bezel
+                        // Smooth curved-glass lens refraction along bezel
                         float refractMag = rimMask * rimMask * 0.0085 * gSafe;
                         sampleUv = clamp(vTexCoord - rimNormal * refractMag, 0.0, 1.0);
+                        // Screen UV has Y pointing up, while rimNormal has Y pointing down
+                        blurUv = clamp(screenUv - vec2(rimNormal.x, -rimNormal.y) * refractMag, 0.0, 1.0);
                     }
                     vec3 baseSample = texture2D(sTexture, sampleUv).rgb;
-                    vec3 blurred = uHudBlurStrength > 0.01
-                        ? sampleFrostedBlur(sampleUv, baseSample, uHudBlurStrength)
-                        : baseSample;
-                    if (gSafe > 0.01) {
-                        // Subtle clean chromatic prism sheen (no neon blotches)
-                        float disp = rimMask * 0.0016 * gSafe;
+                    vec3 blurred = baseSample;
+                    if (uHudBlurStrength > 0.01 && uHasBlurTex == 1) {
+                        vec3 smoothBlur = texture2D(sBlurTexture, blurUv).rgb;
+                        float mixAmt = clamp(uHudBlurStrength / 0.65, 0.0, 1.0);
+                        blurred = mix(baseSample, smoothBlur, mixAmt);
+                    }
+                    if (gSafe > 0.01 && uHasBlurTex == 1) {
+                        // Subtle clean chromatic prism sheen sampled from the smooth blur buffer (zero grain!)
+                        float disp = rimMask * 0.0022 * gSafe;
                         if (disp > 0.0001) {
-                            float rCh = texture2D(sTexture, clamp(sampleUv - rimNormal * disp, 0.0, 1.0)).r;
-                            float bCh = texture2D(sTexture, clamp(sampleUv + rimNormal * disp, 0.0, 1.0)).b;
-                            float dMix = clamp(0.18 * rimMask * gSafe, 0.0, 0.24);
+                            vec2 nScr = vec2(rimNormal.x, -rimNormal.y);
+                            float rCh = texture2D(sBlurTexture, clamp(blurUv - nScr * disp, 0.0, 1.0)).r;
+                            float bCh = texture2D(sBlurTexture, clamp(blurUv + nScr * disp, 0.0, 1.0)).b;
+                            float dMix = clamp(0.22 * rimMask * gSafe, 0.0, 0.28);
                             blurred.r = mix(blurred.r, rCh, dMix);
                             blurred.b = mix(blurred.b, bCh, dMix);
                         }
@@ -703,6 +873,43 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 }
 
                 gl_FragColor = vec4(clamp(color, 0.0, 1.0), uFrameAlpha);
+            }
+        """
+
+        private const val OES_COPY_FRAGMENT_SHADER = """
+            #extension GL_OES_EGL_image_external : require
+            precision mediump float;
+            uniform samplerExternalOES sTexture;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_FragColor = vec4(texture2D(sTexture, vTexCoord).rgb, 1.0);
+            }
+        """
+
+        private const val BLUR_VERTEX_SHADER = """
+            attribute vec4 aPosition;
+            attribute vec4 aTexCoord;
+            varying vec2 vTexCoord;
+            void main() {
+                gl_Position = aPosition;
+                vTexCoord = aTexCoord.xy;
+            }
+        """
+
+        private const val BLUR_FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform sampler2D sTexture;
+            uniform vec2 uDir;
+            varying vec2 vTexCoord;
+            void main() {
+                vec3 sum = texture2D(sTexture, vTexCoord).rgb * 0.22702703;
+                vec2 o1 = uDir * 1.38461538;
+                vec2 o2 = uDir * 3.23076923;
+                sum += texture2D(sTexture, clamp(vTexCoord + o1, 0.0, 1.0)).rgb * 0.31621622;
+                sum += texture2D(sTexture, clamp(vTexCoord - o1, 0.0, 1.0)).rgb * 0.31621622;
+                sum += texture2D(sTexture, clamp(vTexCoord + o2, 0.0, 1.0)).rgb * 0.07027027;
+                sum += texture2D(sTexture, clamp(vTexCoord - o2, 0.0, 1.0)).rgb * 0.07027027;
+                gl_FragColor = vec4(sum, 1.0);
             }
         """
     }
