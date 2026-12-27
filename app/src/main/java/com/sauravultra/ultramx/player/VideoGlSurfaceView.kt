@@ -100,7 +100,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             val clampedCount = count.coerceIn(0, 8)
             renderer.hudRegionCount = clampedCount
             renderer.hudBlurStrength = strength.coerceIn(0f, 3.3f)
-            renderer.hudGlassIntensity = glassIntensity.coerceIn(0f, 1.5f)
+            renderer.hudGlassIntensity = glassIntensity.coerceIn(0f, 3.0f)
             renderer.hudGlassBorder = glassBorder.coerceIn(0f, 1f)
             for (i in 0 until clampedCount) {
                 val base = i * 4
@@ -607,7 +607,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
                 } else if (hudMask > 0.01) {
                     vec2 sampleUv = vTexCoord;
-                    float glassAmt = clamp(uHudGlassIntensity, 0.0, 1.5);
+                    float glassAmt = clamp(uHudGlassIntensity, 0.0, 3.0);
                     float rimMask = 0.0;
                     vec2 rimNormal = vec2(0.0, -1.0);
                     if (glassAmt > 0.01) {

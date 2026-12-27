@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.liquidGlassTabsEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -494,19 +494,33 @@ class FolderAdapter(
                             topMargin = (-26 * d).toInt()
                         }
                     }
+                    val fLiquid = prefs.liquidGlassTabsEnabled
+                    val fGlassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+                    val fGlassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+                    val fEffBorder = if (fLiquid) (fGlassBorder * 210f).toInt().coerceIn(0, 235) else fBorder.coerceIn(0, 220)
+                    val fTopAlpha = if (fLiquid) {
+                        ((if (palette.isDark) 34 else 58) + (28 * fGlassAmt)).toInt().coerceIn(0, 195)
+                    } else {
+                        ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)
+                    }
+                    val fBotAlpha = if (fLiquid) {
+                        ((if (palette.isDark) 62 else 54) + (22 * fGlassAmt)).toInt().coerceIn(0, 200)
+                    } else {
+                        ((if (palette.isDark) 82 else 68) * fBlurFactor).toInt().coerceIn(0, 195)
+                    }
                     val footerBlur = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                         targetView = footer,
                         backdropSourceProvider = { deck },
                         cornerRadiusPx = prefs.folderFooterRadiusDp.coerceIn(0, 32) * d,
-                        tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * fBlurFactor).toInt().coerceIn(0, 180)),
+                        tintTop = ColorUtils.setAlphaComponent(Color.WHITE, fTopAlpha),
                         tintBottom = ColorUtils.setAlphaComponent(
                             Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
-                            ((if (palette.isDark) 82 else 68) * fBlurFactor).toInt().coerceIn(0, 195)
+                            fBotAlpha
                         ),
-                        strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, fBorder.coerceIn(0, 220)),
-                        strokeWidthPx = if (fBorder > 0) 1f else 0f,
+                        strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, fEffBorder),
+                        strokeWidthPx = if (fEffBorder > 0) (if (fLiquid) 1.25f * d else 1f) else 0f,
                         fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * fBlurFactor).toInt().coerceIn(0, 180)),
-                        aggressive = true
+                        aggressive = fLiquid
                     )
                     footer.background = footerBlur
 
@@ -1674,7 +1688,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}|${prefs.liquidGlassTabsEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1776,19 +1790,33 @@ class VideoAdapter(
                 if (isCompact) (6 * d).toInt() else (10 * d).toInt(),
                 (vFrostPad - (1 * d).toInt()).coerceAtLeast((2 * d).toInt())
             )
+            val vLiquid = prefs.liquidGlassTabsEnabled
+            val vGlassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+            val vGlassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+            val vEffBorder = if (vLiquid) (vGlassBorder * 210f).toInt().coerceIn(0, 235) else vBorder.coerceIn(0, 220)
+            val vTopAlpha = if (vLiquid) {
+                ((if (palette.isDark) 34 else 58) + (28 * vGlassAmt)).toInt().coerceIn(0, 195)
+            } else {
+                ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)
+            }
+            val vBotAlpha = if (vLiquid) {
+                ((if (palette.isDark) 62 else 54) + (22 * vGlassAmt)).toInt().coerceIn(0, 200)
+            } else {
+                ((if (palette.isDark) 82 else 68) * vBlurFactor).toInt().coerceIn(0, 195)
+            }
             val footerDrawable = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
                 targetView = b.glassFooter,
                 backdropSourceProvider = { b.ivThumb },
                 cornerRadiusPx = prefs.videoFooterRadiusDp.coerceIn(0, 32) * d,
-                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, ((if (palette.isDark) 52 else 74) * vBlurFactor).toInt().coerceIn(0, 180)),
+                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, vTopAlpha),
                 tintBottom = ColorUtils.setAlphaComponent(
                     Color.parseColor(if (palette.isDark) "#181C24" else "#202630"),
-                    ((if (palette.isDark) 82 else 68) * vBlurFactor).toInt().coerceIn(0, 195)
+                    vBotAlpha
                 ),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vBorder.coerceIn(0, 220)),
-                strokeWidthPx = if (vBorder > 0) 1f else 0f,
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vEffBorder),
+                strokeWidthPx = if (vEffBorder > 0) (if (vLiquid) 1.25f * d else 1f) else 0f,
                 fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * vBlurFactor).toInt().coerceIn(0, 180)),
-                aggressive = true
+                aggressive = vLiquid
             )
             b.glassFooter.background = footerDrawable
             b.glassFooter.elevation = 6f * d

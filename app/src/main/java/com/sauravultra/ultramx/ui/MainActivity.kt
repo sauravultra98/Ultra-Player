@@ -1635,7 +1635,7 @@ class MainActivity : AppCompatActivity() {
         }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
         val liquidNav = prefs.liquidGlassTabsEnabled
-        val navGlassAmt = (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f)
+        val navGlassAmt = (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f)
         val navBorderPct = (prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f)
         val dockTintTop = if (liquidNav) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, (28 + (18 * navGlassAmt)).toInt().coerceIn(18, 72))
@@ -5634,6 +5634,12 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Card Radius", 8, 32, prefs.aboutCardRadiusDp, 22, " dp") {
                     prefs.aboutCardRadiusDp = it
+                },
+                CompactSliderSpec("Glass Intensity", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                    prefs.playerLiquidGlassIntensityPct = it
+                },
+                CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%") {
+                    prefs.playerLiquidGlassBorderPct = it
                 }
             ),
             onLiveRefresh = {
@@ -5710,6 +5716,12 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Resume Height", 20, 48, prefs.folderResumePillHeightDp, 28, " dp", setOf(4, 5)) {
                     prefs.folderResumePillHeightDp = it
+                },
+                CompactSliderSpec("Glass Intensity", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                    prefs.playerLiquidGlassIntensityPct = it
+                },
+                CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%") {
+                    prefs.playerLiquidGlassBorderPct = it
                 }
             ),
             onResetAll = {
@@ -5783,6 +5795,12 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Resume Rad", 0, 32, prefs.videoResumePillRadiusDp, 24, " dp", setOf(1)) {
                     prefs.videoResumePillRadiusDp = it
+                },
+                CompactSliderSpec("Glass Intensity", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                    prefs.playerLiquidGlassIntensityPct = it
+                },
+                CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%") {
+                    prefs.playerLiquidGlassBorderPct = it
                 }
             ),
             onResetAll = {

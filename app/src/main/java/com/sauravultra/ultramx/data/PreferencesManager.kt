@@ -766,8 +766,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PLAYER_LIQUID_GLASS_BLUR, value).apply()
 
     var playerLiquidGlassIntensityPct: Int
-        get() = prefs.getInt("player_liquid_glass_intensity_pct", 75).coerceIn(0, 150)
-        set(value) = prefs.edit().putInt("player_liquid_glass_intensity_pct", value.coerceIn(0, 150)).apply()
+        get() = prefs.getInt("player_liquid_glass_intensity_pct", 75).coerceIn(0, 300)
+        set(value) = prefs.edit().putInt("player_liquid_glass_intensity_pct", value.coerceIn(0, 300)).apply()
 
     var playerLiquidGlassBorderPct: Int
         get() = prefs.getInt("player_liquid_glass_border_pct", 60).coerceIn(0, 100)

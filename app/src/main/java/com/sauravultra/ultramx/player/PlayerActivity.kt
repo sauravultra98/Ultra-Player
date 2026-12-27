@@ -2083,7 +2083,7 @@ class PlayerActivity : AppCompatActivity() {
             ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
         }
         val glassIntensity = if (prefs.playerLiquidGlassBlur) {
-            (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f)
+            (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f)
         } else {
             0f
         }
@@ -3127,21 +3127,25 @@ class PlayerActivity : AppCompatActivity() {
                         canvas.drawRect(left, top, right, bot, paint)
                         paint.shader = null
 
-                        // Subtle outer red glow behind filled liquid
+                        // Dual-layer outer red glow bloom behind filled liquid
                         val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
                         if (fillW > 0f) {
                             val fx = left + fillW
-                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF1E42"), 115)
-                            fillRect.set(left, top - 2f * d, fx + 1f * d, bot + 2f * d)
-                            canvas.drawRoundRect(fillRect, r + 2f * d, r + 2f * d, paint)
+                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF0022"), 90)
+                            fillRect.set(left - 2f * d, top - 3.5f * d, fx + 2f * d, bot + 3.5f * d)
+                            canvas.drawRoundRect(fillRect, r + 3.5f * d, r + 3.5f * d, paint)
 
-                            // Vivid prominent red liquid progress fill
+                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF0022"), 155)
+                            fillRect.set(left, top - 1.5f * d, fx + 1f * d, bot + 1.5f * d)
+                            canvas.drawRoundRect(fillRect, r + 1.5f * d, r + 1.5f * d, paint)
+
+                            // Deep ultra-saturated red liquid progress fill
                             paint.shader = android.graphics.LinearGradient(
                                 left, top, fx, bot,
                                 intArrayOf(
-                                    Color.parseColor("#FF1E42"),
-                                    Color.parseColor("#E6002E"),
-                                    Color.parseColor("#FF3355")
+                                    Color.parseColor("#FF0022"),
+                                    Color.parseColor("#CC001A"),
+                                    Color.parseColor("#FF0033")
                                 ),
                                 floatArrayOf(0f, 0.50f, 1f),
                                 android.graphics.Shader.TileMode.CLAMP
@@ -3150,11 +3154,11 @@ class PlayerActivity : AppCompatActivity() {
                             canvas.drawRoundRect(fillRect, r, r, paint)
                             paint.shader = null
 
-                            // Crisp subtle specular highlight (keeps red rich and non-washed)
-                            val sheenH = (hPx * 0.24f).coerceAtLeast(1.5f)
+                            // Ultra-subtle specular glint so red never washes out
+                            val sheenH = (hPx * 0.22f).coerceAtLeast(1.5f)
                             paint.shader = android.graphics.LinearGradient(
                                 0f, top, 0f, top + sheenH,
-                                ColorUtils.setAlphaComponent(Color.WHITE, 72),
+                                ColorUtils.setAlphaComponent(Color.WHITE, 42),
                                 Color.TRANSPARENT,
                                 android.graphics.Shader.TileMode.CLAMP
                             )
@@ -3972,7 +3976,7 @@ class PlayerActivity : AppCompatActivity() {
                     glassToggleCell.addView(glassTogglePill)
                     addCatPair(
                         glassToggleCell,
-                        makeSliderCell("Glass Effect", 0, 150, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                        makeSliderCell("Glass Effect", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {
                             prefs.playerLiquidGlassIntensityPct = it
                             applyLive()
                         }
