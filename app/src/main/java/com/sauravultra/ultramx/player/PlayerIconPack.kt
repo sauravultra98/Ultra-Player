@@ -231,24 +231,64 @@ object PlayerIconPack {
         IconType.NEXT -> Pair(R.drawable.ic_cl_next, false)
     }
 
+    private class NormalizedGlyphDrawable(
+        private val inner: Drawable,
+        private val mirrorX: Boolean,
+        private val scale: Float,
+        private val offsetXFrac: Float,
+        private val offsetYFrac: Float
+    ) : Drawable() {
+        override fun draw(canvas: Canvas) {
+            val w = bounds.width().toFloat()
+            val h = bounds.height().toFloat()
+            if (w <= 0f || h <= 0f) return
+            canvas.save()
+            canvas.translate(w * offsetXFrac, h * offsetYFrac)
+            val sx = if (mirrorX) -scale else scale
+            canvas.scale(sx, scale, bounds.exactCenterX(), bounds.exactCenterY())
+            inner.bounds = bounds
+            inner.draw(canvas)
+            canvas.restore()
+        }
+        override fun setAlpha(alpha: Int) { inner.alpha = alpha }
+        override fun setColorFilter(cf: ColorFilter?) { inner.colorFilter = cf }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    // Measured from drawable-nodpi/ic_cl_*.webp (192x192 canvases):
+    //   ic_cl_prev  : 148x144 (77.1% x 75.0%), center (99.5, 101.5)
+    //   ic_cl_next  : 145x140 (75.5% x 72.9%), center (101.0, 103.5)
+    //   ic_cl_rew10 : 165x167 (85.9% x 87.0%), center (91.0, 92.0)
+    //   ic_cl_fwd10 : 145x163 (75.5% x 84.9%), center (111.0, 92.0)
+    private fun wrapNormalizedGlyph(type: IconType, dr: Drawable, mirrorX: Boolean): Drawable {
+        return when (type) {
+            IconType.PREV -> NormalizedGlyphDrawable(dr, mirrorX, 1.0f, 0.018f, -0.028f)
+            IconType.NEXT -> NormalizedGlyphDrawable(dr, mirrorX, 1.03f, -0.026f, -0.039f)
+            IconType.REW10 -> NormalizedGlyphDrawable(dr, mirrorX, 1.0f, 0.026f, 0.021f)
+            IconType.FWD10 -> NormalizedGlyphDrawable(dr, mirrorX, 1.10f, -0.078f, 0.021f)
+            else -> if (mirrorX) MirroredGlyphDrawable(dr) else dr
+        }
+    }
+
     private fun getWhiteGlyphDrawable(context: Context, type: IconType): Drawable? {
         val (resId, mirrorX) = getColorfulResSpec(type)
         val dr = ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
         dr.colorFilter = android.graphics.PorterDuffColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN)
-        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+        return wrapNormalizedGlyph(type, dr, mirrorX)
     }
 
     private fun getColorfulGlyphDrawable(context: Context, type: IconType): Drawable? {
         val (resId, mirrorX) = getColorfulResSpec(type)
         val dr = ContextCompat.getDrawable(context, resId)?.mutate() ?: return null
-        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+        return wrapNormalizedGlyph(type, dr, mirrorX)
     }
 
     private fun getAccentGlyphDrawable(context: Context, type: IconType, accentColor: Int): Drawable? {
         val (resId, mirrorX) = getColorfulResSpec(type)
         val bmp = getAccentTintedBitmap(context, resId, accentColor) ?: return null
         val dr = android.graphics.drawable.BitmapDrawable(context.resources, bmp)
-        return if (mirrorX) MirroredGlyphDrawable(dr) else dr
+        return wrapNormalizedGlyph(type, dr, mirrorX)
     }
 
     private fun getAccentTintedBitmap(context: Context, resId: Int, accentColor: Int): Bitmap? {
