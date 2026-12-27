@@ -3124,20 +3124,20 @@ class PlayerActivity : AppCompatActivity() {
                         val totalW = (right - left).coerceAtLeast(1f)
                         val r = hPx / 2f
 
-                        // Draw outer accent glow OUTSIDE clipPath so it actually radiates visibly
+                        // Soft unclipped outer accent glow around filled liquid
                         val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
                         val accentMain = palette.primary
-                        val accentDeep = ColorUtils.blendARGB(accentMain, Color.BLACK, 0.22f)
-                        val accentBright = ColorUtils.blendARGB(accentMain, Color.WHITE, 0.14f)
+                        val accentCore = ColorUtils.blendARGB(accentMain, Color.BLACK, 0.14f)
+                        val accentRim = ColorUtils.blendARGB(accentMain, Color.WHITE, 0.42f)
                         if (fillW > 0f) {
                             val fx = left + fillW
-                            paint.color = ColorUtils.setAlphaComponent(accentMain, 85)
-                            fillRect.set(left - 2f * d, top - 4.5f * d, fx + 2f * d, bot + 4.5f * d)
-                            canvas.drawRoundRect(fillRect, r + 4.5f * d, r + 4.5f * d, paint)
+                            paint.color = ColorUtils.setAlphaComponent(accentMain, 80)
+                            fillRect.set(left - 1.5f * d, top - 3.5f * d, fx + 1.5f * d, bot + 3.5f * d)
+                            canvas.drawRoundRect(fillRect, r + 3.5f * d, r + 3.5f * d, paint)
 
                             paint.color = ColorUtils.setAlphaComponent(accentMain, 145)
-                            fillRect.set(left, top - 2f * d, fx + 1f * d, bot + 2f * d)
-                            canvas.drawRoundRect(fillRect, r + 2f * d, r + 2f * d, paint)
+                            fillRect.set(left, top - 1.5f * d, fx + 0.5f * d, bot + 1.5f * d)
+                            canvas.drawRoundRect(fillRect, r + 1.5f * d, r + 1.5f * d, paint)
                         }
 
                         clipPath.reset()
@@ -3145,51 +3145,67 @@ class PlayerActivity : AppCompatActivity() {
                         canvas.save()
                         canvas.clipPath(clipPath)
 
-                        // Translucent liquid glass tube track
+                        // Deep smoky frosted liquid glass tube track (like the M key)
                         paint.shader = android.graphics.LinearGradient(
                             0f, top, 0f, bot,
                             intArrayOf(
-                                ColorUtils.setAlphaComponent(Color.WHITE, 78),
-                                ColorUtils.setAlphaComponent(Color.WHITE, 26),
-                                ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                                ColorUtils.setAlphaComponent(Color.WHITE, 68),
+                                ColorUtils.setAlphaComponent(Color.parseColor("#1A1214"), 115),
+                                ColorUtils.setAlphaComponent(Color.WHITE, 46)
                             ),
-                            floatArrayOf(0f, 0.45f, 1f),
+                            floatArrayOf(0f, 0.50f, 1f),
                             android.graphics.Shader.TileMode.CLAMP
                         )
                         canvas.drawRect(left, top, right, bot, paint)
                         paint.shader = null
 
-                        // Rich saturated accent liquid progress fill
+                        // Tinted liquid glass fill matching reference keys: bright top/bottom lip + rich deep center
                         if (fillW > 0f) {
                             val fx = left + fillW
                             paint.shader = android.graphics.LinearGradient(
-                                left, top, fx, bot,
-                                intArrayOf(accentMain, accentDeep, accentBright),
-                                floatArrayOf(0f, 0.50f, 1f),
+                                0f, top, 0f, bot,
+                                intArrayOf(accentRim, accentMain, accentCore, accentMain, accentRim),
+                                floatArrayOf(0f, 0.22f, 0.52f, 0.82f, 1f),
                                 android.graphics.Shader.TileMode.CLAMP
                             )
                             fillRect.set(left, top, fx, bot)
                             canvas.drawRoundRect(fillRect, r, r, paint)
                             paint.shader = null
 
-                            // Ultra-subtle specular glint so red never washes out
-                            val sheenH = (hPx * 0.22f).coerceAtLeast(1.5f)
+                            // Crisp luminous inner bevel rim around the liquid pill
+                            paint.style = android.graphics.Paint.Style.STROKE
+                            paint.strokeWidth = (1.1f * d).coerceAtLeast(1f)
                             paint.shader = android.graphics.LinearGradient(
-                                0f, top, 0f, top + sheenH,
-                                ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                                Color.TRANSPARENT,
+                                0f, top, 0f, bot,
+                                intArrayOf(
+                                    ColorUtils.setAlphaComponent(accentRim, 235),
+                                    ColorUtils.setAlphaComponent(accentMain, 110),
+                                    ColorUtils.setAlphaComponent(accentRim, 200)
+                                ),
+                                floatArrayOf(0f, 0.50f, 1f),
                                 android.graphics.Shader.TileMode.CLAMP
                             )
-                            canvas.drawRoundRect(left + 1f, top + 0.5f, (fx - 1f).coerceAtLeast(left + 1f), top + sheenH, r, r, paint)
+                            canvas.drawRoundRect(left + 0.6f * d, top + 0.6f * d, (fx - 0.6f * d).coerceAtLeast(left + 1f), bot - 0.6f * d, r, r, paint)
                             paint.shader = null
+                            paint.style = android.graphics.Paint.Style.FILL
                         }
                         canvas.restore()
 
-                        // Crisp outer liquid glass rim border
+                        // Outer glass rim with bright top & bottom catchlight (like reference keys)
                         paint.style = android.graphics.Paint.Style.STROKE
                         paint.strokeWidth = (1f * d).coerceAtLeast(1f)
-                        paint.color = ColorUtils.setAlphaComponent(Color.WHITE, tubeStrokeAlpha)
+                        paint.shader = android.graphics.LinearGradient(
+                            0f, top, 0f, bot,
+                            intArrayOf(
+                                ColorUtils.setAlphaComponent(Color.WHITE, tubeStrokeAlpha),
+                                ColorUtils.setAlphaComponent(Color.WHITE, (tubeStrokeAlpha * 0.35f).toInt()),
+                                ColorUtils.setAlphaComponent(Color.WHITE, (tubeStrokeAlpha * 0.82f).toInt())
+                            ),
+                            floatArrayOf(0f, 0.50f, 1f),
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
                         canvas.drawRoundRect(left + 0.5f, top + 0.5f, right - 0.5f, bot - 0.5f, r, r, paint)
+                        paint.shader = null
                         paint.style = android.graphics.Paint.Style.FILL
                     }
                     override fun setAlpha(alpha: Int) { paint.alpha = alpha }
