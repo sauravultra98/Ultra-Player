@@ -1820,22 +1820,28 @@ class PlayerActivity : AppCompatActivity() {
                 if (palette.isDark) 208 else 234
             }
         )
+        val glassBorderPct = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
         val popupBgColorBot = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#101010") else Color.parseColor("#F5F5F5"),
             if (liquidGlass) {
-                if (palette.isDark) 172 else 186
+                if (palette.isDark) 96 else 124
             } else {
                 if (palette.isDark) 190 else 220
             }
         )
-        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 110)
+        val popupRimAlpha = if (liquidGlass) (glassBorderPct * 165f).toInt().coerceIn(0, 200) else (if (palette.isDark) 58 else 110)
+        val popupRim = ColorUtils.setAlphaComponent(Color.WHITE, popupRimAlpha)
+        val popupStrokeW = if (popupRimAlpha > 0) (1f * d).toInt().coerceAtLeast(1) else 0
         listOf(b.playerToolsSheet, b.filterStudioSheet, b.playerSelectorSheet).forEach { sheet ->
             sheet.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(popupBgColorTop, popupBgColorBot)
+                intArrayOf(
+                    if (liquidGlass) ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 34 else 118) else popupBgColorTop,
+                    popupBgColorBot
+                )
             ).apply {
                 cornerRadius = 24f * d
-                setStroke(1, popupRim)
+                setStroke(popupStrokeW, popupRim)
             }
             sheet.clipToOutline = true
             sheet.elevation = 6f * d
@@ -2075,11 +2081,16 @@ class PlayerActivity : AppCompatActivity() {
             ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
         }
         val glassIntensity = if (prefs.playerLiquidGlassBlur) {
-            (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 100) / 100f)
+            (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f)
         } else {
             0f
         }
-        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength, glassIntensity)
+        val glassBorder = if (prefs.playerLiquidGlassBlur) {
+            (prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f)
+        } else {
+            0f
+        }
+        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength, glassIntensity, glassBorder)
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
@@ -3534,8 +3545,8 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         // Category tabs so only a compact set of controls shows at once (persisted across opens)
-        val catNames = listOf("Bars", "Title", "Progress", "Seekbar", "Icons", "Play Core")
-        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 5)
+        val catNames = listOf("Bars", "Title", "Progress", "Seekbar", "Liquid", "Icons", "Play Core")
+        var activeCat = prefs.playerCustomizeTab.coerceIn(0, 6)
         val catRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -3625,55 +3636,6 @@ class PlayerActivity : AppCompatActivity() {
                         },
                         makeSliderCell("Bottom Offset", 0, 120, prefs.playerBottomBarOffsetDp, 0, " dp") {
                             prefs.playerBottomBarOffsetDp = it; applyLive()
-                        }
-                    )
-                    val glassToggleCell = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.CENTER_VERTICAL
-                    }
-                    val glassToggleLabel = TextView(this).apply {
-                        text = "Liquid Glass"
-                        textSize = 10.5f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textSecondary)
-                        setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
-                    }
-                    val glassTogglePill = TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-                        fun stylePill() {
-                            val on = prefs.playerLiquidGlassBlur
-                            text = if (on) "ON" else "OFF"
-                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        stylePill()
-                        setOnClickListener {
-                            prefs.playerLiquidGlassBlur = !prefs.playerLiquidGlassBlur
-                            stylePill()
-                            syncRenderSurfaceMode()
-                            applyLive()
-                            b.controlsOverlay.post { updateHudBlurRegions() }
-                        }
-                        resetters.add { stylePill() }
-                    }
-                    glassToggleCell.addView(glassToggleLabel)
-                    glassToggleCell.addView(glassTogglePill)
-                    addCatPair(
-                        glassToggleCell,
-                        makeSliderCell("Glass Effect", 0, 100, prefs.playerLiquidGlassIntensityPct, 75, "%") {
-                            prefs.playerLiquidGlassIntensityPct = it
-                            applyLive()
                         }
                     )
                 }
@@ -3866,6 +3828,67 @@ class PlayerActivity : AppCompatActivity() {
                     catContainer.addView(barScroll)
                 }
                 4 -> {
+                    val glassToggleCell = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val glassToggleLabel = TextView(this).apply {
+                        text = "Liquid Glass"
+                        textSize = 10.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textSecondary)
+                        setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
+                    }
+                    val glassTogglePill = TextView(this).apply {
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        fun stylePill() {
+                            val on = prefs.playerLiquidGlassBlur
+                            text = if (on) "ON" else "OFF"
+                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                            }
+                        }
+                        stylePill()
+                        setOnClickListener {
+                            prefs.playerLiquidGlassBlur = !prefs.playerLiquidGlassBlur
+                            stylePill()
+                            syncRenderSurfaceMode()
+                            applyLive()
+                            b.controlsOverlay.post { updateHudBlurRegions() }
+                        }
+                        resetters.add { stylePill() }
+                    }
+                    glassToggleCell.addView(glassToggleLabel)
+                    glassToggleCell.addView(glassTogglePill)
+                    addCatPair(
+                        glassToggleCell,
+                        makeSliderCell("Glass Effect", 0, 150, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                            prefs.playerLiquidGlassIntensityPct = it
+                            applyLive()
+                        }
+                    )
+                    addCatPair(
+                        makeSliderCell("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%") {
+                            prefs.playerLiquidGlassBorderPct = it
+                            applyLive()
+                        },
+                        makeSliderCell("Bar Blur", 0, 200, prefs.playerBarBlurPct, 70, "%") {
+                            prefs.playerBarBlurPct = it
+                            applyLive()
+                        }
+                    )
+                }
+                5 -> {
                     (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
                     catContainer.addView(packRow)
                     addCatPair(
@@ -4269,6 +4292,7 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.playerBarBlurPct = 70
                 prefs.playerLiquidGlassBlur = true
                 prefs.playerLiquidGlassIntensityPct = 75
+                prefs.playerLiquidGlassBorderPct = 60
                 prefs.playerBarCornerRadiusDp = 48
                 prefs.playerBarBorderAlpha = 55
                 prefs.playerBarEdgeBlendPct = 0

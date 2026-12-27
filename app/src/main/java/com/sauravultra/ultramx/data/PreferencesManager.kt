@@ -624,8 +624,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("player_side_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()
 
     var playerCustomizeTab: Int
-        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 5)
-        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 5)).apply()
+        get() = prefs.getInt("player_customize_tab", 0).coerceIn(0, 6)
+        set(value) = prefs.edit().putInt("player_customize_tab", value.coerceIn(0, 6)).apply()
 
     var playerPlayCoreEnabled: Boolean
         get() = prefs.getBoolean("player_play_core_enabled", false)
@@ -766,8 +766,16 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PLAYER_LIQUID_GLASS_BLUR, value).apply()
 
     var playerLiquidGlassIntensityPct: Int
-        get() = prefs.getInt("player_liquid_glass_intensity_pct", 75).coerceIn(0, 100)
-        set(value) = prefs.edit().putInt("player_liquid_glass_intensity_pct", value.coerceIn(0, 100)).apply()
+        get() = prefs.getInt("player_liquid_glass_intensity_pct", 75).coerceIn(0, 150)
+        set(value) = prefs.edit().putInt("player_liquid_glass_intensity_pct", value.coerceIn(0, 150)).apply()
+
+    var playerLiquidGlassBorderPct: Int
+        get() = prefs.getInt("player_liquid_glass_border_pct", 60).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("player_liquid_glass_border_pct", value.coerceIn(0, 100)).apply()
+
+    var liquidGlassTabsEnabled: Boolean
+        get() = prefs.getBoolean("liquid_glass_tabs_enabled", true)
+        set(value) = prefs.edit().putBoolean("liquid_glass_tabs_enabled", value).apply()
 
     var aggressiveGlassBlur: Boolean
         get() = prefs.getBoolean(KEY_AGGRESSIVE_GLASS_BLUR, true)

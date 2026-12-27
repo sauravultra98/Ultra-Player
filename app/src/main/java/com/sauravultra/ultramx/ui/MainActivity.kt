@@ -1634,7 +1634,13 @@ class MainActivity : AppCompatActivity() {
             (68 + (prefs.bottomBarBlurIntensity.coerceIn(0, 100) * 18 / 100)).coerceIn(68, 88)
         }
         val alphaByte = (alphaPct * 255 / 100).coerceIn(135, 225)
-        val dockTintTop = if (aggrGlass) {
+        val liquidNav = prefs.liquidGlassTabsEnabled
+        val navGlassAmt = (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f)
+        val navBorderPct = (prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f)
+        val dockTintTop = if (liquidNav) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, (28 + (18 * navGlassAmt)).toInt().coerceIn(18, 72))
+            else ColorUtils.setAlphaComponent(Color.WHITE, (118 + (30 * navGlassAmt)).toInt().coerceIn(96, 185))
+        } else if (aggrGlass) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#222430"), 88)
             else ColorUtils.setAlphaComponent(Color.WHITE, 124)
         } else if (palette.isDark) {
@@ -1642,7 +1648,10 @@ class MainActivity : AppCompatActivity() {
         } else {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
-        val dockTintBot = if (aggrGlass) {
+        val dockTintBot = if (liquidNav) {
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), (84 + (20 * (1f - navGlassAmt.coerceAtMost(1f)))).toInt().coerceIn(66, 118))
+            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), (92 + (24 * navGlassAmt)).toInt().coerceIn(82, 156))
+        } else if (aggrGlass) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 98)
             else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 96)
         } else if (palette.isDark) {
@@ -1650,7 +1659,13 @@ class MainActivity : AppCompatActivity() {
         } else {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
-        val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 145)
+        val dockStrokeAlpha = if (liquidNav) {
+            (navBorderPct * if (palette.isDark) 175f else 220f).toInt().coerceIn(0, 230)
+        } else {
+            if (palette.isDark) 58 else 145
+        }
+        val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, dockStrokeAlpha)
+        val dockStrokeW = if (dockStrokeAlpha > 0) (if (liquidNav) 1.25f * d else 1f) else 0f
         val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
@@ -1668,9 +1683,9 @@ class MainActivity : AppCompatActivity() {
             tintTop = dockTintTop,
             tintBottom = dockTintBot,
             strokeColor = dockStroke,
-            strokeWidthPx = 1f,
+            strokeWidthPx = dockStrokeW,
             fallbackBgColor = dockFallback,
-            aggressive = aggrGlass
+            aggressive = aggrGlass || liquidNav
         )
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = 2f * d
@@ -5597,6 +5612,13 @@ class MainActivity : AppCompatActivity() {
     private fun showAboutCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize About Tab",
+            toggles = listOf(
+                CompactToggleSpec(
+                    label = "Liquid Glass",
+                    initial = prefs.liquidGlassTabsEnabled,
+                    defaultVal = true
+                ) { prefs.liquidGlassTabsEnabled = it; prefs.aggressiveGlassBlur = it }
+            ),
             sliders = listOf(
                 CompactSliderSpec("Avatar Size", 68, 120, prefs.aboutAvatarSizeDp, 92, " dp") {
                     prefs.aboutAvatarSizeDp = it
@@ -5636,6 +5658,13 @@ class MainActivity : AppCompatActivity() {
             onLiveRefresh = {
                 folderAdapter.notifyDataSetChanged()
             },
+            toggles = listOf(
+                CompactToggleSpec(
+                    label = "Liquid Glass",
+                    initial = prefs.liquidGlassTabsEnabled,
+                    defaultVal = true
+                ) { prefs.liquidGlassTabsEnabled = it; prefs.aggressiveGlassBlur = it }
+            ),
             sliders = listOf(
                 CompactSliderSpec("Folder Card H", 50, 200, prefs.folderCardHeightDp, 126, " dp", setOf(0, 1)) {
                     prefs.folderCardHeightDp = it
@@ -5715,6 +5744,11 @@ class MainActivity : AppCompatActivity() {
                 videoAdapter.notifyDataSetChanged()
             },
             toggles = listOf(
+                CompactToggleSpec(
+                    label = "Liquid Glass",
+                    initial = prefs.liquidGlassTabsEnabled,
+                    defaultVal = true
+                ) { prefs.liquidGlassTabsEnabled = it; prefs.aggressiveGlassBlur = it },
                 CompactToggleSpec(
                     label = "Size Blur Pill (+12%)",
                     initial = prefs.videoSizePillEnabled,

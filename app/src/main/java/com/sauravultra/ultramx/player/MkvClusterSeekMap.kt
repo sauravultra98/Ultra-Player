@@ -125,8 +125,41 @@ class MkvClusterSeekMap(
             floor to ceil
         }
 
-        val firstPt = floorPt ?: findFirstCluster() ?: SeekPoint.START
-        val secondPt = ceilPt ?: firstPt
+        var firstPt = floorPt ?: findFirstCluster() ?: SeekPoint.START
+        // Guard against VBR/sparse-cluster stalls where binary search leaves firstPt far behind
+        // (e.g. 219s behind -> ExoPlayer silently decodes 5000+ frames causing a 7.5s startup freeze).
+        if (clampedUs - firstPt.timeUs > 15_000_000L && firstPt.position < fileLen - 1024L * 1024L) {
+            try {
+                RandomAccessFile(file, "r").use { raf ->
+                    val hopBuf = ByteArray(2 * 1024 * 1024)
+                    var scanPos = firstPt.position + (4 * 1024 * 1024L)
+                    var maxHops = 16
+                    while (scanPos < fileLen - 64L && maxHops-- > 0) {
+                        val hit = findBestClusterInWindow(raf, hopBuf, scanPos, clampedUs, hopBuf.size)
+                        val updatedFloor = synchronized(clusterCache) { clusterCache.floorEntry(clampedUs) }
+                        if (updatedFloor != null && updatedFloor.key > firstPt.timeUs) {
+                            firstPt = SeekPoint(updatedFloor.key, updatedFloor.value)
+                        }
+                        if (clampedUs - firstPt.timeUs <= 10_000_000L) break
+                        if (hit != null && hit.timeUs > clampedUs) {
+                            // Crossed target: binary-probe halfway back once
+                            val midPos = (firstPt.position + hit.position) / 2L
+                            findBestClusterInWindow(raf, hopBuf, midPos, clampedUs, hopBuf.size)
+                            val finalFloor = synchronized(clusterCache) { clusterCache.floorEntry(clampedUs) }
+                            if (finalFloor != null && finalFloor.key > firstPt.timeUs) {
+                                firstPt = SeekPoint(finalFloor.key, finalFloor.value)
+                            }
+                            break
+                        }
+                        scanPos += (12 * 1024 * 1024L)
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        val secondPt = synchronized(clusterCache) {
+            clusterCache.ceilingEntry(clampedUs)?.let { SeekPoint(it.key, it.value) }
+        } ?: ceilPt ?: firstPt
         onSeekResolved?.invoke(clampedUs / 1000L, firstPt.timeUs / 1000L, firstPt.position)
         return if (secondPt.timeUs != firstPt.timeUs) {
             SeekMap.SeekPoints(firstPt, secondPt)
