@@ -144,23 +144,26 @@ class FrostedGlassBackdropDrawable(
         if (liquidGlass && bmp != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             val rs = runtimeShader as? android.graphics.RuntimeShader
             if (rs != null) {
-                val bShader = android.graphics.BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                shaderMatrix.reset()
-                shaderMatrix.setScale(w.toFloat() / bmp.width.toFloat(), h.toFloat() / bmp.height.toFloat())
-                shaderMatrix.postTranslate(boundsF.left, boundsF.top)
-                bShader.setLocalMatrix(shaderMatrix)
-                rs.setInputShader("uInput", bShader)
-                rs.setFloatUniform("uSize", w.toFloat(), h.toFloat())
-                rs.setFloatUniform("uOffset", boundsF.left, boundsF.top)
-                rs.setFloatUniform("uRadius", r)
-                rs.setFloatUniform("uIntensity", glassIntensity.coerceIn(0f, 3.0f))
-                rs.setFloatUniform("uBorder", glassBorder.coerceIn(0f, 1.0f))
-                agslPaint.shader = rs
-                val save = canvas.save()
-                canvas.clipPath(clipPath)
-                canvas.drawRoundRect(boundsF, r, r, agslPaint)
-                canvas.restoreToCount(save)
-                return
+                val drewAgsl = runCatching {
+                    val bShader = android.graphics.BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                    shaderMatrix.reset()
+                    shaderMatrix.setScale(w.toFloat() / bmp.width.toFloat(), h.toFloat() / bmp.height.toFloat())
+                    shaderMatrix.postTranslate(boundsF.left, boundsF.top)
+                    bShader.setLocalMatrix(shaderMatrix)
+                    rs.setInputShader("uInput", bShader)
+                    rs.setFloatUniform("uSize", w.toFloat(), h.toFloat())
+                    rs.setFloatUniform("uOffset", boundsF.left, boundsF.top)
+                    rs.setFloatUniform("uRadius", r)
+                    rs.setFloatUniform("uIntensity", glassIntensity.coerceIn(0f, 3.0f))
+                    rs.setFloatUniform("uBorder", glassBorder.coerceIn(0f, 1.0f))
+                    agslPaint.shader = rs
+                    val save = canvas.save()
+                    canvas.clipPath(clipPath)
+                    canvas.drawRoundRect(boundsF, r, r, agslPaint)
+                    canvas.restoreToCount(save)
+                    true
+                }.getOrDefault(false)
+                if (drewAgsl) return
             }
         }
 
@@ -242,21 +245,23 @@ class FrostedGlassBackdropDrawable(
                 // Curved-bezel optical lens refraction
                 float refractPx = rimMask * rimMask * 14.0 * glassAmt;
                 float2 samplePt = clamp(fragCoord - rimNormal * refractPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0));
-                half3 base = uInput.eval(samplePt).rgb;
+                half4 base4 = uInput.eval(samplePt);
+                float3 base = float3(base4.rgb);
 
                 // Subtle chromatic prism dispersion along curved glass lip
                 float dispPx = rimMask * 2.8 * glassAmt;
                 if (dispPx > 0.05) {
-                    float rCh = uInput.eval(clamp(samplePt - rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).r;
-                    float bCh = uInput.eval(clamp(samplePt + rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).b;
-                    base.r = mix(base.r, rCh, clamp(0.45 * rimMask * glassAmt, 0.0, 0.85));
-                    base.b = mix(base.b, bCh, clamp(0.45 * rimMask * glassAmt, 0.0, 0.85));
+                    float rCh = float(uInput.eval(clamp(samplePt - rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).r);
+                    float bCh = float(uInput.eval(clamp(samplePt + rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).b);
+                    float dMix = clamp(0.45 * rimMask * glassAmt, 0.0, 0.85);
+                    base.r = mix(base.r, rCh, dMix);
+                    base.b = mix(base.b, bCh, dMix);
                 }
 
                 // Liquid glass saturation vibrancy + airy sheen
-                float luma = dot(float3(base), float3(0.2126, 0.7152, 0.0722));
-                float3 vibrant = clamp(mix(float3(luma), float3(base), 1.16 + 0.14 * min(glassAmt, 1.5)), 0.0, 1.0);
-                float3 frosted = mix(vibrant, float3(0.97), 0.04 + 0.04 * min(glassAmt, 1.5));
+                float luma = dot(base, float3(0.2126, 0.7152, 0.0722));
+                float3 vibrant = clamp(mix(float3(luma), base, 1.16 + 0.14 * min(glassAmt, 1.5)), 0.0, 1.0);
+                float3 frosted = mix(vibrant, float3(0.97), 0.06 + 0.04 * min(glassAmt, 1.5));
 
                 // Directional Fresnel specular rim highlight (ColorOS 17 curved glass edge)
                 float edgeLine = smoothstep(-3.2, -0.35, d);
@@ -265,7 +270,8 @@ class FrostedGlassBackdropDrawable(
                 float spec = (edgeLine * (0.28 + 0.62 * topLeft + 0.26 * botRight) * borderAmt + rimMask * 0.07 * topLeft) * min(glassAmt, 1.8);
                 frosted = clamp(frosted + float3(spec), 0.0, 1.0);
 
-                return half4(frosted, 1.0);
+                float outA = max(float(base4.a), 0.86);
+                return half4(half3(frosted * outA), half(outA));
             }
         """
     }
@@ -298,7 +304,8 @@ class FrostedGlassBackdropDrawable(
 
         isCapturing = true
         try {
-            bmp.eraseColor(Color.TRANSPARENT)
+            val opaqueFallback = Color.rgb(Color.red(fallbackBgColor), Color.green(fallbackBgColor), Color.blue(fallbackBgColor))
+            bmp.eraseColor(opaqueFallback)
             val cSave = cc.save()
             cc.scale(bw.toFloat() / w.toFloat(), bh.toFloat() / h.toFloat())
             cc.translate(-dx, -dy)
