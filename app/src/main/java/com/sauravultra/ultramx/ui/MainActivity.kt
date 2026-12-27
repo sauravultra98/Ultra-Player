@@ -2071,6 +2071,8 @@ class MainActivity : AppCompatActivity() {
             Triple(Tab.THEMES, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams)),
             Triple(Tab.ABOUT, b.navAbout, Pair(b.ivNavAbout, b.tvNavAbout))
         )
+        val selectedContainer = tabs.firstOrNull { it.first == currentTab }?.second
+        val prevNavX = (b.bottomNavContainer.tag as? Float) ?: -1f
         tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
             val (iv, tv) = icons
@@ -2099,19 +2101,40 @@ class MainActivity : AppCompatActivity() {
                 }
                 container.elevation = 0f
                 container.animate().cancel()
-                container.scaleX = 0.92f
-                container.scaleY = 0.92f
-                container.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(220L)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(1.35f))
-                    .withLayer()
-                    .start()
+                val curX = container.x
+                val deltaX = if (prevNavX >= 0f && curX != prevNavX && container.width > 0) {
+                    (prevNavX - curX).coerceIn(-container.width * 3f, container.width * 3f)
+                } else {
+                    0f
+                }
+                if (deltaX != 0f) {
+                    container.translationX = deltaX
+                    container.scaleX = 1.20f
+                    container.scaleY = 0.88f
+                    container.animate()
+                        .translationX(0f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(280L)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                        .withLayer()
+                        .start()
+                } else {
+                    container.scaleX = 0.92f
+                    container.scaleY = 0.92f
+                    container.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(220L)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.35f))
+                        .withLayer()
+                        .start()
+                }
             } else {
                 container.background = null
                 container.elevation = 0f
                 container.animate().cancel()
+                container.translationX = 0f
                 container.scaleX = 1f
                 container.scaleY = 1f
             }
@@ -2146,6 +2169,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        selectedContainer?.let { b.bottomNavContainer.tag = it.x }
     }
 
     private var filterChipsHiddenByLogo = false

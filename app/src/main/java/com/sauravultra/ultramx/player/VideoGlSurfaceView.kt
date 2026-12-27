@@ -557,17 +557,18 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             }
 
             vec3 sampleFrostedBlur(vec2 uv, vec3 baseColor, float strength) {
-                vec2 rad = max(uTexelSize, vec2(0.00125)) * (22.0 * strength);
+                float effStrength = min(strength, 1.75);
+                vec2 rad = max(uTexelSize, vec2(0.0011)) * (14.5 * effStrength);
                 // 64-tap deterministic Vogel/golden-angle Gaussian disk:
-                // silky frosted blur without dotty undersampling or extra GPU cost.
-                vec3 acc = baseColor * 0.40;
-                float total = 0.40;
+                // overlapping kernels for silky noise-free frosted blur on popups and bars.
+                vec3 acc = baseColor * 0.55;
+                float total = 0.55;
                 float angleStep = 2.3999632;
                 for (int i = 1; i <= 64; i++) {
                     float fi = float(i);
                     float r = sqrt(fi / 64.0);
                     float a = fi * angleStep;
-                    float w = exp(-1.35 * r * r);
+                    float w = exp(-1.95 * r * r);
                     vec2 offset = vec2(cos(a), sin(a)) * rad * r;
                     acc += texture2D(sTexture, clamp(uv + offset, 0.0, 1.0)).rgb * w;
                     total += w;
@@ -608,10 +609,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 } else if (hudMask > 0.01) {
                     vec2 sampleUv = vTexCoord;
                     float glassAmt = clamp(uHudGlassIntensity, 0.0, 3.0);
+                    float gSafe = min(glassAmt, 1.35);
                     float rimMask = 0.0;
                     vec2 rimNormal = vec2(0.0, -1.0);
-                    if (glassAmt > 0.01) {
-                        float bevelPx = clamp(min(bestB.x, bestB.y) * 0.42, 10.0, 28.0);
+                    if (gSafe > 0.01) {
+                        float bevelPx = clamp(min(bestB.x, bestB.y) * 0.30, 8.0, 22.0);
                         rimMask = smoothstep(-bevelPx, 0.0, bestDist);
                         float eps = 2.0;
                         float dx = sdRoundedBox(bestP + vec2(eps, 0.0), bestB, bestR) - sdRoundedBox(bestP - vec2(eps, 0.0), bestB, bestR);
@@ -619,34 +621,35 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         vec2 grad = vec2(dx, dy);
                         float glen = length(grad);
                         if (glen > 0.0001) rimNormal = grad / glen;
-                        // Curved-glass lens refraction along bezel
-                        float refractMag = rimMask * rimMask * 0.018 * glassAmt;
+                        // Smooth subtle curved-glass lens refraction along bezel
+                        float refractMag = rimMask * rimMask * 0.0085 * gSafe;
                         sampleUv = clamp(vTexCoord - rimNormal * refractMag, 0.0, 1.0);
                     }
                     vec3 baseSample = texture2D(sTexture, sampleUv).rgb;
                     vec3 blurred = uHudBlurStrength > 0.01
                         ? sampleFrostedBlur(sampleUv, baseSample, uHudBlurStrength)
                         : baseSample;
-                    if (glassAmt > 0.01) {
-                        // Subtle chromatic prism dispersion along curved glass lip
-                        float disp = rimMask * 0.0032 * glassAmt;
+                    if (gSafe > 0.01) {
+                        // Subtle clean chromatic prism sheen (no neon blotches)
+                        float disp = rimMask * 0.0016 * gSafe;
                         if (disp > 0.0001) {
                             float rCh = texture2D(sTexture, clamp(sampleUv - rimNormal * disp, 0.0, 1.0)).r;
                             float bCh = texture2D(sTexture, clamp(sampleUv + rimNormal * disp, 0.0, 1.0)).b;
-                            blurred.r = mix(blurred.r, rCh, 0.42 * rimMask * glassAmt);
-                            blurred.b = mix(blurred.b, bCh, 0.42 * rimMask * glassAmt);
+                            float dMix = clamp(0.18 * rimMask * gSafe, 0.0, 0.24);
+                            blurred.r = mix(blurred.r, rCh, dMix);
+                            blurred.b = mix(blurred.b, bCh, dMix);
                         }
                     }
                     float luma = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
-                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.16 + 0.16 * glassAmt), 0.0, 1.0);
-                    vec3 frosted = mix(vibrant, vec3(0.97), 0.06 + 0.05 * glassAmt);
-                    if (glassAmt > 0.01) {
+                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.12 + 0.12 * gSafe), 0.0, 1.0);
+                    vec3 frosted = mix(vibrant, vec3(0.97), 0.05 + 0.03 * gSafe);
+                    if (gSafe > 0.01) {
                         // Fresnel specular rim highlight (ColorOS 17 liquid glass edge)
                         float borderAmt = clamp(uHudGlassBorder, 0.0, 1.0);
-                        float edgeLine = smoothstep(-3.0, -0.4, bestDist);
+                        float edgeLine = smoothstep(-2.6, -0.35, bestDist);
                         float topLeft = clamp(dot(rimNormal, normalize(vec2(-0.62, -0.78))), 0.0, 1.0);
                         float botRight = clamp(dot(rimNormal, normalize(vec2(0.62, 0.78))), 0.0, 1.0);
-                        float spec = (edgeLine * (0.28 + 0.58 * topLeft + 0.24 * botRight) * borderAmt + rimMask * 0.06 * topLeft) * glassAmt;
+                        float spec = (edgeLine * (0.24 + 0.52 * topLeft + 0.20 * botRight) * borderAmt + rimMask * 0.045 * topLeft) * gSafe;
                         frosted = clamp(frosted + vec3(spec), 0.0, 1.0);
                     }
                     color = mix(color, frosted, hudMask);
