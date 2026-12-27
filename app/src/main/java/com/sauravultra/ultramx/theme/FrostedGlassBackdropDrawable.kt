@@ -29,7 +29,8 @@ class FrostedGlassBackdropDrawable(
     private val strokeColor: Int,
     private val strokeWidthPx: Float,
     private val fallbackBgColor: Int,
-    private val aggressive: Boolean = false
+    private val aggressive: Boolean = false,
+    private val liquidGlass: Boolean = false
 ) : Drawable() {
 
     private var scaledBitmap: Bitmap? = null
@@ -39,6 +40,10 @@ class FrostedGlassBackdropDrawable(
     private var lastCaptureMs = 0L
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val innerRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+    }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
@@ -46,6 +51,7 @@ class FrostedGlassBackdropDrawable(
     private val boundsF = RectF()
     private val srcRect = Rect()
     private val dstRect = RectF()
+    private val rimRect = RectF()
     private val targetLoc = IntArray(2)
     private val sourceLoc = IntArray(2)
     private var isCapturing = false
@@ -60,6 +66,44 @@ class FrostedGlassBackdropDrawable(
             0f, boundsF.top, 0f, boundsF.bottom,
             tintTop, tintBottom, Shader.TileMode.CLAMP
         )
+        if (liquidGlass) {
+            sheenPaint.shader = LinearGradient(
+                0f, boundsF.top, 0f, boundsF.bottom,
+                intArrayOf(
+                    Color.argb(92, 255, 255, 255),
+                    Color.argb(14, 255, 255, 255),
+                    Color.TRANSPARENT,
+                    Color.argb(26, 255, 255, 255)
+                ),
+                floatArrayOf(0f, 0.20f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            val baseA = Color.alpha(strokeColor).coerceIn(0, 255)
+            strokePaint.shader = LinearGradient(
+                0f, boundsF.top, 0f, boundsF.bottom,
+                intArrayOf(
+                    Color.argb(baseA, 255, 255, 255),
+                    Color.argb((baseA * 0.26f).toInt(), 255, 255, 255),
+                    Color.argb((baseA * 0.78f).toInt(), 220, 238, 255)
+                ),
+                floatArrayOf(0f, 0.50f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            innerRimPaint.shader = LinearGradient(
+                0f, boundsF.top, 0f, boundsF.bottom,
+                intArrayOf(
+                    Color.argb((baseA * 0.65f).toInt(), 255, 255, 255),
+                    Color.argb((baseA * 0.12f).toInt(), 255, 255, 255),
+                    Color.argb((baseA * 0.42f).toInt(), 200, 230, 255)
+                ),
+                floatArrayOf(0f, 0.48f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            sheenPaint.shader = null
+            strokePaint.shader = null
+            innerRimPaint.shader = null
+        }
     }
 
     fun forceRefresh() {
@@ -86,25 +130,43 @@ class FrostedGlassBackdropDrawable(
 
         if (bmp != null) {
             srcRect.set(0, 0, bmp.width, bmp.height)
-            dstRect.set(boundsF)
-            canvas.drawBitmap(bmp, srcRect, dstRect, paint)
+            if (liquidGlass) {
+                // Subtle curved-lens magnification pass for ColorOS 17 refraction depth
+                val padX = w * 0.032f
+                val padY = h * 0.032f
+                dstRect.set(boundsF.left - padX, boundsF.top - padY, boundsF.right + padX, boundsF.bottom + padY)
+                canvas.drawBitmap(bmp, srcRect, dstRect, paint)
+            } else {
+                dstRect.set(boundsF)
+                canvas.drawBitmap(bmp, srcRect, dstRect, paint)
+            }
         }
 
         canvas.drawRoundRect(boundsF, r, r, tintPaint)
+        if (liquidGlass) {
+            canvas.drawRoundRect(boundsF, r, r, sheenPaint)
+            val baseA = Color.alpha(strokeColor)
+            if (baseA > 0) {
+                val inset = strokeWidthPx + 1.4f
+                rimRect.set(boundsF.left + inset, boundsF.top + inset, boundsF.right - inset, boundsF.bottom - inset)
+                innerRimPaint.strokeWidth = 1.1f
+                canvas.drawRoundRect(rimRect, (r - inset).coerceAtLeast(0f), (r - inset).coerceAtLeast(0f), innerRimPaint)
+            }
+        }
         canvas.restoreToCount(save)
 
         if (strokeWidthPx > 0f && Color.alpha(strokeColor) > 0) {
-            strokePaint.color = strokeColor
+            if (!liquidGlass) strokePaint.color = strokeColor
             strokePaint.strokeWidth = strokeWidthPx
             val half = strokeWidthPx * 0.5f
-            val strokeRect = RectF(
+            rimRect.set(
                 boundsF.left + half,
                 boundsF.top + half,
                 boundsF.right - half,
                 boundsF.bottom - half
             )
             val sr = (r - half).coerceAtLeast(0f)
-            canvas.drawRoundRect(strokeRect, sr, sr, strokePaint)
+            canvas.drawRoundRect(rimRect, sr, sr, strokePaint)
         }
     }
 

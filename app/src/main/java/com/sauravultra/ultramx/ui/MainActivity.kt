@@ -1638,8 +1638,8 @@ class MainActivity : AppCompatActivity() {
         val navGlassAmt = (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f)
         val navBorderPct = (prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f)
         val dockTintTop = if (liquidNav) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, (28 + (18 * navGlassAmt)).toInt().coerceIn(18, 72))
-            else ColorUtils.setAlphaComponent(Color.WHITE, (118 + (30 * navGlassAmt)).toInt().coerceIn(96, 185))
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, (18 + (10 * navGlassAmt)).toInt().coerceIn(14, 52))
+            else ColorUtils.setAlphaComponent(Color.WHITE, (64 + (18 * navGlassAmt)).toInt().coerceIn(52, 128))
         } else if (aggrGlass) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#222430"), 88)
             else ColorUtils.setAlphaComponent(Color.WHITE, 124)
@@ -1649,8 +1649,8 @@ class MainActivity : AppCompatActivity() {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
         val dockTintBot = if (liquidNav) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), (84 + (20 * (1f - navGlassAmt.coerceAtMost(1f)))).toInt().coerceIn(66, 118))
-            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), (92 + (24 * navGlassAmt)).toInt().coerceIn(82, 156))
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#0D1017"), (58 + (12 * (1f - navGlassAmt.coerceAtMost(1f)))).toInt().coerceIn(44, 88))
+            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF4FF"), (48 + (14 * navGlassAmt.coerceAtMost(1.5f))).toInt().coerceIn(38, 92))
         } else if (aggrGlass) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 98)
             else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 96)
@@ -1660,12 +1660,12 @@ class MainActivity : AppCompatActivity() {
             ColorUtils.setAlphaComponent(Color.parseColor("#EDF1F7"), (alphaByte - 10).coerceAtLeast(125))
         }
         val dockStrokeAlpha = if (liquidNav) {
-            (navBorderPct * if (palette.isDark) 175f else 220f).toInt().coerceIn(0, 230)
+            (navBorderPct * if (palette.isDark) 195f else 230f).toInt().coerceIn(0, 240)
         } else {
             if (palette.isDark) 58 else 145
         }
         val dockStroke = ColorUtils.setAlphaComponent(Color.WHITE, dockStrokeAlpha)
-        val dockStrokeW = if (dockStrokeAlpha > 0) (if (liquidNav) 1.25f * d else 1f) else 0f
+        val dockStrokeW = if (dockStrokeAlpha > 0) (if (liquidNav) 1.35f * d else 1f) else 0f
         val dockFallback = if (palette.isDark) Color.parseColor("#0A0A0E") else Color.parseColor("#EAEEF4")
         val dockSourceProvider: () -> View? = {
             when {
@@ -1685,7 +1685,8 @@ class MainActivity : AppCompatActivity() {
             strokeColor = dockStroke,
             strokeWidthPx = dockStrokeW,
             fallbackBgColor = dockFallback,
-            aggressive = aggrGlass || liquidNav
+            aggressive = aggrGlass || liquidNav,
+            liquidGlass = liquidNav
         )
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = 2f * d

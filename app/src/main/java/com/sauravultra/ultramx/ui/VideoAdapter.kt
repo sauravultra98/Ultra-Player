@@ -520,7 +520,8 @@ class FolderAdapter(
                         strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, fEffBorder),
                         strokeWidthPx = if (fEffBorder > 0) (if (fLiquid) 1.25f * d else 1f) else 0f,
                         fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * fBlurFactor).toInt().coerceIn(0, 180)),
-                        aggressive = fLiquid
+                        aggressive = fLiquid,
+                        liquidGlass = fLiquid
                     )
                     footer.background = footerBlur
 
@@ -1816,7 +1817,8 @@ class VideoAdapter(
                 strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, vEffBorder),
                 strokeWidthPx = if (vEffBorder > 0) (if (vLiquid) 1.25f * d else 1f) else 0f,
                 fallbackBgColor = ColorUtils.setAlphaComponent(Color.parseColor("#2A2F3A"), (120 * vBlurFactor).toInt().coerceIn(0, 180)),
-                aggressive = vLiquid
+                aggressive = vLiquid,
+                liquidGlass = vLiquid
             )
             b.glassFooter.background = footerDrawable
             b.glassFooter.elevation = 6f * d
