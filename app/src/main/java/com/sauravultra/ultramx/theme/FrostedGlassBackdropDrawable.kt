@@ -58,19 +58,6 @@ class FrostedGlassBackdropDrawable(
     private val sourceLoc = IntArray(2)
     private var isCapturing = false
 
-    // Android 13+ (API 33) real GPU Liquid Glass AGSL shader matching VideoGlSurfaceView.kt
-    private var runtimeShader: Any? = null
-    private val shaderMatrix = android.graphics.Matrix()
-    private val agslPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    init {
-        if (liquidGlass && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            runtimeShader = runCatching {
-                android.graphics.RuntimeShader(LIQUID_GLASS_AGSL)
-            }.getOrNull()
-        }
-    }
-
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         boundsF.set(bounds)
@@ -140,33 +127,7 @@ class FrostedGlassBackdropDrawable(
             null
         }
 
-        // Fast GPU AGSL Liquid Glass path on Android 13+ (identical optics to VideoGlSurfaceView.kt)
-        if (liquidGlass && bmp != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            val rs = runtimeShader as? android.graphics.RuntimeShader
-            if (rs != null) {
-                val drewAgsl = runCatching {
-                    val bShader = android.graphics.BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                    shaderMatrix.reset()
-                    shaderMatrix.setScale(w.toFloat() / bmp.width.toFloat(), h.toFloat() / bmp.height.toFloat())
-                    shaderMatrix.postTranslate(boundsF.left, boundsF.top)
-                    bShader.setLocalMatrix(shaderMatrix)
-                    rs.setInputShader("uInput", bShader)
-                    rs.setFloatUniform("uSize", w.toFloat(), h.toFloat())
-                    rs.setFloatUniform("uOffset", boundsF.left, boundsF.top)
-                    rs.setFloatUniform("uRadius", r)
-                    rs.setFloatUniform("uIntensity", glassIntensity.coerceIn(0f, 3.0f))
-                    rs.setFloatUniform("uBorder", glassBorder.coerceIn(0f, 1.0f))
-                    agslPaint.shader = rs
-                    val save = canvas.save()
-                    canvas.clipPath(clipPath)
-                    canvas.drawRoundRect(boundsF, r, r, agslPaint)
-                    canvas.restoreToCount(save)
-                    true
-                }.getOrDefault(false)
-                if (drewAgsl) return
-            }
-        }
-
+        // Reliable hardware-accelerated Canvas Liquid Glass path (never blacks out on vendor GPUs)
         val save = canvas.save()
         canvas.clipPath(clipPath)
 

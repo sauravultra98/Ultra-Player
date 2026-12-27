@@ -2074,7 +2074,7 @@ class MainActivity : AppCompatActivity() {
         tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
             val (iv, tv) = icons
-            val color = if (selected) palette.primary else palette.textSecondary
+            val color = if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 232)
             if (tab == Tab.ABOUT && prefs.userAvatarUri.isNotBlank()) {
                 iv.clearColorFilter()
             } else {
@@ -2083,22 +2083,18 @@ class MainActivity : AppCompatActivity() {
             tv.setTextColor(color)
             if (selected) {
                 val d = resources.displayMetrics.density
-                val pillColors = if (palette.isDark) {
-                    intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 34), ColorUtils.setAlphaComponent(Color.WHITE, 14))
-                } else {
-                    intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 168), ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 118))
-                }
-                val pillStroke = if (palette.isDark) {
-                    ColorUtils.setAlphaComponent(Color.WHITE, 58)
-                } else {
-                    ColorUtils.setAlphaComponent(Color.WHITE, 145)
-                }
+                val pillBorderPct = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+                val pillColors = intArrayOf(
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 118),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 18 else 56)
+                )
+                val pillStroke = ColorUtils.setAlphaComponent(Color.WHITE, (pillBorderPct * 185f).toInt().coerceIn(32, 220))
                 container.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     pillColors
                 ).apply {
                     cornerRadius = 999f * d
-                    setStroke(1, pillStroke)
+                    setStroke((1f * d).toInt().coerceAtLeast(1), pillStroke)
                 }
                 container.elevation = 0f
             } else {
