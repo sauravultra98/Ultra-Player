@@ -629,7 +629,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
             val tx = 1f / blurW.toFloat()
             val ty = 1f / blurH.toFloat()
-            val scale = strength.coerceIn(0.4f, 2.2f)
+            val scale = strength.coerceIn(0.65f, 3.2f)
 
             // Iteration 1: H -> A, V -> B
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
@@ -643,15 +643,26 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.0f * scale))
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-            // Iteration 2: wider creamy Gaussian for buttery frosted glass on popups
+            // Iteration 2: wider creamy Gaussian
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
-            GLES20.glUniform2f(blurUDirLoc, tx * (1.75f * scale), 0f)
+            GLES20.glUniform2f(blurUDirLoc, tx * (1.85f * scale), 0f)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
-            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.75f * scale))
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.85f * scale))
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            // Iteration 3: deep ColorOS liquid glass diffusion (zero grain, buttery smooth)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
+            GLES20.glUniform2f(blurUDirLoc, tx * (2.75f * scale), 0f)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (2.75f * scale))
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
             // Restore screen framebuffer & viewport

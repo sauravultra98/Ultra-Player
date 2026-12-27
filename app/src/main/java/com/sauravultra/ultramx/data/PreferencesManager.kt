@@ -777,6 +777,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("liquid_glass_tabs_enabled", true)
         set(value) = prefs.edit().putBoolean("liquid_glass_tabs_enabled", value).apply()
 
+    var playerTitleBarIconsHidden: Boolean
+        get() = prefs.getBoolean("player_title_bar_icons_hidden", false)
+        set(value) = prefs.edit().putBoolean("player_title_bar_icons_hidden", value).apply()
+
     var aggressiveGlassBlur: Boolean
         get() = prefs.getBoolean(KEY_AGGRESSIVE_GLASS_BLUR, true)
         set(value) = prefs.edit().putBoolean(KEY_AGGRESSIVE_GLASS_BLUR, value).apply()

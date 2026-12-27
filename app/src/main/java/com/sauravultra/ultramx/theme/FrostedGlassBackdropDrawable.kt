@@ -348,6 +348,7 @@ class FrostedGlassBackdropDrawable(
                 val pixels = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
                 val tmp = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
                 bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
+                boxBlurArrays(pixels, tmp, bw, bh, radius = 3)
                 boxBlurArrays(pixels, tmp, bw, bh, radius = 2)
                 val rScaled = (min(cornerRadiusPx, min(w.toFloat(), h.toFloat()) * 0.5f) * (bw.toFloat() / w.toFloat()))
                 applyLiquidGlassOptics(pixels, tmp, bw, bh, rScaled, glassIntensity, glassBorder)

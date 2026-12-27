@@ -586,15 +586,14 @@ class PlayerActivity : AppCompatActivity() {
         return ((containerH - targetVisibleHeight) / 2f).toInt().coerceAtLeast(0)
     }
 
-    private var titleBarIconsHidden: Boolean = false
-
     private fun applyTitleBarIconsVisibility() {
-        b.btnPipWindow.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
-        b.btnFilters.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
-        b.btnAudio.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("audio")) View.VISIBLE else View.GONE
-        b.btnSubtitles.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
-        b.btnPip.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
-        b.btnDecoder.visibility = if (!titleBarIconsHidden && prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
+        val hidden = prefs.playerTitleBarIconsHidden
+        b.btnPipWindow.visibility = if (!hidden && prefs.isTitleIconVisible("pip_window")) View.VISIBLE else View.GONE
+        b.btnFilters.visibility = if (!hidden && prefs.isTitleIconVisible("filters")) View.VISIBLE else View.GONE
+        b.btnAudio.visibility = if (!hidden && prefs.isTitleIconVisible("audio")) View.VISIBLE else View.GONE
+        b.btnSubtitles.visibility = if (!hidden && prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
+        b.btnPip.visibility = if (!hidden && prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
+        b.btnDecoder.visibility = if (!hidden && prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
     }
 
     private var lastCinemaOffsetPx: Int = 0
@@ -1963,7 +1962,7 @@ class PlayerActivity : AppCompatActivity() {
             this,
             object : android.view.GestureDetector.SimpleOnGestureListener() {
                 override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
-                    titleBarIconsHidden = !titleBarIconsHidden
+                    prefs.playerTitleBarIconsHidden = !prefs.playerTitleBarIconsHidden
                     b.playerTopBar.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                     applyTitleBarIconsVisibility()
                     scheduleHideControls()
