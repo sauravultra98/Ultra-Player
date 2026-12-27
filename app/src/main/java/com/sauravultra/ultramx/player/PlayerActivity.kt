@@ -3127,29 +3127,34 @@ class PlayerActivity : AppCompatActivity() {
                         canvas.drawRect(left, top, right, bot, paint)
                         paint.shader = null
 
-                        // Glowing red liquid progress fill
+                        // Subtle outer red glow behind filled liquid
                         val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
                         if (fillW > 0f) {
                             val fx = left + fillW
+                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF1E42"), 115)
+                            fillRect.set(left, top - 2f * d, fx + 1f * d, bot + 2f * d)
+                            canvas.drawRoundRect(fillRect, r + 2f * d, r + 2f * d, paint)
+
+                            // Vivid prominent red liquid progress fill
                             paint.shader = android.graphics.LinearGradient(
                                 left, top, fx, bot,
                                 intArrayOf(
-                                    Color.parseColor("#FF4D6D"),
-                                    Color.parseColor("#E11D48"),
-                                    Color.parseColor("#BE123C")
+                                    Color.parseColor("#FF1E42"),
+                                    Color.parseColor("#E6002E"),
+                                    Color.parseColor("#FF3355")
                                 ),
-                                floatArrayOf(0f, 0.55f, 1f),
+                                floatArrayOf(0f, 0.50f, 1f),
                                 android.graphics.Shader.TileMode.CLAMP
                             )
                             fillRect.set(left, top, fx, bot)
                             canvas.drawRoundRect(fillRect, r, r, paint)
                             paint.shader = null
 
-                            // Glossy upper specular liquid sheen
-                            val sheenH = (hPx * 0.38f).coerceAtLeast(1.5f)
+                            // Crisp subtle specular highlight (keeps red rich and non-washed)
+                            val sheenH = (hPx * 0.24f).coerceAtLeast(1.5f)
                             paint.shader = android.graphics.LinearGradient(
                                 0f, top, 0f, top + sheenH,
-                                ColorUtils.setAlphaComponent(Color.WHITE, 145),
+                                ColorUtils.setAlphaComponent(Color.WHITE, 72),
                                 Color.TRANSPARENT,
                                 android.graphics.Shader.TileMode.CLAMP
                             )
