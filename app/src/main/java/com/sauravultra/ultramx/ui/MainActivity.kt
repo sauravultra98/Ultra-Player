@@ -1649,8 +1649,8 @@ class MainActivity : AppCompatActivity() {
             ColorUtils.setAlphaComponent(Color.WHITE, alphaByte)
         }
         val dockTintBot = if (liquidNav) {
-            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#0A0D14"), 34)
-            else ColorUtils.setAlphaComponent(Color.parseColor("#EEF4FF"), 28)
+            if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#0A0D14"), 88)
+            else ColorUtils.setAlphaComponent(Color.parseColor("#18202E"), 72)
         } else if (aggrGlass) {
             if (palette.isDark) ColorUtils.setAlphaComponent(Color.parseColor("#12131A"), 98)
             else ColorUtils.setAlphaComponent(Color.parseColor("#EEF2F8"), 96)
@@ -2074,27 +2074,28 @@ class MainActivity : AppCompatActivity() {
         tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
             val (iv, tv) = icons
-            val color = if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 232)
+            val color = if (selected) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 245)
             if (tab == Tab.ABOUT && prefs.userAvatarUri.isNotBlank()) {
                 iv.clearColorFilter()
             } else {
                 iv.setColorFilter(color)
             }
             tv.setTextColor(color)
+            tv.setShadowLayer(4f, 0f, 1.5f, ColorUtils.setAlphaComponent(Color.BLACK, if (selected) 90 else 165))
             if (selected) {
                 val d = resources.displayMetrics.density
                 val pillBorderPct = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 val pillColors = intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 52 else 118),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 18 else 56)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 62 else 148),
+                    ColorUtils.setAlphaComponent(if (palette.isDark) Color.parseColor("#181C26") else Color.WHITE, if (palette.isDark) 78 else 112)
                 )
-                val pillStroke = ColorUtils.setAlphaComponent(Color.WHITE, (pillBorderPct * 185f).toInt().coerceIn(32, 220))
+                val pillStroke = ColorUtils.setAlphaComponent(Color.WHITE, (pillBorderPct * 205f).toInt().coerceIn(48, 235))
                 container.background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     pillColors
                 ).apply {
                     cornerRadius = 999f * d
-                    setStroke((1f * d).toInt().coerceAtLeast(1), pillStroke)
+                    setStroke((1.1f * d).toInt().coerceAtLeast(1), pillStroke)
                 }
                 container.elevation = 0f
             } else {
