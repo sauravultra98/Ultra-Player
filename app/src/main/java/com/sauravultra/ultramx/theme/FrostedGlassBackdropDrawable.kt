@@ -172,69 +172,106 @@ class FrostedGlassBackdropDrawable(
         }
     }
 
-    companion object {
-        private const val LIQUID_GLASS_AGSL = """
-            uniform shader uInput;
-            uniform float2 uSize;
-            uniform float2 uOffset;
-            uniform float uRadius;
-            uniform float uIntensity;
-            uniform float uBorder;
+    private fun applyLiquidGlassOptics(bmp: Bitmap, radiusPx: Float, intensity: Float, border: Float) {
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 4 || h <= 4) return
+        val len = w * h
+        val src = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
+        val dst = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
+        bmp.getPixels(src, 0, w, 0, 0, w, h)
 
-            float sdRoundedBox(float2 p, float2 b, float r) {
-                float2 q = abs(p) - b + float2(r);
-                return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-            }
+        val halfW = w * 0.5f
+        val halfH = h * 0.5f
+        val r = min(radiusPx, min(halfW, halfH))
+        val bevelPx = (min(halfW, halfH) * 0.52f).coerceIn(3f, 14f)
+        val glassAmt = intensity.coerceIn(0f, 3.0f)
+        val borderAmt = border.coerceIn(0f, 1.0f)
+        val vib = 1.18f + 0.16f * min(glassAmt, 1.5f)
+        val sheenMix = 0.04f + 0.03f * min(glassAmt, 1.5f)
 
-            half4 main(float2 fragCoord) {
-                float2 local = fragCoord - uOffset;
-                float2 halfSize = max(uSize * 0.5, float2(1.0));
-                float2 p = local - halfSize;
-                float d = sdRoundedBox(p, halfSize, uRadius);
-                float glassAmt = clamp(uIntensity, 0.0, 3.0);
-                float borderAmt = clamp(uBorder, 0.0, 1.0);
+        fun sdf(px: Float, py: Float): Float {
+            val qx = kotlin.math.abs(px) - halfW + r
+            val qy = kotlin.math.abs(py) - halfH + r
+            val mx = if (qx > 0f) qx else 0f
+            val my = if (qy > 0f) qy else 0f
+            val inside = if (qx > qy) qx else qy
+            return (if (inside < 0f) inside else 0f) + kotlin.math.sqrt(mx * mx + my * my) - r
+        }
 
-                float bevelPx = clamp(min(halfSize.x, halfSize.y) * 0.45, 10.0, 34.0);
-                float rimMask = smoothstep(-bevelPx, 0.0, d);
-                float eps = 2.0;
-                float dx = sdRoundedBox(p + float2(eps, 0.0), halfSize, uRadius) - sdRoundedBox(p - float2(eps, 0.0), halfSize, uRadius);
-                float dy = sdRoundedBox(p + float2(0.0, eps), halfSize, uRadius) - sdRoundedBox(p - float2(0.0, eps), halfSize, uRadius);
-                float2 grad = float2(dx, dy);
-                float glen = length(grad);
-                float2 rimNormal = glen > 0.0001 ? grad / glen : float2(0.0, -1.0);
+        val lDirX = -0.62f
+        val lDirY = -0.78f
 
-                // Curved-bezel optical lens refraction
-                float refractPx = rimMask * rimMask * 14.0 * glassAmt;
-                float2 samplePt = clamp(fragCoord - rimNormal * refractPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0));
-                half4 base4 = uInput.eval(samplePt);
-                float3 base = float3(base4.rgb);
+        for (y in 0 until h) {
+            val py = (y + 0.5f) - halfH
+            val row = y * w
+            for (x in 0 until w) {
+                val px = (x + 0.5f) - halfW
+                val d = sdf(px, py)
+                val tRim = ((d + bevelPx) / bevelPx).coerceIn(0f, 1f)
+                val rimMask = tRim * tRim * (3f - 2f * tRim) // smoothstep
 
-                // Subtle chromatic prism dispersion along curved glass lip
-                float dispPx = rimMask * 2.8 * glassAmt;
-                if (dispPx > 0.05) {
-                    float rCh = float(uInput.eval(clamp(samplePt - rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).r);
-                    float bCh = float(uInput.eval(clamp(samplePt + rimNormal * dispPx, uOffset + float2(1.0), uOffset + uSize - float2(1.0))).b);
-                    float dMix = clamp(0.45 * rimMask * glassAmt, 0.0, 0.85);
-                    base.r = mix(base.r, rCh, dMix);
-                    base.b = mix(base.b, bCh, dMix);
+                var nx = 0f
+                var ny = -1f
+                if (rimMask > 0.01f) {
+                    val dx = sdf(px + 1f, py) - sdf(px - 1f, py)
+                    val dy = sdf(px, py + 1f) - sdf(px, py - 1f)
+                    val glen = kotlin.math.sqrt(dx * dx + dy * dy)
+                    if (glen > 0.0001f) {
+                        nx = dx / glen
+                        ny = dy / glen
+                    }
                 }
 
-                // Liquid glass saturation vibrancy + airy sheen
-                float luma = dot(base, float3(0.2126, 0.7152, 0.0722));
-                float3 vibrant = clamp(mix(float3(luma), base, 1.16 + 0.14 * min(glassAmt, 1.5)), 0.0, 1.0);
-                float3 frosted = mix(vibrant, float3(0.97), 0.06 + 0.04 * min(glassAmt, 1.5));
+                // Curved-bezel optical lens refraction
+                val refract = rimMask * rimMask * 5.2f * min(glassAmt, 2.5f)
+                val sx = (x - nx * refract).toInt().coerceIn(0, w - 1)
+                val sy = (y - ny * refract).toInt().coerceIn(0, h - 1)
+                val base = src[sy * w + sx]
 
-                // Directional Fresnel specular rim highlight (ColorOS 17 curved glass edge)
-                float edgeLine = smoothstep(-3.2, -0.35, d);
-                float topLeft = clamp(dot(rimNormal, normalize(float2(-0.62, -0.78))), 0.0, 1.0);
-                float botRight = clamp(dot(rimNormal, normalize(float2(0.62, 0.78))), 0.0, 1.0);
-                float spec = (edgeLine * (0.28 + 0.62 * topLeft + 0.26 * botRight) * borderAmt + rimMask * 0.07 * topLeft) * min(glassAmt, 1.8);
-                frosted = clamp(frosted + float3(spec), 0.0, 1.0);
+                var rf = ((base shr 16) and 0xFF) / 255f
+                var gf = ((base shr 8) and 0xFF) / 255f
+                var bf = (base and 0xFF) / 255f
 
-                float outA = max(float(base4.a), 0.86);
-                return half4(half3(frosted * outA), half(outA));
+                // Chromatic prism RGB dispersion along curved glass lip
+                val disp = rimMask * 1.45f * min(glassAmt, 2.5f)
+                if (disp > 0.15f) {
+                    val rsx = (x - nx * (refract + disp)).toInt().coerceIn(0, w - 1)
+                    val rsy = (y - ny * (refract + disp)).toInt().coerceIn(0, h - 1)
+                    val bsx = (x - nx * (refract - disp)).toInt().coerceIn(0, w - 1)
+                    val bsy = (y - ny * (refract - disp)).toInt().coerceIn(0, h - 1)
+                    val rSample = ((src[rsy * w + rsx] shr 16) and 0xFF) / 255f
+                    val bSample = (src[bsy * w + bsx] and 0xFF) / 255f
+                    val dMix = (0.55f * rimMask * min(glassAmt, 1.5f)).coerceIn(0f, 0.85f)
+                    rf = rf + (rSample - rf) * dMix
+                    bf = bf + (bSample - bf) * dMix
+                }
+
+                // Vibrant color boost + light luminous liquid glass sheen
+                val luma = 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
+                rf = (luma + (rf - luma) * vib).coerceIn(0f, 1f)
+                gf = (luma + (gf - luma) * vib).coerceIn(0f, 1f)
+                bf = (luma + (bf - luma) * vib).coerceIn(0f, 1f)
+
+                rf = rf + (0.97f - rf) * sheenMix
+                gf = gf + (0.98f - gf) * sheenMix
+                bf = bf + (1.0f - bf) * sheenMix
+
+                // Soft directional Fresnel inner glow on curved bezel
+                val topLeft = (nx * lDirX + ny * lDirY).coerceIn(0f, 1f)
+                val botRight = (-nx * lDirX - ny * lDirY).coerceIn(0f, 1f)
+                val innerGlow = rimMask * (0.14f * topLeft + 0.06f * botRight) * borderAmt * min(glassAmt, 1.8f)
+                rf = (rf + innerGlow).coerceIn(0f, 1f)
+                gf = (gf + innerGlow).coerceIn(0f, 1f)
+                bf = (bf + innerGlow).coerceIn(0f, 1f)
+
+                dst[row + x] = (0xFF shl 24) or
+                    ((rf * 255f).toInt() shl 16) or
+                    ((gf * 255f).toInt() shl 8) or
+                    (bf * 255f).toInt()
             }
-        """
+        }
+        bmp.setPixels(dst, 0, w, 0, 0, w, h)
     }
 
     private fun captureAndBlur(source: View, w: Int, h: Int): Bitmap? {
@@ -246,9 +283,11 @@ class FrostedGlassBackdropDrawable(
         // Skip capture if target doesn't overlap the source view vertically
         if (dy + h <= 0f || dy >= source.height.toFloat()) return null
 
-        val scale = 0.125f
-        val bw = (w * scale).toInt().coerceIn(12, 160)
-        val bh = (h * scale).toInt().coerceIn(8, 80)
+        val scale = if (liquidGlass) 0.25f else 0.125f
+        val maxW = if (liquidGlass) 192 else 160
+        val maxH = if (liquidGlass) 96 else 80
+        val bw = (w * scale).toInt().coerceIn(16, maxW)
+        val bh = (h * scale).toInt().coerceIn(12, maxH)
 
         var bmp = scaledBitmap
         val now = android.os.SystemClock.uptimeMillis()
@@ -272,7 +311,11 @@ class FrostedGlassBackdropDrawable(
             cc.translate(-dx, -dy)
             source.draw(cc)
             cc.restoreToCount(cSave)
-            if (aggressive) {
+            if (liquidGlass) {
+                fastBoxBlur(bmp, radius = 2)
+                val rScaled = (min(cornerRadiusPx, min(w.toFloat(), h.toFloat()) * 0.5f) * (bw.toFloat() / w.toFloat()))
+                applyLiquidGlassOptics(bmp, rScaled, glassIntensity, glassBorder)
+            } else if (aggressive) {
                 fastBoxBlur(bmp, radius = 4)
                 fastBoxBlur(bmp, radius = 3)
             } else {
