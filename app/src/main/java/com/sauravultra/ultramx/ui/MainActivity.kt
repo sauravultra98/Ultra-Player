@@ -2071,8 +2071,7 @@ class MainActivity : AppCompatActivity() {
             Triple(Tab.THEMES, b.navStreams, Pair(b.ivNavStreams, b.tvNavStreams)),
             Triple(Tab.ABOUT, b.navAbout, Pair(b.ivNavAbout, b.tvNavAbout))
         )
-        val selectedContainer = tabs.firstOrNull { it.first == currentTab }?.second
-        val prevNavX = (b.bottomNavContainer.tag as? Float) ?: -1f
+        val d = resources.displayMetrics.density
         tabs.forEach { (tab, container, icons) ->
             val selected = currentTab == tab
             val (iv, tv) = icons
@@ -2085,7 +2084,6 @@ class MainActivity : AppCompatActivity() {
             tv.setTextColor(color)
             tv.setShadowLayer(4f, 0f, 1.5f, ColorUtils.setAlphaComponent(Color.BLACK, if (selected) 90 else 165))
             if (selected) {
-                val d = resources.displayMetrics.density
                 val pillBorderPct = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 val pillColors = intArrayOf(
                     ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 62 else 148),
@@ -2101,35 +2099,25 @@ class MainActivity : AppCompatActivity() {
                 }
                 container.elevation = 0f
                 container.animate().cancel()
-                val curX = container.x
-                val deltaX = if (prevNavX >= 0f && curX != prevNavX && container.width > 0) {
-                    (prevNavX - curX).coerceIn(-container.width * 3f, container.width * 3f)
-                } else {
-                    0f
-                }
-                if (deltaX != 0f) {
-                    container.translationX = deltaX
-                    container.scaleX = 1.20f
-                    container.scaleY = 0.88f
-                    container.animate()
-                        .translationX(0f)
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(280L)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
-                        .withLayer()
-                        .start()
-                } else {
-                    container.scaleX = 0.92f
-                    container.scaleY = 0.92f
-                    container.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(220L)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(1.35f))
-                        .withLayer()
-                        .start()
-                }
+                container.translationX = 0f
+                container.scaleX = 0.94f
+                container.scaleY = 0.94f
+                container.alpha = 0.72f
+                container.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+                    .withLayer()
+                    .start()
+                iv.animate().cancel()
+                iv.translationY = -2.5f * d
+                iv.animate()
+                    .translationY(0f)
+                    .setDuration(240L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.8f))
+                    .start()
             } else {
                 container.background = null
                 container.elevation = 0f
@@ -2137,6 +2125,9 @@ class MainActivity : AppCompatActivity() {
                 container.translationX = 0f
                 container.scaleX = 1f
                 container.scaleY = 1f
+                container.alpha = 1f
+                iv.animate().cancel()
+                iv.translationY = 0f
             }
             if (container.tag != "nav_liquid_spring") {
                 container.tag = "nav_liquid_spring"
@@ -2169,7 +2160,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        selectedContainer?.let { b.bottomNavContainer.tag = it.x }
     }
 
     private var filterChipsHiddenByLogo = false

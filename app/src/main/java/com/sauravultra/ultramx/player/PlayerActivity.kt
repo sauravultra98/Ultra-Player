@@ -519,7 +519,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun syncRenderSurfaceMode() {
-        val shouldUseGl = prefs.playerLiquidGlassBlur || !currentFilter.isDefault()
+        val shouldUseGl = prefs.playerLiquidGlassBlur || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0 || !currentFilter.isDefault()
         useGlShader = shouldUseGl
         PlaybackLogger.log(
             this,
@@ -1182,21 +1182,27 @@ class PlayerActivity : AppCompatActivity() {
                 val lgOn = prefs.playerLiquidGlassBlur
                 val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
                 val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
-                val fill = if (item.active) {
-                    palette.primary
+                if (item.active) {
+                    ThemeEngine.applyPillSurface(this, palette.primary, palette.primary, 999f, palette.primary)
                 } else if (lgOn) {
-                    ColorUtils.setAlphaComponent(Color.WHITE, (22 + (18 * lgAmt)).toInt().coerceIn(14, 92))
+                    val strokeA = (lgBorder * 195f).toInt().coerceIn(0, 225)
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, (36 + (22 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(22, 92)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (14 + (8 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(8, 36)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (12 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 52))
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(if (strokeA > 0) (1f * d).toInt().coerceAtLeast(1) else 0, ColorUtils.setAlphaComponent(Color.WHITE, strokeA))
+                    }
+                    ThemeEngine.attachSpringTouch(this, palette.isFluid)
                 } else {
-                    ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 28 else 16)
+                    val fill = ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 28 else 16)
+                    val stroke = ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 85 else 34)
+                    ThemeEngine.applyPillSurface(this, fill, stroke, 999f, palette.primary)
                 }
-                val stroke = if (item.active) {
-                    palette.primary
-                } else if (lgOn) {
-                    ColorUtils.setAlphaComponent(Color.WHITE, (lgBorder * 190f).toInt().coerceIn(0, 220))
-                } else {
-                    ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.BLACK, if (palette.isDark) 85 else 34)
-                }
-                ThemeEngine.applyPillSurface(this, fill, stroke, 999f, palette.primary)
                 setOnClickListener { item.onClick() }
             }
             b.toolsGrid.addView(btn)
@@ -1474,13 +1480,34 @@ class PlayerActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (30 * d).toInt()
                 ).apply { marginEnd = (6 * d).toInt() }
-                ThemeEngine.applyPillSurface(
-                    this,
-                    if (selected) palette.primary else ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 24 else 14),
-                    if (selected) palette.primary else palette.strokeColor,
-                    999f,
-                    palette.primary
-                )
+                val lgOn = prefs.playerLiquidGlassBlur
+                val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+                val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+                if (selected) {
+                    ThemeEngine.applyPillSurface(this, palette.primary, palette.primary, 999f, palette.primary)
+                } else if (lgOn) {
+                    val strokeA = (lgBorder * 195f).toInt().coerceIn(0, 225)
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(
+                            ColorUtils.setAlphaComponent(Color.WHITE, (36 + (22 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(22, 92)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (14 + (8 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(8, 36)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (12 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 52))
+                        )
+                    ).apply {
+                        cornerRadius = 999f * d
+                        setStroke(if (strokeA > 0) (1f * d).toInt().coerceAtLeast(1) else 0, ColorUtils.setAlphaComponent(Color.WHITE, strokeA))
+                    }
+                    ThemeEngine.attachSpringTouch(this, palette.isFluid)
+                } else {
+                    ThemeEngine.applyPillSurface(
+                        this,
+                        ColorUtils.setAlphaComponent(palette.textPrimary, if (palette.isDark) 24 else 14),
+                        palette.strokeColor,
+                        999f,
+                        palette.primary
+                    )
+                }
                 setOnClickListener {
                     updateFilter(preset.config)
                     rebuildPresetChips()
@@ -2068,7 +2095,8 @@ class PlayerActivity : AppCompatActivity() {
             else -> null
         }
         val osdVisible = b.osdVerticalCard.visibility == View.VISIBLE || b.osdCenterCard.visibility == View.VISIBLE
-        if (!prefs.playerLiquidGlassBlur || (!isControlsVisible && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
+        val blurActive = prefs.playerLiquidGlassBlur || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0
+        if (!blurActive || (!isControlsVisible && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
             b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
             return
         }
