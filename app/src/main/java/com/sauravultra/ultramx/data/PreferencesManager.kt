@@ -503,8 +503,8 @@ class PreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt("folder_pill_radius_dp", value.coerceIn(0, 32)).apply()
 
     var folderPillTarget: Int
-        get() = prefs.getInt("folder_pill_target", 0).coerceIn(0, 5)
-        set(value) = prefs.edit().putInt("folder_pill_target", value.coerceIn(0, 5)).apply()
+        get() = prefs.getInt("folder_pill_target", 0).coerceIn(0, 6)
+        set(value) = prefs.edit().putInt("folder_pill_target", value.coerceIn(0, 6)).apply()
 
     var folderFrostBlurPct: Int
         get() = prefs.getInt("folder_frost_blur_pct", 65).coerceIn(0, 100)

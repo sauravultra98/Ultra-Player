@@ -5659,11 +5659,12 @@ class MainActivity : AppCompatActivity() {
     private fun showFolderCustomizeDialog() {
         showCompactGridCustomizeDialog(
             title = "Customize Folder Cards",
-            pillTargetOptions = listOf("Folder Card", "Carousel", "Folder Pill", "Meta Pills", "Play Button", "Frosted Footer"),
-            initialPillTarget = prefs.folderPillTarget.coerceIn(0, 5),
+            pillTargetOptions = listOf("Folder Card", "Carousel", "Folder Pill", "Meta Pills", "Play Button", "Frosted Footer", "Nav Bar"),
+            initialPillTarget = prefs.folderPillTarget.coerceIn(0, 6),
             onPillTargetChange = { prefs.folderPillTarget = it },
             onLiveRefresh = {
                 folderAdapter.notifyDataSetChanged()
+                applyTheme()
             },
             toggles = listOf(
                 CompactToggleSpec(
@@ -5723,6 +5724,9 @@ class MainActivity : AppCompatActivity() {
                 },
                 CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%") {
                     prefs.playerLiquidGlassBorderPct = it
+                },
+                CompactSliderSpec("Nav Blur", 0, 100, prefs.bottomBarBlurIntensity, 60, "%", setOf(6)) {
+                    prefs.bottomBarBlurIntensity = it
                 }
             ),
             onResetAll = {
@@ -5755,6 +5759,7 @@ class MainActivity : AppCompatActivity() {
             onPillTargetChange = { prefs.videoPillTarget = it },
             onLiveRefresh = {
                 videoAdapter.notifyDataSetChanged()
+                applyTheme()
             },
             toggles = listOf(
                 CompactToggleSpec(
