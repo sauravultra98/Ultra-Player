@@ -36,7 +36,7 @@ class MkvClusterSeekMap(
 
         synchronized(clusterCache) {
             clusterCache.floorEntry(clampedUs)?.let { floor ->
-                if (clampedUs - floor.key <= 5_000_000L) {
+                if (clampedUs - floor.key <= 1_500_000L) {
                     val pt = SeekPoint(floor.key, floor.value)
                     onSeekResolved?.invoke(clampedUs / 1000L, pt.timeUs / 1000L, pt.position)
                     return SeekMap.SeekPoints(pt)
@@ -63,50 +63,60 @@ class MkvClusterSeekMap(
         }
 
         var lastEst = -1L
+        try {
+            RandomAccessFile(file, "r").use { raf ->
+                val smallBuf = ByteArray(1024 * 1024)
+                var largeBuf: ByteArray? = null
 
-        for (step in 0 until 8) {
-            val timeSpan = (hiTime - loTime).coerceAtLeast(1L)
-            val frac = ((clampedUs - loTime).toDouble() / timeSpan.toDouble()).coerceIn(0.0, 1.0)
-            var est = (loPos + (frac * (hiPos - loPos))).toLong().coerceIn(loPos, hiPos)
-            if (lastEst >= 0L && kotlin.math.abs(est - lastEst) < 64 * 1024L) {
-                est = loPos + (hiPos - loPos) / 2L
-            }
-            lastEst = est
+                for (step in 0 until 12) {
+                    val timeSpan = (hiTime - loTime).coerceAtLeast(1L)
+                    val frac = ((clampedUs - loTime).toDouble() / timeSpan.toDouble()).coerceIn(0.0, 1.0)
+                    var est = (loPos + (frac * (hiPos - loPos))).toLong().coerceIn(loPos, hiPos)
+                    if (lastEst >= 0L && kotlin.math.abs(est - lastEst) < 64 * 1024L) {
+                        est = loPos + (hiPos - loPos) / 2L
+                    }
+                    lastEst = est
 
-            val found = findBestClusterInWindow(est, clampedUs, 2 * 1024 * 1024)
-                ?: findBestClusterInWindow(est, clampedUs, 8 * 1024 * 1024)
+                    val found = findBestClusterInWindow(raf, smallBuf, est, clampedUs, smallBuf.size)
+                        ?: run {
+                            val lb = largeBuf ?: ByteArray(4 * 1024 * 1024).also { largeBuf = it }
+                            findBestClusterInWindow(raf, lb, est, clampedUs, lb.size)
+                        }
 
-            if (found == null) {
-                // Likely hit an undownloaded 0x00 region in a pre-allocated file: search earlier offsets
-                val nextHi = (est - 4 * 1024 * 1024L).coerceAtLeast(loPos)
-                if (nextHi >= hiPos || hiPos - loPos <= 1024 * 1024L) break
-                hiPos = nextHi
-                continue
-            }
+                    if (found == null) {
+                        // Likely hit an undownloaded 0x00 region in a pre-allocated file: search earlier offsets
+                        val nextHi = (est - 4 * 1024 * 1024L).coerceAtLeast(loPos)
+                        if (nextHi >= hiPos || hiPos - loPos <= 1024 * 1024L) break
+                        hiPos = nextHi
+                        continue
+                    }
 
-            // Check if we now have a cached floor <= clampedUs within 10s
-            val cachedFloor = synchronized(clusterCache) { clusterCache.floorEntry(clampedUs) }
-            if (cachedFloor != null && clampedUs - cachedFloor.key <= 10_000_000L) {
-                break
-            }
+                    // Stop early only once we have a cached floor within 2s of target
+                    val cachedFloor = synchronized(clusterCache) { clusterCache.floorEntry(clampedUs) }
+                    if (cachedFloor != null && clampedUs - cachedFloor.key <= 2_000_000L) {
+                        break
+                    }
 
-            val diff = found.timeUs - clampedUs
-            if (diff < 0L) {
-                if (found.position >= loPos) {
-                    loPos = (found.position + 1024L).coerceAtMost(hiPos)
-                    loTime = found.timeUs
-                } else {
-                    break
+                    val diff = found.timeUs - clampedUs
+                    if (diff < 0L) {
+                        if (found.position >= loPos) {
+                            loPos = (found.position + 1024L).coerceAtMost(hiPos)
+                            loTime = found.timeUs
+                        } else {
+                            break
+                        }
+                    } else {
+                        if (found.position <= hiPos) {
+                            hiPos = (found.position - 1024L).coerceAtLeast(loPos)
+                            hiTime = found.timeUs
+                        } else {
+                            break
+                        }
+                    }
+                    if (loPos >= hiPos) break
                 }
-            } else {
-                if (found.position <= hiPos) {
-                    hiPos = (found.position - 1024L).coerceAtLeast(loPos)
-                    hiTime = found.timeUs
-                } else {
-                    break
-                }
             }
-            if (loPos >= hiPos) break
+        } catch (_: Exception) {
         }
 
         val (floorPt, ceilPt) = synchronized(clusterCache) {
@@ -125,25 +135,33 @@ class MkvClusterSeekMap(
         }
     }
 
-    private fun findFirstCluster(): SeekPoint? =
-        findBestClusterInWindow(0L, 0L, maxWindowBytes = 512 * 1024)
+    private fun findFirstCluster(): SeekPoint? {
+        if (fileLen < 16L) return null
+        return try {
+            RandomAccessFile(file, "r").use { raf ->
+                val buf = ByteArray(minOf(512 * 1024L, fileLen).toInt())
+                findBestClusterInWindow(raf, buf, 0L, 0L, buf.size)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun findBestClusterInWindow(
+        raf: RandomAccessFile,
+        buf: ByteArray,
         approxOffset: Long,
         targetUs: Long,
-        maxWindowBytes: Int = 2 * 1024 * 1024
+        maxWindowBytes: Int
     ): SeekPoint? {
         if (fileLen < 16L) return null
         val start = (approxOffset - maxWindowBytes / 2L).coerceIn(0L, fileLen - 16L)
-        val len = minOf(maxWindowBytes.toLong(), fileLen - start).toInt()
+        val len = minOf(maxWindowBytes.toLong(), fileLen - start, buf.size.toLong()).toInt()
         if (len < 16) return null
 
-        val buf = ByteArray(len)
         try {
-            RandomAccessFile(file, "r").use { raf ->
-                raf.seek(start)
-                raf.readFully(buf)
-            }
+            raf.seek(start)
+            raf.readFully(buf, 0, len)
         } catch (_: Exception) {
             return null
         }
