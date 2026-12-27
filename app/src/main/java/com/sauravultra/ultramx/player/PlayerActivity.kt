@@ -3127,26 +3127,26 @@ class PlayerActivity : AppCompatActivity() {
                         canvas.drawRect(left, top, right, bot, paint)
                         paint.shader = null
 
-                        // Dual-layer outer red glow bloom behind filled liquid
+                        // Dual-layer outer accent glow bloom behind filled liquid
                         val fillW = totalW * (level / 10000f).coerceIn(0f, 1f)
                         if (fillW > 0f) {
                             val fx = left + fillW
-                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF0022"), 90)
+                            val accentMain = palette.primary
+                            val accentDeep = ColorUtils.blendARGB(accentMain, Color.BLACK, 0.22f)
+                            val accentBright = ColorUtils.blendARGB(accentMain, Color.WHITE, 0.14f)
+
+                            paint.color = ColorUtils.setAlphaComponent(accentMain, 90)
                             fillRect.set(left - 2f * d, top - 3.5f * d, fx + 2f * d, bot + 3.5f * d)
                             canvas.drawRoundRect(fillRect, r + 3.5f * d, r + 3.5f * d, paint)
 
-                            paint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FF0022"), 155)
+                            paint.color = ColorUtils.setAlphaComponent(accentMain, 155)
                             fillRect.set(left, top - 1.5f * d, fx + 1f * d, bot + 1.5f * d)
                             canvas.drawRoundRect(fillRect, r + 1.5f * d, r + 1.5f * d, paint)
 
-                            // Deep ultra-saturated red liquid progress fill
+                            // Rich saturated accent liquid progress fill
                             paint.shader = android.graphics.LinearGradient(
                                 left, top, fx, bot,
-                                intArrayOf(
-                                    Color.parseColor("#FF0022"),
-                                    Color.parseColor("#CC001A"),
-                                    Color.parseColor("#FF0033")
-                                ),
+                                intArrayOf(accentMain, accentDeep, accentBright),
                                 floatArrayOf(0f, 0.50f, 1f),
                                 android.graphics.Shader.TileMode.CLAMP
                             )
@@ -3883,7 +3883,7 @@ class PlayerActivity : AppCompatActivity() {
                         setTextColor(palette.textSecondary)
                         setPadding((2 * d).toInt(), (2 * d).toInt(), 0, (4 * d).toInt())
                     })
-                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments", "Liquid Red")
+                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments", "Liquid")
                     val barScroll = android.widget.HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
                         layoutParams = LinearLayout.LayoutParams(
