@@ -88,11 +88,18 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         requestRender()
     }
 
-    fun setHudBlurRegions(regions: FloatArray, radii: FloatArray, count: Int, strength: Float) {
+    fun setHudBlurRegions(
+        regions: FloatArray,
+        radii: FloatArray,
+        count: Int,
+        strength: Float,
+        glassIntensity: Float = 0.75f
+    ) {
         synchronized(renderer.hudLock) {
             val clampedCount = count.coerceIn(0, 8)
             renderer.hudRegionCount = clampedCount
             renderer.hudBlurStrength = strength.coerceIn(0f, 3.3f)
+            renderer.hudGlassIntensity = glassIntensity.coerceIn(0f, 1f)
             for (i in 0 until clampedCount) {
                 val base = i * 4
                 renderer.hudRegions[base] = regions[base]
@@ -174,6 +181,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uBackdropBlurLoc = 0
         private var uViewSizeLoc = 0
         private var uHudBlurStrengthLoc = 0
+        private var uHudGlassIntensityLoc = 0
         private var uHudRegionCountLoc = 0
         private var uHudRegionsLoc = 0
         private var uHudRadiiLoc = 0
@@ -183,6 +191,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         val hudLock = Any()
         var hudRegionCount: Int = 0
         var hudBlurStrength: Float = 0f
+        var hudGlassIntensity: Float = 0.75f
         val hudRegions = FloatArray(8 * 4)
         val hudRadii = FloatArray(8)
         private val uploadRegions = FloatArray(8 * 4)
@@ -230,6 +239,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uBackdropBlurLoc = GLES20.glGetUniformLocation(programId, "uBackdropBlur")
             uViewSizeLoc = GLES20.glGetUniformLocation(programId, "uViewSize")
             uHudBlurStrengthLoc = GLES20.glGetUniformLocation(programId, "uHudBlurStrength")
+            uHudGlassIntensityLoc = GLES20.glGetUniformLocation(programId, "uHudGlassIntensity")
             uHudRegionCountLoc = GLES20.glGetUniformLocation(programId, "uHudRegionCount")
             uHudRegionsLoc = GLES20.glGetUniformLocation(programId, "uHudRegions")
             uHudRadiiLoc = GLES20.glGetUniformLocation(programId, "uHudRadii")
@@ -343,15 +353,18 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glUniform2f(uViewSizeLoc, viewWidth.toFloat(), viewHeight.toFloat())
             val countSnap: Int
             val strengthSnap: Float
+            val glassSnap: Float
             synchronized(hudLock) {
                 countSnap = hudRegionCount
                 strengthSnap = hudBlurStrength
+                glassSnap = hudGlassIntensity
                 if (countSnap > 0) {
                     System.arraycopy(hudRegions, 0, uploadRegions, 0, countSnap * 4)
                     System.arraycopy(hudRadii, 0, uploadRadii, 0, countSnap)
                 }
             }
             GLES20.glUniform1f(uHudBlurStrengthLoc, strengthSnap)
+            GLES20.glUniform1f(uHudGlassIntensityLoc, glassSnap)
             GLES20.glUniform1i(uHudRegionCountLoc, countSnap)
             if (countSnap > 0) {
                 GLES20.glUniform4fv(uHudRegionsLoc, countSnap, uploadRegions, 0)
@@ -524,6 +537,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform float uBackdropBlur;
             uniform vec2 uViewSize;
             uniform float uHudBlurStrength;
+            uniform float uHudGlassIntensity;
             uniform int uHudRegionCount;
             uniform vec4 uHudRegions[8];
             uniform float uHudRadii[8];
@@ -555,7 +569,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
                 float hudMask = 0.0;
-                if (uHudBlurStrength > 0.01 && uHudRegionCount > 0 && uViewSize.y > 1.0) {
+                float bestDist = 9999.0;
+                vec2 bestP = vec2(0.0);
+                vec2 bestB = vec2(1.0);
+                float bestR = 0.0;
+                if ((uHudBlurStrength > 0.01 || uHudGlassIntensity > 0.01) && uHudRegionCount > 0 && uViewSize.y > 1.0) {
                     vec2 viewPx = vec2(gl_FragCoord.x, uViewSize.y - gl_FragCoord.y);
                     for (int i = 0; i < 8; i++) {
                         if (i >= uHudRegionCount) break;
@@ -563,18 +581,64 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         vec2 center = (rect.xy + rect.zw) * 0.5;
                         vec2 halfSize = (rect.zw - rect.xy) * 0.5;
                         if (halfSize.x > 0.5 && halfSize.y > 0.5) {
-                            float d = sdRoundedBox(viewPx - center, halfSize, uHudRadii[i]);
-                            hudMask = max(hudMask, smoothstep(1.5, -1.5, d));
+                            vec2 p = viewPx - center;
+                            float d = sdRoundedBox(p, halfSize, uHudRadii[i]);
+                            float m = smoothstep(1.5, -1.5, d);
+                            if (m > hudMask) {
+                                hudMask = m;
+                                bestDist = d;
+                                bestP = p;
+                                bestB = halfSize;
+                                bestR = uHudRadii[i];
+                            }
                         }
                     }
                 }
                 if (uBackdropBlur > 0.01) {
                     color = sampleFrostedBlur(vTexCoord, color, uBackdropBlur);
                 } else if (hudMask > 0.01) {
-                    vec3 blurred = sampleFrostedBlur(vTexCoord, color, uHudBlurStrength);
+                    vec2 sampleUv = vTexCoord;
+                    float glassAmt = clamp(uHudGlassIntensity, 0.0, 1.0);
+                    float rimMask = 0.0;
+                    vec2 rimNormal = vec2(0.0, -1.0);
+                    if (glassAmt > 0.01) {
+                        float bevelPx = clamp(min(bestB.x, bestB.y) * 0.42, 10.0, 28.0);
+                        rimMask = smoothstep(-bevelPx, 0.0, bestDist);
+                        float eps = 2.0;
+                        float dx = sdRoundedBox(bestP + vec2(eps, 0.0), bestB, bestR) - sdRoundedBox(bestP - vec2(eps, 0.0), bestB, bestR);
+                        float dy = sdRoundedBox(bestP + vec2(0.0, eps), bestB, bestR) - sdRoundedBox(bestP - vec2(0.0, eps), bestB, bestR);
+                        vec2 grad = vec2(dx, dy);
+                        float glen = length(grad);
+                        if (glen > 0.0001) rimNormal = grad / glen;
+                        // Curved-glass lens refraction along bezel
+                        float refractMag = rimMask * rimMask * 0.018 * glassAmt;
+                        sampleUv = clamp(vTexCoord - rimNormal * refractMag, 0.0, 1.0);
+                    }
+                    vec3 baseSample = texture2D(sTexture, sampleUv).rgb;
+                    vec3 blurred = uHudBlurStrength > 0.01
+                        ? sampleFrostedBlur(sampleUv, baseSample, uHudBlurStrength)
+                        : baseSample;
+                    if (glassAmt > 0.01) {
+                        // Subtle chromatic prism dispersion along curved glass lip
+                        float disp = rimMask * 0.0032 * glassAmt;
+                        if (disp > 0.0001) {
+                            float rCh = texture2D(sTexture, clamp(sampleUv - rimNormal * disp, 0.0, 1.0)).r;
+                            float bCh = texture2D(sTexture, clamp(sampleUv + rimNormal * disp, 0.0, 1.0)).b;
+                            blurred.r = mix(blurred.r, rCh, 0.42 * rimMask * glassAmt);
+                            blurred.b = mix(blurred.b, bCh, 0.42 * rimMask * glassAmt);
+                        }
+                    }
                     float luma = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
-                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.18), 0.0, 1.0);
-                    vec3 frosted = mix(vibrant, vec3(0.97), 0.07);
+                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.16 + 0.16 * glassAmt), 0.0, 1.0);
+                    vec3 frosted = mix(vibrant, vec3(0.97), 0.06 + 0.05 * glassAmt);
+                    if (glassAmt > 0.01) {
+                        // Fresnel specular rim highlight (ColorOS 17 liquid glass edge)
+                        float edgeLine = smoothstep(-3.0, -0.4, bestDist);
+                        float topLeft = clamp(dot(rimNormal, normalize(vec2(-0.62, -0.78))), 0.0, 1.0);
+                        float botRight = clamp(dot(rimNormal, normalize(vec2(0.62, 0.78))), 0.0, 1.0);
+                        float spec = (edgeLine * (0.28 + 0.58 * topLeft + 0.24 * botRight) + rimMask * 0.06 * topLeft) * glassAmt;
+                        frosted = clamp(frosted + vec3(spec), 0.0, 1.0);
+                    }
                     color = mix(color, frosted, hudMask);
                 }
                 if (uBypass == 1) {

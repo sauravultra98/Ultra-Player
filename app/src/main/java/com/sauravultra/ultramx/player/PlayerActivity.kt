@@ -2074,7 +2074,12 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             ((prefs.playerBarBlurPct.coerceIn(0, 200) / 100f) * 1.65f).coerceIn(0f, 3.3f)
         }
-        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength)
+        val glassIntensity = if (prefs.playerLiquidGlassBlur) {
+            (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 100) / 100f)
+        } else {
+            0f
+        }
+        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength, glassIntensity)
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
@@ -3622,6 +3627,55 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerBottomBarOffsetDp = it; applyLive()
                         }
                     )
+                    val glassToggleCell = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val glassToggleLabel = TextView(this).apply {
+                        text = "Liquid Glass"
+                        textSize = 10.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textSecondary)
+                        setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
+                    }
+                    val glassTogglePill = TextView(this).apply {
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        fun stylePill() {
+                            val on = prefs.playerLiquidGlassBlur
+                            text = if (on) "ON" else "OFF"
+                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                            }
+                        }
+                        stylePill()
+                        setOnClickListener {
+                            prefs.playerLiquidGlassBlur = !prefs.playerLiquidGlassBlur
+                            stylePill()
+                            syncRenderSurfaceMode()
+                            applyLive()
+                            b.controlsOverlay.post { updateHudBlurRegions() }
+                        }
+                        resetters.add { stylePill() }
+                    }
+                    glassToggleCell.addView(glassToggleLabel)
+                    glassToggleCell.addView(glassTogglePill)
+                    addCatPair(
+                        glassToggleCell,
+                        makeSliderCell("Glass Effect", 0, 100, prefs.playerLiquidGlassIntensityPct, 75, "%") {
+                            prefs.playerLiquidGlassIntensityPct = it
+                            applyLive()
+                        }
+                    )
                 }
                 1 -> {
                     addCatPair(
@@ -4213,6 +4267,8 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.playerTopBarOffsetDp = 0
                 prefs.playerBottomBarOffsetDp = 0
                 prefs.playerBarBlurPct = 70
+                prefs.playerLiquidGlassBlur = true
+                prefs.playerLiquidGlassIntensityPct = 75
                 prefs.playerBarCornerRadiusDp = 48
                 prefs.playerBarBorderAlpha = 55
                 prefs.playerBarEdgeBlendPct = 0
