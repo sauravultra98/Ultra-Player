@@ -629,40 +629,29 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
             val tx = 1f / blurW.toFloat()
             val ty = 1f / blurH.toFloat()
-            val scale = strength.coerceIn(0.65f, 3.2f)
+            val scale = strength.coerceIn(0.35f, 1.35f)
 
             // Iteration 1: H -> A, V -> B
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
-            GLES20.glUniform2f(blurUDirLoc, tx * (1.0f * scale), 0f)
+            GLES20.glUniform2f(blurUDirLoc, tx * (0.85f * scale), 0f)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
-            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.0f * scale))
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (0.85f * scale))
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-            // Iteration 2: wider creamy Gaussian
+            // Iteration 2: silky optical liquid glass diffusion (preserves color & shape clarity, zero grain)
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
-            GLES20.glUniform2f(blurUDirLoc, tx * (1.85f * scale), 0f)
+            GLES20.glUniform2f(blurUDirLoc, tx * (1.25f * scale), 0f)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
-            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.85f * scale))
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-
-            // Iteration 3: deep ColorOS liquid glass diffusion (zero grain, buttery smooth)
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboA)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexB)
-            GLES20.glUniform2f(blurUDirLoc, tx * (2.75f * scale), 0f)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, blurTexA)
-            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (2.75f * scale))
+            GLES20.glUniform2f(blurUDirLoc, 0f, ty * (1.25f * scale))
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
             // Restore screen framebuffer & viewport
@@ -822,15 +811,15 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         }
                     }
                     float luma = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
-                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.12 + 0.12 * gSafe), 0.0, 1.0);
-                    vec3 frosted = mix(vibrant, vec3(0.97), 0.05 + 0.03 * gSafe);
+                    vec3 vibrant = clamp(mix(vec3(luma), blurred, 1.18 + 0.14 * gSafe), 0.0, 1.0);
+                    vec3 frosted = clamp((vibrant - 0.5) * 1.06 + 0.5 + vec3(0.012), 0.0, 1.0);
                     if (gSafe > 0.01) {
-                        // Fresnel specular rim highlight (ColorOS 17 liquid glass edge)
+                        // Crisp wet Fresnel specular rim highlight (crystal-clear liquid glass edge)
                         float borderAmt = clamp(uHudGlassBorder, 0.0, 1.0);
-                        float edgeLine = smoothstep(-2.6, -0.35, bestDist);
+                        float edgeLine = smoothstep(-2.4, -0.25, bestDist);
                         float topLeft = clamp(dot(rimNormal, normalize(vec2(-0.62, -0.78))), 0.0, 1.0);
                         float botRight = clamp(dot(rimNormal, normalize(vec2(0.62, 0.78))), 0.0, 1.0);
-                        float spec = (edgeLine * (0.24 + 0.52 * topLeft + 0.20 * botRight) * borderAmt + rimMask * 0.045 * topLeft) * gSafe;
+                        float spec = (edgeLine * (0.28 + 0.58 * topLeft + 0.24 * botRight) * borderAmt + rimMask * 0.035 * topLeft) * gSafe;
                         frosted = clamp(frosted + vec3(spec), 0.0, 1.0);
                     }
                     color = mix(color, frosted, hudMask);

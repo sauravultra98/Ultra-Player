@@ -72,12 +72,12 @@ class FrostedGlassBackdropDrawable(
             sheenPaint.shader = LinearGradient(
                 0f, boundsF.top, 0f, boundsF.bottom,
                 intArrayOf(
-                    Color.argb(82, 255, 255, 255),
-                    Color.argb(12, 255, 255, 255),
+                    Color.argb(38, 255, 255, 255),
+                    Color.argb(6, 255, 255, 255),
                     Color.TRANSPARENT,
-                    Color.argb(24, 255, 255, 255)
+                    Color.argb(14, 255, 255, 255)
                 ),
-                floatArrayOf(0f, 0.20f, 0.55f, 1f),
+                floatArrayOf(0f, 0.12f, 0.50f, 1f),
                 Shader.TileMode.CLAMP
             )
             val baseA = Color.alpha(strokeColor).coerceIn(0, 255)
@@ -267,8 +267,8 @@ class FrostedGlassBackdropDrawable(
         if (w <= 4 || h <= 4) return
         ensureOpticsLut(w, h, radiusPx, intensity, border)
         val glassAmt = intensity.coerceIn(0f, 3.0f)
-        val vib = 1.18f + 0.16f * min(glassAmt, 1.5f)
-        val sheenMix = 0.04f + 0.03f * min(glassAmt, 1.5f)
+        val vib = 1.24f + 0.18f * min(glassAmt, 1.5f)
+        val sheenMix = 0.010f
         val len = w * h
 
         for (idx in 0 until len) {
@@ -286,12 +286,12 @@ class FrostedGlassBackdropDrawable(
             }
 
             val luma = 0.2126f * rf + 0.7152f * gf + 0.0722f * bf
-            rf = (luma + (rf - luma) * vib).coerceIn(0f, 1f)
-            gf = (luma + (gf - luma) * vib).coerceIn(0f, 1f)
-            bf = (luma + (bf - luma) * vib).coerceIn(0f, 1f)
+            rf = ((luma + (rf - luma) * vib - 0.5f) * 1.06f + 0.5f).coerceIn(0f, 1f)
+            gf = ((luma + (gf - luma) * vib - 0.5f) * 1.06f + 0.5f).coerceIn(0f, 1f)
+            bf = ((luma + (bf - luma) * vib - 0.5f) * 1.06f + 0.5f).coerceIn(0f, 1f)
 
-            rf += (0.97f - rf) * sheenMix
-            gf += (0.98f - gf) * sheenMix
+            rf += (0.98f - rf) * sheenMix
+            gf += (0.99f - gf) * sheenMix
             bf += (1.0f - bf) * sheenMix
 
             val innerGlow = lutInnerGlow[idx]
@@ -348,7 +348,6 @@ class FrostedGlassBackdropDrawable(
                 val pixels = blurPixels?.takeIf { it.size >= len } ?: IntArray(len).also { blurPixels = it }
                 val tmp = blurTmp?.takeIf { it.size >= len } ?: IntArray(len).also { blurTmp = it }
                 bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
-                boxBlurArrays(pixels, tmp, bw, bh, radius = 3)
                 boxBlurArrays(pixels, tmp, bw, bh, radius = 2)
                 val rScaled = (min(cornerRadiusPx, min(w.toFloat(), h.toFloat()) * 0.5f) * (bw.toFloat() / w.toFloat()))
                 applyLiquidGlassOptics(pixels, tmp, bw, bh, rScaled, glassIntensity, glassBorder)
