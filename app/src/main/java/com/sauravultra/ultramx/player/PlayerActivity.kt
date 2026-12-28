@@ -333,12 +333,13 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onCues(cueGroup: CueGroup) {
+            lastRawCues = cueGroup.cues
+            val processed = processCues(cueGroup.cues)
             if (subtitleDelayMs <= 0L) {
-                b.subtitleView.setCues(cueGroup.cues)
+                b.subtitleView.setCues(processed)
             } else {
-                val cues = cueGroup.cues
                 handler.postDelayed({
-                    if (!isDestroyed) b.subtitleView.setCues(cues)
+                    if (!isDestroyed) b.subtitleView.setCues(processCues(lastRawCues))
                 }, subtitleDelayMs)
             }
         }
@@ -2607,17 +2608,81 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
 
+        val stripRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
+        }
+        val stripLabel = TextView(this).apply {
+            text = "Strip Embedded Styles & Position"
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val stripPill = TextView(this).apply {
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+            fun stylePill() {
+                val on = prefs.stripEmbeddedSubtitles
+                text = if (on) "ON" else "OFF"
+                setTextColor(if (on) Color.WHITE else palette.textSecondary)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                    setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                }
+            }
+            stylePill()
+            setOnClickListener {
+                prefs.stripEmbeddedSubtitles = !prefs.stripEmbeddedSubtitles
+                stylePill()
+                applySubtitleStyle()
+            }
+        }
+        stripRow.addView(stripLabel)
+        stripRow.addView(stripPill)
+
         container.addView(sizeLabel)
         container.addView(sizeSeek)
         container.addView(posLabel)
         container.addView(posSeek)
+        container.addView(stripRow)
         container.addView(delayLabel)
         container.addView(delaySeek)
         container.addView(btnOpenExternal)
     }
 
+    @Volatile private var lastRawCues: List<androidx.media3.common.text.Cue> = emptyList()
+
+    private fun processCues(cues: List<androidx.media3.common.text.Cue>): List<androidx.media3.common.text.Cue> {
+        if (!prefs.stripEmbeddedSubtitles || cues.isEmpty()) return cues
+        return cues.map { cue ->
+            val rawText = cue.text?.toString()
+            if (rawText != null) {
+                androidx.media3.common.text.Cue.Builder()
+                    .setText(rawText)
+                    .setTextAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
+                    .setLine(androidx.media3.common.text.Cue.DIMEN_UNSET, androidx.media3.common.text.Cue.TYPE_UNSET)
+                    .setLineAnchor(androidx.media3.common.text.Cue.TYPE_UNSET)
+                    .setPosition(androidx.media3.common.text.Cue.DIMEN_UNSET)
+                    .setPositionAnchor(androidx.media3.common.text.Cue.TYPE_UNSET)
+                    .setSize(androidx.media3.common.text.Cue.DIMEN_UNSET)
+                    .build()
+            } else {
+                cue.buildUpon()
+                    .setLine(androidx.media3.common.text.Cue.DIMEN_UNSET, androidx.media3.common.text.Cue.TYPE_UNSET)
+                    .setLineAnchor(androidx.media3.common.text.Cue.TYPE_UNSET)
+                    .build()
+            }
+        }
+    }
+
     private fun applySubtitleStyle() {
         val cfg = prefs.subtitleStyle
+        val strip = prefs.stripEmbeddedSubtitles
         val bgColor = ColorUtils.setAlphaComponent(Color.BLACK, (cfg.bgAlphaPercent * 255) / 100)
         val style = CaptionStyleCompat(
             cfg.textColorHex,
@@ -2627,9 +2692,12 @@ class PlayerActivity : AppCompatActivity() {
             Color.BLACK,
             if (cfg.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         )
+        b.subtitleView.setApplyEmbeddedStyles(!strip)
+        b.subtitleView.setApplyEmbeddedFontSizes(!strip)
         b.subtitleView.setStyle(style)
         b.subtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, cfg.fontSizeSp)
         b.subtitleView.setBottomPaddingFraction(cfg.bottomPaddingPercent / 100f)
+        b.subtitleView.setCues(processCues(lastRawCues))
     }
 
     private fun showSpeedDialog() {

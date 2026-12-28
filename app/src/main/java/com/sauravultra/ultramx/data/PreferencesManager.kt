@@ -725,6 +725,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("player_show_chapters", true)
         set(value) = prefs.edit().putBoolean("player_show_chapters", value).apply()
 
+    var stripEmbeddedSubtitles: Boolean
+        get() = prefs.getBoolean("strip_embedded_subtitles", false)
+        set(value) = prefs.edit().putBoolean("strip_embedded_subtitles", value).apply()
+
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)
         set(value) = prefs.edit().putBoolean("player_swap_skip_seek", value).apply()
