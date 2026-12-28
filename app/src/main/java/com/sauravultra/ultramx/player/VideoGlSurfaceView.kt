@@ -818,12 +818,16 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     vec3 frosted = clamp((vibrant - 0.5) * 1.06 + 0.5 + vec3(0.012), 0.0, 1.0);
                     if (gSafe > 0.01) {
                         // Crisp wet Fresnel specular rim highlight (crystal-clear liquid glass edge)
+                        float isSmallLens = 1.0 - smoothstep(1400.0, 9000.0, bestArea);
                         float borderAmt = clamp(uHudGlassBorder, 0.0, 1.0);
-                        float edgeLine = smoothstep(-2.4, -0.25, bestDist);
+                        float edgeLine = smoothstep(-2.8, -0.25, bestDist);
                         float topLeft = clamp(dot(rimNormal, normalize(vec2(-0.62, -0.78))), 0.0, 1.0);
                         float botRight = clamp(dot(rimNormal, normalize(vec2(0.62, 0.78))), 0.0, 1.0);
-                        float spec = (edgeLine * (0.28 + 0.58 * topLeft + 0.24 * botRight) * borderAmt + rimMask * 0.035 * topLeft) * gSafe;
-                        frosted = clamp(frosted + vec3(spec), 0.0, 1.0);
+                        float rimBoost = 1.0 + 0.45 * isSmallLens;
+                        float spec = (edgeLine * (0.28 + 0.62 * topLeft + 0.26 * botRight) * borderAmt * rimBoost + rimMask * 0.045 * topLeft * rimBoost) * gSafe;
+                        // Subtle inner concave shadow at bottom-right makes small buttons pop over bars/sheets
+                        float innerDepth = isSmallLens * rimMask * (0.10 * botRight) * gSafe;
+                        frosted = clamp(frosted - vec3(innerDepth) + vec3(spec), 0.0, 1.0);
                     }
                     color = mix(color, frosted, hudMask);
                 }

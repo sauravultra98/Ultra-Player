@@ -1221,9 +1221,9 @@ class PlayerActivity : AppCompatActivity() {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         intArrayOf(
-                            ColorUtils.setAlphaComponent(Color.WHITE, (36 + (22 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(22, 92)),
-                            ColorUtils.setAlphaComponent(Color.WHITE, (14 + (8 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(8, 36)),
-                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (12 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 52))
+                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (10 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 48)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 4),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (10 + (6 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(6, 24))
                         )
                     ).apply {
                         cornerRadius = 999f * d
@@ -1523,9 +1523,9 @@ class PlayerActivity : AppCompatActivity() {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         intArrayOf(
-                            ColorUtils.setAlphaComponent(Color.WHITE, (36 + (22 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(22, 92)),
-                            ColorUtils.setAlphaComponent(Color.WHITE, (14 + (8 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(8, 36)),
-                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (12 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 52))
+                            ColorUtils.setAlphaComponent(Color.WHITE, (24 + (10 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(14, 48)),
+                            ColorUtils.setAlphaComponent(Color.WHITE, 4),
+                            ColorUtils.setAlphaComponent(Color.WHITE, (10 + (6 * lgAmt.coerceAtMost(1.5f))).toInt().coerceIn(6, 24))
                         )
                     ).apply {
                         cornerRadius = 999f * d
@@ -1733,20 +1733,33 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         val transportButtons = setOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo)
+        val lgAmtBtn = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
+        val lgBorderBtn = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
+        val lgStrokeABtn = if (liquidGlass) (lgBorderBtn * 195f).toInt().coerceIn(0, 225) else 64
+        val lgStrokeWBtn = if (lgStrokeABtn > 0) (1f * d).toInt().coerceAtLeast(1) else 0
         listOf(
             b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip,
             b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo, b.btnFilters, b.btnSubtitles
         ).forEach {
+            val isTransport = it in transportButtons
             it.backgroundTintList = null
             it.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 42 else 48),
-                    ColorUtils.setAlphaComponent(Color.WHITE, 14)
-                )
+                if (liquidGlass) {
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, if (isTransport) 34 else 28),
+                        ColorUtils.setAlphaComponent(Color.WHITE, 4),
+                        ColorUtils.setAlphaComponent(Color.WHITE, if (isTransport) 16 else 12)
+                    )
+                } else {
+                    intArrayOf(
+                        ColorUtils.setAlphaComponent(Color.WHITE, 48),
+                        ColorUtils.setAlphaComponent(Color.WHITE, 14)
+                    )
+                }
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 64))
+                setStroke(lgStrokeWBtn, ColorUtils.setAlphaComponent(Color.WHITE, lgStrokeABtn))
             }
             if (liquidGlass && it in transportButtons) {
                 val sz = (50 * d).toInt()
