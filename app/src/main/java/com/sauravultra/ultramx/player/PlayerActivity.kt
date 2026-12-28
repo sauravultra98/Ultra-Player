@@ -279,6 +279,7 @@ class PlayerActivity : AppCompatActivity() {
             PlaybackLogger.log(this@PlayerActivity, "onPlaybackStateChanged state=$playbackState pos=${exoPlayer?.currentPosition}")
             if (playbackState == Player.STATE_READY) {
                 if (useGlShader) b.glSurfaceView.requestRender()
+                if (currentChapters.isNotEmpty()) applySeekBarStyle()
                 if (lastLoggedTrackUri != videoUriString) {
                     lastLoggedTrackUri = videoUriString
                     exoPlayer?.let { p ->
@@ -706,6 +707,27 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    @Volatile private var currentChapters: List<VideoChapter> = emptyList()
+    @Volatile private var chaptersLoadedUri: String = ""
+
+    private fun loadChaptersAsync(uriStr: String, path: String) {
+        if (uriStr.isBlank() || uriStr == chaptersLoadedUri) return
+        chaptersLoadedUri = uriStr
+        currentChapters = emptyList()
+        Thread {
+            val found = VideoChapterExtractor.extract(applicationContext, uriStr, path)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && videoUriString == uriStr) {
+                    currentChapters = found
+                    if (found.isNotEmpty()) {
+                        PlaybackLogger.log(this, "chaptersLoaded count=${found.size}")
+                        applySeekBarStyle()
+                    }
+                }
+            }
+        }.start()
+    }
+
     private fun loadCurrentMedia() {
         val p = exoPlayer ?: return
         if (videoUriString.isBlank()) return
@@ -713,6 +735,7 @@ class PlayerActivity : AppCompatActivity() {
         PlayerHolder.currentUriString = videoUriString
         PlayerHolder.currentTitle = videoTitle
         prefs.setLastPlayedMeta(videoUriString, videoTitle)
+        loadChaptersAsync(videoUriString, videoPath)
 
         extraSubtitleUris.clear()
         abPointAMs = -1L
@@ -931,7 +954,16 @@ class PlayerActivity : AppCompatActivity() {
             deltaSec < 0 -> "  (${deltaSec}s)"
             else -> ""
         }
-        scrubPreviewTime?.text = "${MediaScanner.formatDuration(targetMs)}$deltaStr"
+        val chapterTitle = if (currentChapters.isNotEmpty()) {
+            currentChapters.lastOrNull { it.startMs <= targetMs }?.title
+        } else {
+            null
+        }
+        scrubPreviewTime?.text = if (!chapterTitle.isNullOrBlank()) {
+            "${MediaScanner.formatDuration(targetMs)}$deltaStr\n$chapterTitle"
+        } else {
+            "${MediaScanner.formatDuration(targetMs)}$deltaStr"
+        }
         card.visibility = View.VISIBLE
 
         val rootView = b.root
@@ -3375,6 +3407,52 @@ class PlayerActivity : AppCompatActivity() {
                     setLayerGravity(0, Gravity.CENTER_VERTICAL)
                     setLayerGravity(1, Gravity.CENTER_VERTICAL)
                 }
+            }
+        }
+        val chDurMs = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
+        val chList = currentChapters
+        if (chList.isNotEmpty() && chDurMs > 0L) {
+            val baseTrack = b.seekBar.progressDrawable
+            val trackH = (thicknessDp * d).toInt().coerceAtLeast(2)
+            val dividerDrawable = object : android.graphics.drawable.Drawable() {
+                private val cutPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.argb(235, 10, 12, 16)
+                    style = android.graphics.Paint.Style.FILL
+                }
+                private val halfW = (1.15f * d).coerceAtLeast(1f)
+                override fun draw(canvas: android.graphics.Canvas) {
+                    val r = bounds
+                    val w = r.width().toFloat()
+                    if (w <= 2f) return
+                    val cy = r.exactCenterY()
+                    val halfH = (trackH * 0.58f).coerceAtLeast(2f)
+                    val top = cy - halfH
+                    val bot = cy + halfH
+                    for (ch in chList) {
+                        if (ch.startMs <= 500L || ch.startMs >= chDurMs - 500L) continue
+                        val frac = (ch.startMs.toFloat() / chDurMs.toFloat()).coerceIn(0f, 1f)
+                        val x = r.left + w * frac
+                        canvas.drawRect(x - halfW, top, x + halfW, bot, cutPaint)
+                    }
+                }
+                override fun setAlpha(alpha: Int) { cutPaint.alpha = alpha }
+                override fun setColorFilter(cf: android.graphics.ColorFilter?) { cutPaint.colorFilter = cf }
+                @Deprecated("Deprecated in Java")
+                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            }
+            if (baseTrack is android.graphics.drawable.LayerDrawable) {
+                val layers = Array<android.graphics.drawable.Drawable>(baseTrack.numberOfLayers + 1) { i ->
+                    if (i < baseTrack.numberOfLayers) baseTrack.getDrawable(i) else dividerDrawable
+                }
+                b.seekBar.progressDrawable = android.graphics.drawable.LayerDrawable(layers).apply {
+                    for (i in 0 until baseTrack.numberOfLayers) {
+                        setId(i, baseTrack.getId(i))
+                        setLayerHeight(i, baseTrack.getLayerHeight(i))
+                        setLayerGravity(i, baseTrack.getLayerGravity(i))
+                    }
+                }
+            } else if (baseTrack != null) {
+                b.seekBar.progressDrawable = android.graphics.drawable.LayerDrawable(arrayOf(baseTrack, dividerDrawable))
             }
         }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
