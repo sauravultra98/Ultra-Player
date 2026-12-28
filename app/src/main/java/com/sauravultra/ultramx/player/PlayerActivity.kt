@@ -954,7 +954,7 @@ class PlayerActivity : AppCompatActivity() {
             deltaSec < 0 -> "  (${deltaSec}s)"
             else -> ""
         }
-        val chapterTitle = if (currentChapters.isNotEmpty()) {
+        val chapterTitle = if (prefs.playerShowChapters && currentChapters.isNotEmpty()) {
             currentChapters.lastOrNull { it.startMs <= targetMs }?.title
         } else {
             null
@@ -3411,7 +3411,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         val chDurMs = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
         val chList = currentChapters
-        if (chList.isNotEmpty() && chDurMs > 0L) {
+        if (prefs.playerShowChapters && chList.isNotEmpty() && chDurMs > 0L) {
             val baseTrack = b.seekBar.progressDrawable
             val trackH = (thicknessDp * d).toInt().coerceAtLeast(2)
             val dividerDrawable = object : android.graphics.drawable.Drawable() {
@@ -4110,6 +4110,46 @@ class PlayerActivity : AppCompatActivity() {
                     refreshBars(prefs.playerSeekBarStyle)
                     resetters.add { refreshBars(prefs.playerSeekBarStyle) }
                     catContainer.addView(barScroll)
+
+                    val chapterToggleRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+                    }
+                    val chapterToggleLabel = TextView(this).apply {
+                        text = "Chapters on Seekbar"
+                        textSize = 11.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textPrimary)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                    val chapterTogglePill = TextView(this).apply {
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+                        fun stylePill() {
+                            val on = prefs.playerShowChapters
+                            text = if (on) "ON" else "OFF"
+                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                            }
+                        }
+                        stylePill()
+                        setOnClickListener {
+                            prefs.playerShowChapters = !prefs.playerShowChapters
+                            stylePill()
+                            applySeekBarStyle()
+                            applyLive()
+                        }
+                        resetters.add { stylePill() }
+                    }
+                    chapterToggleRow.addView(chapterToggleLabel)
+                    chapterToggleRow.addView(chapterTogglePill)
+                    catContainer.addView(chapterToggleRow)
                 }
                 4 -> {
                     val glassToggleCell = LinearLayout(this).apply {

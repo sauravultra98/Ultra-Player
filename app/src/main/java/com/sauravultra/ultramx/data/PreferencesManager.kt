@@ -721,6 +721,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 6)
         set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 6)).apply()
 
+    var playerShowChapters: Boolean
+        get() = prefs.getBoolean("player_show_chapters", true)
+        set(value) = prefs.edit().putBoolean("player_show_chapters", value).apply()
+
     var playerSwapSkipSeek: Boolean
         get() = prefs.getBoolean("player_swap_skip_seek", false)
         set(value) = prefs.edit().putBoolean("player_swap_skip_seek", value).apply()
