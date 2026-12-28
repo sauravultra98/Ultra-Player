@@ -97,7 +97,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         glassBorder: Float = 0.60f
     ) {
         synchronized(renderer.hudLock) {
-            val clampedCount = count.coerceIn(0, 8)
+            val clampedCount = count.coerceIn(0, 24)
             renderer.hudRegionCount = clampedCount
             renderer.hudBlurStrength = strength.coerceIn(0f, 3.3f)
             renderer.hudGlassIntensity = glassIntensity.coerceIn(0f, 3.0f)
@@ -218,10 +218,10 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         var hudBlurStrength: Float = 0f
         var hudGlassIntensity: Float = 0.75f
         var hudGlassBorder: Float = 0.60f
-        val hudRegions = FloatArray(8 * 4)
-        val hudRadii = FloatArray(8)
-        private val uploadRegions = FloatArray(8 * 4)
-        private val uploadRadii = FloatArray(8)
+        val hudRegions = FloatArray(24 * 4)
+        val hudRadii = FloatArray(24)
+        private val uploadRegions = FloatArray(24 * 4)
+        private val uploadRadii = FloatArray(24)
 
         private val vertexBuffer: FloatBuffer = ByteBuffer
             .allocateDirect(QUAD_VERTICES.size * 4)
@@ -729,8 +729,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform float uHudGlassIntensity;
             uniform float uHudGlassBorder;
             uniform int uHudRegionCount;
-            uniform vec4 uHudRegions[8];
-            uniform float uHudRadii[8];
+            uniform vec4 uHudRegions[24];
+            uniform float uHudRadii[24];
 
             float sdRoundedBox(vec2 p, vec2 b, float r) {
                 vec2 q = abs(p) - b + vec2(r);
@@ -742,12 +742,13 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 vec2 screenUv = clamp(gl_FragCoord.xy / max(uViewSize, vec2(1.0)), 0.0, 1.0);
                 float hudMask = 0.0;
                 float bestDist = 9999.0;
+                float bestArea = 1e12;
                 vec2 bestP = vec2(0.0);
                 vec2 bestB = vec2(1.0);
                 float bestR = 0.0;
                 if ((uHudBlurStrength > 0.01 || uHudGlassIntensity > 0.01) && uHudRegionCount > 0 && uViewSize.y > 1.0) {
                     vec2 viewPx = vec2(gl_FragCoord.x, uViewSize.y - gl_FragCoord.y);
-                    for (int i = 0; i < 8; i++) {
+                    for (int i = 0; i < 24; i++) {
                         if (i >= uHudRegionCount) break;
                         vec4 rect = uHudRegions[i];
                         vec2 center = (rect.xy + rect.zw) * 0.5;
@@ -756,9 +757,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                             vec2 p = viewPx - center;
                             float d = sdRoundedBox(p, halfSize, uHudRadii[i]);
                             float m = smoothstep(1.5, -1.5, d);
-                            if (m > hudMask) {
+                            float area = halfSize.x * halfSize.y;
+                            if (m > 0.01 && (hudMask <= 0.01 || area < bestArea)) {
                                 hudMask = m;
                                 bestDist = d;
+                                bestArea = area;
                                 bestP = p;
                                 bestB = halfSize;
                                 bestR = uHudRadii[i];
@@ -777,7 +780,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     float rimMask = 0.0;
                     vec2 rimNormal = vec2(0.0, -1.0);
                     if (gSafe > 0.01) {
-                        float bevelPx = clamp(min(bestB.x, bestB.y) * 0.30, 8.0, 22.0);
+                        float bevelPx = clamp(min(bestB.x, bestB.y) * 0.36, 6.0, 22.0);
                         rimMask = smoothstep(-bevelPx, 0.0, bestDist);
                         float eps = 2.0;
                         float dx = sdRoundedBox(bestP + vec2(eps, 0.0), bestB, bestR) - sdRoundedBox(bestP - vec2(eps, 0.0), bestB, bestR);

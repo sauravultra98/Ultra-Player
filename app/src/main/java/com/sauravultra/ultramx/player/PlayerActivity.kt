@@ -1239,6 +1239,7 @@ class PlayerActivity : AppCompatActivity() {
             }
             b.toolsGrid.addView(btn)
         }
+        b.toolsGrid.post { updateHudBlurRegions() }
     }
 
     private fun cycleAspectMode() {
@@ -1548,6 +1549,7 @@ class PlayerActivity : AppCompatActivity() {
             }
             b.filterPresetsRow.addView(chip)
         }
+        b.filterPresetsRow.post { updateHudBlurRegions() }
     }
 
     private fun rebuildFilterSliders() {
@@ -2139,6 +2141,26 @@ class PlayerActivity : AppCompatActivity() {
         val targets = mutableListOf<Pair<View, Float>>()
         if (openSheet != null) {
             targets.add(openSheet to 24f * d)
+            if (prefs.playerLiquidGlassBlur) {
+                when (openSheet) {
+                    b.playerToolsSheet -> {
+                        for (i in 0 until b.toolsGrid.childCount) {
+                            val child = b.toolsGrid.getChildAt(i)
+                            if (child.visibility == View.VISIBLE && child.width > 0 && child.height > 0) {
+                                targets.add(child to minOf(child.width, child.height) * 0.5f)
+                            }
+                        }
+                    }
+                    b.filterStudioSheet -> {
+                        for (i in 0 until b.filterPresetsRow.childCount) {
+                            val child = b.filterPresetsRow.getChildAt(i)
+                            if (child.visibility == View.VISIBLE && child.width > 0 && child.height > 0) {
+                                targets.add(child to minOf(child.width, child.height) * 0.5f)
+                            }
+                        }
+                    }
+                }
+            }
         } else if (isControlsVisible) {
             val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
             if (edgeBlend < 0.80f) {
@@ -2152,7 +2174,15 @@ class PlayerActivity : AppCompatActivity() {
                 b.btnRew10,
                 b.btnPlayPause,
                 b.btnFwd10,
-                b.btnNextVideo
+                b.btnNextVideo,
+                b.btnBack,
+                b.btnDecoder,
+                b.btnPipWindow,
+                b.btnFilters,
+                b.btnAudio,
+                b.btnSubtitles,
+                b.btnPip,
+                b.btnPlayerTools
             ).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
         }
         if (b.osdVerticalCard.visibility == View.VISIBLE) {
@@ -2161,11 +2191,11 @@ class PlayerActivity : AppCompatActivity() {
         if (b.osdCenterCard.visibility == View.VISIBLE) {
             targets.add(b.osdCenterCard to minOf(b.osdCenterCard.width, b.osdCenterCard.height) * 0.5f)
         }
-        val regions = FloatArray(8 * 4)
-        val radii = FloatArray(8)
+        val regions = FloatArray(24 * 4)
+        val radii = FloatArray(24)
         var count = 0
         for ((v, radiusPx) in targets) {
-            if (v.visibility == View.VISIBLE && v.width > 0 && v.height > 0 && count < 8) {
+            if (v.visibility == View.VISIBLE && v.width > 0 && v.height > 0 && count < 24) {
                 v.getLocationInWindow(vLoc)
                 val left = (vLoc[0] - glLoc[0]).toFloat()
                 val top = (vLoc[1] - glLoc[1]).toFloat()
