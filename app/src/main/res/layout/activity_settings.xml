@@ -110,103 +110,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="10dp"
-                        android:text="Live Folder &amp; Progress Preview"
+                        android:text="Live Preview"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
-                        android:id="@+id/previewFolderCard"
+                    <FrameLayout
+                        android:id="@+id/previewHome"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <FrameLayout
-                            android:id="@+id/previewFolderBadge"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp">
-
-                            <ImageView
-                                android:id="@+id/previewFolderIcon"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_folder" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/previewFolderTitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Movies 4K HDR (Home Folder)"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/previewFolderSub"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="18 videos • 14.2 GB"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/previewVideoCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <ImageView
-                            android:id="@+id/previewVideoThumb"
-                            android:layout_width="52dp"
-                            android:layout_height="34dp"
-                            android:padding="6dp"
-                            android:src="@drawable/ic_video" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/previewVideoTitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Sample_Video_4K.mkv (Inside Folder)"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/previewVideoMeta"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="4K • 60fps • 1.8 GB"
-                                android:textSize="10sp" />
-
-                            <ProgressBar
-                                android:id="@+id/previewProgressBar"
-                                style="?android:attr/progressBarStyleHorizontal"
-                                android:layout_width="match_parent"
-                                android:layout_height="8dp"
-                                android:layout_marginTop="5dp"
-                                android:max="100"
-                                android:progress="64" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
                 </LinearLayout>
 
                 <!-- Theme Studio Card -->
@@ -403,6 +316,13 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <FrameLayout
+                        android:id="@+id/previewFolders"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
+
                     <TextView
                         android:id="@+id/tvFolderStyleLabel"
                         android:layout_width="wrap_content"
@@ -457,6 +377,13 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
 
+                    <FrameLayout
+                        android:id="@+id/previewVideos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
+
                     <TextView
                         android:id="@+id/tvVideoColumnsLabel"
                         android:layout_width="wrap_content"
@@ -494,6 +421,13 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal" />
                     </HorizontalScrollView>
+
+                    <FrameLayout
+                        android:id="@+id/previewBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
 
                     <TextView
                         android:id="@+id/tvBottomBarLabel"
@@ -557,11 +491,25 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <FrameLayout
+                        android:id="@+id/previewPlayer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
+
                     <LinearLayout
                         android:id="@+id/progressAndPlayerSlidersContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
+
+                    <FrameLayout
+                        android:id="@+id/previewFont"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp" />
 
                     <TextView
                         android:id="@+id/tvFontStyleLabel"

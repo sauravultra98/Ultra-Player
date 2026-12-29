@@ -2,8 +2,11 @@
 
 ## Unreleased
 - **Clear Lens Glass (`ClearLensRenderer`, `ClearLensDrawables`, `FrostedGlassBackdropDrawable`, `VideoGlSurfaceView`, `MainActivity`, `PlayerActivity`)**: New optional glass style with bent edges, a thin prism rim and a magnifying lens that slides to the selected tab. Covers the four home tabs and the player. Off by default; switching it off restores the previous look and settings. Toggle it in Themes > Theme, Brightness & Colors, or in the player's Customize > Liquid tab.
-- **Modern Folder Cards (`ModernFolderVH`, `FolderAdapter`)**: With Clear Lens on, folders show as an edge-to-edge thumbnail mosaic with one floating glass bar. Can be switched off in Customize Folder Cards.
-- **Real Live Previews (`CardPreviewStage`, `MainActivity`)**: The Themes tab and the folder and video customize popups now preview your actual cards instead of a drawn mock-up.
+- **Cinema and Stack Folder Cards (`ClearFolderCards`, `ClearLensArt`)**: With Clear Lens on, folders show as a full-width cover that fades into its own colour with a Play button (Cinema), or as a layered deck with a floating glass bar (Stack). The Classic cards stay available. Choose in Themes > Folder cards, the options sheet or Customize Folder Cards.
+- **New Videos, Themes and About Pages (`ClearVideoCards`, `ClearLensKit`, `MainActivity`)**: With Clear Lens on, Videos is a compact list with a "Continue watching" cover and shorter file names, Themes is one list of sections, and About shows the profile, a storage bar, updates and recent changes.
+- **Live Previews Everywhere (`SettingPreviews`, `CardPreviewStage`, `BottomBarGlass`)**: Every section of the Themes tab and Settings, the customize popups, the options sheet and the player's subtitle popup now show a live preview made of your real cards, bottom bar, popup, player bars or text. They follow the sliders while you drag.
+- **Options Sheet (`MainActivity`)**: The List/Grid and Folder Card Style chips had no effect. They are replaced by working column and card style choices.
+- **Player Bar Sliders in Settings (`SettingsActivity`)**: The player uses one size for its title and seek bars, so the four sliders are now one width and one height.
 - **Removed the Dual-Tone Header (`ThemeEngine`, `SettingsActivity`, `ColorPickerDialogHelper`)**: The coloured card behind the title is gone, along with its switches and sliders.
 
 ## v1.22.7

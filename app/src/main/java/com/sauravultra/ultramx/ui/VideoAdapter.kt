@@ -34,13 +34,14 @@ class FolderAdapter(
     private val prefs: PreferencesManager,
     private var palette: ThemePalette,
     private val onFolderClick: (VideoFolder) -> Unit,
-    private val onFolderLongClick: (VideoFolder, View) -> Unit = { _, _ -> }
+    private val onFolderLongClick: (VideoFolder, View) -> Unit = { _, _ -> },
+    private val onFolderPlay: (VideoFolder) -> Unit = onFolderClick
 ) : ListAdapter<VideoFolder, RecyclerView.ViewHolder>(FOLDER_DIFF) {
 
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.folderModernCards}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.clearFolderStyle}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -50,12 +51,13 @@ class FolderAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return if (prefs.homeGridColumns > 1) 1 else if (prefs.modernFolderCardsActive) 2 else 0
+        return if (prefs.homeGridColumns > 1) 1 else if (prefs.clearFolderCardsActive) 2 + prefs.clearFolderStyle else 0
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        if (viewType == 2) {
-            return ModernFolderVH(parent, prefs, onFolderClick, onFolderLongClick) { notifyDataSetChanged() }
+        if (viewType >= 2) {
+            val actions = FolderCardActions(onFolderClick, onFolderPlay, onFolderLongClick) { notifyDataSetChanged() }
+            return if (viewType == 2) CinemaFolderVH(parent, prefs, actions) else StackFolderVH(parent, prefs, actions)
         }
         val inflater = LayoutInflater.from(parent.context)
         return if (viewType == 1) {
@@ -67,7 +69,7 @@ class FolderAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (holder) {
-            is ModernFolderVH -> holder.bind(getItem(position), palette)
+            is ClearFolderVH -> holder.bind(getItem(position), palette)
             is FolderVH -> holder.bind(getItem(position), position)
         }
     }
@@ -1679,6 +1681,9 @@ class VideoAdapter(
     private var lastStyleKey: String = ""
     var cinematicMode: Boolean = false
     var seriesPlaylistCounts: Map<String, Int> = emptyMap()
+
+    /** Video shown as the "Continue watching" cover. It must be the first item. Clear Lens list only. */
+    var continueUri: String? = null
     val selectedUris = LinkedHashSet<String>()
     var isSelectionMode: Boolean = false
         private set
@@ -1712,7 +1717,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}|${prefs.clearVideoList}|$continueUri|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1722,10 +1727,21 @@ class VideoAdapter(
         }
     }
 
-    override fun getItemViewType(position: Int): Int = if (cinematicMode) 2 else if (isGrid) 1 else 0
+    override fun getItemViewType(position: Int): Int = if (prefs.clearVideoListActive) {
+        if (position == 0 && getItem(position).uriString == continueUri) 4 else 3
+    } else if (cinematicMode) 2 else if (isGrid) 1 else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
+        if (viewType >= 3) {
+            val actions = VideoCardActions(
+                open = { video -> onVideoClick(video, currentList.indexOfFirst { it.uriString == video.uriString }) },
+                select = { toggleSelection(it.uriString) },
+                menu = onMoreClick,
+                collapseChanged = { notifyDataSetChanged() }
+            )
+            return if (viewType == 4) ClearVideoHeroVH(parent, prefs, scope, actions) else ClearVideoRowVH(parent, prefs, scope, actions)
+        }
         return when (viewType) {
             2 -> CinematicVH(ItemVideoCinematicBinding.inflate(inflater, parent, false))
             1 -> GridVH(ItemVideoGridBinding.inflate(inflater, parent, false))
@@ -1735,7 +1751,10 @@ class VideoAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = getItem(position)
+        val selection = CardSelection(isSelectionMode, item.uriString in selectedUris)
         when (holder) {
+            is ClearVideoHeroVH -> holder.bind(item, palette, selection)
+            is ClearVideoRowVH -> holder.bind(item, palette, seriesPlaylistCounts[item.uriString] ?: 0, selection)
             is CinematicVH -> holder.bind(item, position)
             is ListVH -> holder.bind(item, position)
             is GridVH -> holder.bind(item, position)

@@ -12,22 +12,23 @@ import android.widget.FrameLayout
  * preview always matches the Home tabs. A replaced card stays on top briefly while thumbnails load beneath it.
  */
 @SuppressLint("ViewConstructor")
-class CardPreviewStage(
+internal class CardPreviewStage(
     context: Context,
     private val maxHeightPx: Int,
+    private val fromTop: Boolean = false,
     private val buildCard: (FrameLayout) -> View?
-) : FrameLayout(context) {
+) : FrameLayout(context), LivePreview {
 
     private var refreshQueued = false
 
     init {
         clipToOutline = true
-        setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, 0)
+        setPadding(0, if (fromTop) 0 else (12 * resources.displayMetrics.density).toInt(), 0, 0)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         rebuild()
     }
 
-    fun refresh() {
+    override fun refresh() {
         if (refreshQueued) return
         refreshQueued = true
         postDelayed({
@@ -42,8 +43,8 @@ class CardPreviewStage(
         val width = card.layoutParams?.width ?: LayoutParams.MATCH_PARENT
         val height = card.layoutParams?.height ?: LayoutParams.WRAP_CONTENT
         val margins = card.layoutParams as? MarginLayoutParams
-        // Anchored to the bottom so a card taller than the stage keeps its info bar in view.
-        card.layoutParams = LayoutParams(width, height, Gravity.BOTTOM).apply {
+        // A card taller than the stage keeps its info bar in view, unless the preview shows it from the top.
+        card.layoutParams = LayoutParams(width, height, if (fromTop) Gravity.TOP else Gravity.BOTTOM).apply {
             marginStart = margins?.marginStart ?: 0
             marginEnd = margins?.marginEnd ?: 0
             bottomMargin = (12 * resources.displayMetrics.density).toInt()

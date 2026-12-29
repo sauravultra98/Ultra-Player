@@ -701,13 +701,21 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("clear_lens_enabled", false)
         set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
 
-    // Mosaic folder cards. Only used while Clear Lens is on, with one folder column.
-    var folderModernCards: Boolean
-        get() = prefs.getBoolean("folder_modern_cards", true)
-        set(value) = prefs.edit().putBoolean("folder_modern_cards", value).apply()
+    // Clear Lens folder cards: 0 = Cinema, 1 = Stack, 2 = the original cards. Used with one folder column.
+    var clearFolderStyle: Int
+        get() = prefs.getInt("clear_folder_style", 0).coerceIn(0, 2)
+        set(value) = prefs.edit().putInt("clear_folder_style", value.coerceIn(0, 2)).apply()
 
-    val modernFolderCardsActive: Boolean
-        get() = clearLensEnabled && folderModernCards && homeGridColumns == 1
+    val clearFolderCardsActive: Boolean
+        get() = clearLensEnabled && clearFolderStyle < 2 && homeGridColumns == 1
+
+    // Clear Lens video list. Off keeps the original video cards. Used with one video column.
+    var clearVideoList: Boolean
+        get() = prefs.getBoolean("clear_video_list", true)
+        set(value) = prefs.edit().putBoolean("clear_video_list", value).apply()
+
+    val clearVideoListActive: Boolean
+        get() = clearLensEnabled && clearVideoList && videoGridColumns == 1
 
     /** Whether the player draws liquid glass, from either the original style or Clear Lens. */
     val playerLiquidGlassActive: Boolean

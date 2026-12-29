@@ -2569,6 +2569,15 @@ class PlayerActivity : AppCompatActivity() {
         })
 
         val subStyle = prefs.subtitleStyle
+        val stylePreview = androidx.media3.ui.SubtitleView(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#2A5B8C"), Color.parseColor("#4B3A6E"), Color.parseColor("#8A4B3A"))
+            ).apply { cornerRadius = 16f * d }
+            clipToOutline = true
+            setCues(listOf(androidx.media3.common.text.Cue.Builder().setText("Your subtitles look like this").build()))
+        }
+        styleSubtitles(stylePreview)
         val sizeLabel = TextView(this).apply {
             text = "Subtitle Size: ${subStyle.fontSizeSp.roundToInt()}sp"
             textSize = 12.5f
@@ -2587,6 +2596,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (fromUser) {
                         prefs.subtitleStyle = prefs.subtitleStyle.copy(fontSizeSp = sp)
                         applySubtitleStyle()
+                        styleSubtitles(stylePreview)
                     }
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -2651,6 +2661,7 @@ class PlayerActivity : AppCompatActivity() {
                     if (fromUser) {
                         prefs.subtitleStyle = prefs.subtitleStyle.copy(bottomPaddingPercent = pct)
                         applySubtitleStyle()
+                        styleSubtitles(stylePreview)
                     }
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -2695,6 +2706,10 @@ class PlayerActivity : AppCompatActivity() {
         stripRow.addView(stripLabel)
         stripRow.addView(stripPill)
 
+        container.addView(stylePreview, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (112 * d).toInt()
+        ).apply { topMargin = (8 * d).toInt() })
         container.addView(sizeLabel)
         container.addView(sizeSeek)
         container.addView(posLabel)
@@ -2731,6 +2746,11 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applySubtitleStyle() {
+        styleSubtitles(b.subtitleView)
+        b.subtitleView.setCues(processCues(lastRawCues))
+    }
+
+    private fun styleSubtitles(view: androidx.media3.ui.SubtitleView) {
         val cfg = prefs.subtitleStyle
         val strip = prefs.stripEmbeddedSubtitles
         val bgColor = ColorUtils.setAlphaComponent(Color.BLACK, (cfg.bgAlphaPercent * 255) / 100)
@@ -2742,12 +2762,11 @@ class PlayerActivity : AppCompatActivity() {
             Color.BLACK,
             if (cfg.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         )
-        b.subtitleView.setApplyEmbeddedStyles(!strip)
-        b.subtitleView.setApplyEmbeddedFontSizes(!strip)
-        b.subtitleView.setStyle(style)
-        b.subtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, cfg.fontSizeSp)
-        b.subtitleView.setBottomPaddingFraction(cfg.bottomPaddingPercent / 100f)
-        b.subtitleView.setCues(processCues(lastRawCues))
+        view.setApplyEmbeddedStyles(!strip)
+        view.setApplyEmbeddedFontSizes(!strip)
+        view.setStyle(style)
+        view.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, cfg.fontSizeSp)
+        view.setBottomPaddingFraction(cfg.bottomPaddingPercent / 100f)
     }
 
     private fun showSpeedDialog() {

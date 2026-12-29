@@ -91,18 +91,19 @@ class SettingsActivity : AppCompatActivity() {
         b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
         b.switchFolderBorder.setOnCheckedChangeListener { _, checked ->
             prefs.folderBorderEnabled = checked
-            updateLivePreview(ThemeEngine.resolvePalette(this, prefs))
+            updateLivePreview()
         }
 
         b.switchBottomBarBlur.isChecked = prefs.bottomBarBlurEnabled
         b.switchBottomBarBlur.setOnCheckedChangeListener { _, checked ->
             prefs.bottomBarBlurEnabled = checked
+            updateLivePreview()
         }
 
         b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.switchShowProMeta.setOnCheckedChangeListener { _, checked ->
             prefs.showVideoProMeta = checked
-            updateLivePreview(ThemeEngine.resolvePalette(this, prefs))
+            updateLivePreview()
         }
 
         b.switchAutoResume.isChecked = prefs.autoResume
@@ -217,59 +218,35 @@ class SettingsActivity : AppCompatActivity() {
         buildDecoderChips(palette)
         buildDoubleTapChips(palette)
 
-        updateLivePreview(palette)
+        updateLivePreview()
         ThemeEngine.applyFontRecursively(b.settingsRoot, prefs.appFontStyle)
     }
 
-    private fun updateLivePreview(palette: ThemePalette) {
-        val isColorful = prefs.designStyle == DesignStyle.COLORFUL
-        val previewAccent = if (isColorful) Color.parseColor("#FF5A5F") else palette.primary
-        ThemeEngine.applyFolderCardAppearance(
-            b.previewFolderCard,
-            palette,
-            prefs.folderShape,
-            prefs.folderSurfaceStyle,
-            prefs.folderBorderEnabled,
-            customTint = if (isColorful) previewAccent else null,
-            clickableRipple = false
+    private val previews by lazy {
+        SettingPreviews(
+            this, prefs,
+            palette = { ThemeEngine.resolvePalette(this, prefs) },
+            pageBackground = { b.settingsRoot.background?.constantState?.newDrawable(resources) },
+            folders = { PreviewLibrary.folders },
+            videos = { PreviewLibrary.videos }
         )
-        b.previewFolderIcon.setImageResource(if (isColorful) R.drawable.ic_avatar_cinema else R.drawable.ic_folder)
-        b.previewFolderIcon.setColorFilter(previewAccent)
-        ThemeEngine.applyIconBadgeShape(
-            b.previewFolderBadge,
-            b.previewFolderIcon,
-            prefs.folderShape,
-            prefs.iconPackStyle,
-            previewAccent,
-            prefs.folderBorderEnabled
-        )
-        b.previewFolderTitle.setTextColor(palette.textPrimary)
-        b.previewFolderSub.setTextColor(palette.textSecondary)
+    }
 
-        ThemeEngine.applyCardSurface(b.previewVideoCard, palette, showBorder = true, clickableRipple = false)
-        ThemeEngine.applyPillSurface(
-            b.previewVideoThumb,
-            ColorUtils.setAlphaComponent(palette.primary, 26),
-            palette.strokeColor,
-            10f
+    /** Fills each section's preview once, then redraws them after a change. */
+    private fun updateLivePreview() {
+        val max = (300 * resources.displayMetrics.density).toInt()
+        val builders = listOf<Pair<android.widget.FrameLayout, () -> View>>(
+            b.previewHome to { previews.home() },
+            b.previewFolders to { previews.cards(forFolders = true, maxHeightPx = max) },
+            b.previewVideos to { previews.cards(forFolders = false, maxHeightPx = max) },
+            b.previewBar to { previews.home() },
+            b.previewPlayer to { previews.player() },
+            b.previewFont to { previews.FontPreview() }
         )
-        b.previewVideoThumb.setColorFilter(palette.primary)
-        b.previewVideoTitle.setTextColor(palette.textPrimary)
-        b.previewVideoMeta.setTextColor(palette.textSecondary)
-        b.previewVideoMeta.text = if (prefs.showVideoProMeta) "4K • 60fps • 1.8 GB" else "Movies 4K HDR"
-
-        val d = resources.displayMetrics.density
-        val thicknessDp = prefs.progressThicknessDp
-        b.previewProgressBar.layoutParams = b.previewProgressBar.layoutParams.apply {
-            height = (thicknessDp * d).toInt().coerceAtLeast(3)
+        builders.forEach { (box, build) ->
+            if (box.childCount == 0) box.addView(LazyPreview(this, build), ClearLensKit.MATCH, ClearLensKit.WRAP)
+            else (box.getChildAt(0) as LazyPreview).refresh()
         }
-        b.previewProgressBar.progressDrawable = ThemeEngine.createProgressDrawable(
-            d,
-            thicknessDp,
-            palette.primary,
-            ColorUtils.setAlphaComponent(palette.textSecondary, 48)
-        )
-        b.previewProgressBar.progress = 64
     }
 
     private fun styleTabPill(tab: TextView, selected: Boolean, palette: ThemePalette) {
@@ -374,6 +351,7 @@ class SettingsActivity : AppCompatActivity() {
             val chip = makeOptionChip(label, selected, palette, matchWeight = true) {
                 prefs.homeGridColumns = cols
                 buildHomeColumnChips(palette)
+                updateLivePreview()
             }
             b.homeColumnsRow.addView(chip)
         }
@@ -387,6 +365,7 @@ class SettingsActivity : AppCompatActivity() {
                 prefs.videoGridColumns = cols
                 prefs.isGridView = cols > 1
                 buildVideoColumnChips(palette)
+                updateLivePreview()
             }
             b.videoColumnsRow.addView(chip)
         }
@@ -411,6 +390,7 @@ class SettingsActivity : AppCompatActivity() {
             val chip = makeOptionChip(style.label, selected, palette, matchWeight = true) {
                 prefs.bottomBarStyle = style
                 buildBottomBarStyleChips(palette)
+                updateLivePreview()
             }
             b.bottomBarStyleRow.addView(chip)
         }
@@ -423,18 +403,25 @@ class SettingsActivity : AppCompatActivity() {
             val chip = makeOptionChip(surface.label, selected, palette, matchWeight = true) {
                 prefs.bottomBarSurfaceStyle = surface
                 buildBottomBarSurfaceChips(palette)
+                updateLivePreview()
             }
             b.bottomBarSurfaceRow.addView(chip)
         }
     }
 
     private fun buildBarIntensitiesSliders(palette: ThemePalette) {
+        // The Clear Lens bar has one glass surface of its own, so these only apply to the original look.
+        val original = if (prefs.clearLensEnabled) View.GONE else View.VISIBLE
+        listOf(b.tvBottomBarSurfaceLabel, b.bottomBarSurfaceRow, b.switchBottomBarBlur, b.barIntensitiesContainer)
+            .forEach { it.visibility = original }
         b.barIntensitiesContainer.removeAllViews()
         addSeekSlider(b.barIntensitiesContainer, palette, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
             prefs.bottomBarBlurIntensity = it
+            updateLivePreview()
         }
         addSeekSlider(b.barIntensitiesContainer, palette, "Bottom Bar Liquid Intensity", 0, 100, prefs.bottomBarLiquidIntensity, "%") {
             prefs.bottomBarLiquidIntensity = it
+            updateLivePreview()
         }
     }
 
@@ -442,19 +429,18 @@ class SettingsActivity : AppCompatActivity() {
         b.progressAndPlayerSlidersContainer.removeAllViews()
         addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Global Progress Bar Thickness", 4, 14, prefs.progressThicknessDp, "dp") {
             prefs.progressThicknessDp = it
-            updateLivePreview(palette)
+            updateLivePreview()
         }
-        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Title Bar Width", 50, 100, prefs.playerTopBarWidthPct, "%") {
-            prefs.playerTopBarWidthPct = it
-        }
-        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Title Bar Height", 56, 120, prefs.playerTopBarHeightDp, "dp") {
-            prefs.playerTopBarHeightDp = it
-        }
-        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Seek Bar Width", 50, 100, prefs.playerSeekWidthPct, "%") {
+        // The player keeps its title and seek bars the same size, as its own bar popup does.
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Bars Width", 50, 100, prefs.playerSeekWidthPct, "%") {
             prefs.playerSeekWidthPct = it
+            prefs.playerTopBarWidthPct = it
+            updateLivePreview()
         }
-        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Bottom Bar Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
+        addSeekSlider(b.progressAndPlayerSlidersContainer, palette, "Player Bars Height", 56, 120, prefs.playerBottomBarHeightDp, "dp") {
             prefs.playerBottomBarHeightDp = it
+            prefs.playerTopBarHeightDp = it
+            updateLivePreview()
         }
     }
 
@@ -466,6 +452,7 @@ class SettingsActivity : AppCompatActivity() {
         maxVal: Int,
         currentVal: Int,
         unit: String,
+        onPreview: ((Int) -> Unit)? = null,
         onCommit: (Int) -> Unit
     ) {
         val d = resources.displayMetrics.density
@@ -498,6 +485,7 @@ class SettingsActivity : AppCompatActivity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                     tvVal.text = "${minVal + p}$unit"
+                    if (fromUser) (onPreview ?: onCommit)(minVal + p)
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) {
@@ -519,16 +507,18 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun fontPreview() = (b.previewFont.getChildAt(0) as? LazyPreview)?.content as? SettingPreviews.FontPreview
+
     private fun buildDpiScaleChips(palette: ThemePalette) {
         b.dpiScaleRow.removeAllViews()
         b.dpiScaleRow.orientation = LinearLayout.VERTICAL
         val currentFontPct = (prefs.appDpiScale * 100).toInt().coerceIn(30, 130)
-        addSeekSlider(b.dpiScaleRow, palette, "Font Size Scale (30% – 130%)", 30, 130, currentFontPct, "%") { pct ->
+        addSeekSlider(b.dpiScaleRow, palette, "Font Size Scale (30% – 130%)", 30, 130, currentFontPct, "%", onPreview = { fontPreview()?.show(font = it) }) { pct ->
             prefs.appDpiScale = pct / 100f
             recreate()
         }
         val currentDisplayPct = (prefs.appDisplayDensityScale * 100).toInt().coerceIn(50, 130)
-        addSeekSlider(b.dpiScaleRow, palette, "Display Size / Element DPI (50% – 130%)", 50, 130, currentDisplayPct, "%") { pct ->
+        addSeekSlider(b.dpiScaleRow, palette, "Display Size / Element DPI (50% – 130%)", 50, 130, currentDisplayPct, "%", onPreview = { fontPreview()?.show(display = it) }) { pct ->
             prefs.appDisplayDensityScale = pct / 100f
             recreate()
         }
