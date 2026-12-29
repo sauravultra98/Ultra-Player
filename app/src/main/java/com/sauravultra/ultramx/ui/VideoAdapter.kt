@@ -40,7 +40,7 @@ class FolderAdapter(
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.liquidGlassTabsEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -1691,7 +1691,7 @@ class VideoAdapter(
         currentList.filter { it.uriString in selectedUris }
 
     fun submit(list: List<VideoItem>, newPalette: ThemePalette, gridMode: Boolean) {
-        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}|${prefs.liquidGlassTabsEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
+        val styleKey = "${newPalette.hashCode()}|$gridMode|${prefs.videoGridColumns}|${prefs.progressThicknessDp}|${prefs.showVideoProMeta}|${prefs.appFontStyle}|${prefs.videoCardBorderAlpha}|${prefs.videoPillSizePct}|${prefs.videoPillRadiusDp}|${prefs.videoFooterRadiusDp}|${prefs.videoResumePillRadiusDp}|${prefs.videoFrostBlurPct}|${prefs.videoFrostHeightDp}|${prefs.videoCardHeightPct}|${prefs.videoPillBgStyle}|${prefs.videoResumePillSizePct}|${prefs.videoSizePillEnabled}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val layoutChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette

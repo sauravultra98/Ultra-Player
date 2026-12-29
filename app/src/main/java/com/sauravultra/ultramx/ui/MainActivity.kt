@@ -283,9 +283,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var clearLensShown: Boolean? = null
+
     override fun onResume() {
         super.onResume()
         applyTheme()
+        // The style can also be switched inside the player, so rebuild the visible tab when it changed there.
+        val clearLens = prefs.clearLensEnabled
+        if (clearLensShown != null && clearLensShown != clearLens) renderCurrentView()
+        clearLensShown = clearLens
         // Do not rescan the entire device every time the app returns to the foreground.
         // Initial discovery happens in onCreate; users can explicitly refresh with pull-to-refresh.
         updateResumeFab()
@@ -1310,10 +1316,14 @@ class MainActivity : AppCompatActivity() {
         }
         val aboutRadPx = prefs.aboutCardRadiusDp.coerceIn(8, 32) * d
         listOf(b.profileCard, b.aboutAppCard, b.aboutChangelogCard).forEach { card ->
-            card.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = aboutRadPx
-                setColor(aboutCardFill)
-                setStroke(1, aboutCardBorder)
+            card.background = if (prefs.clearLensEnabled) {
+                com.sauravultra.ultramx.theme.ClearLensCardDrawable(aboutRadPx, d, palette.isDark)
+            } else {
+                android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = aboutRadPx
+                    setColor(aboutCardFill)
+                    setStroke(1, aboutCardBorder)
+                }
             }
             card.elevation = 0f
         }
@@ -1607,8 +1617,14 @@ class MainActivity : AppCompatActivity() {
         }
         val fabHaloInset = (6 * d).toInt()
         b.fabResumePlay.backgroundTintList = null
-        b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
-            setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
+        if (prefs.clearLensEnabled) {
+            b.fabResumePlay.background = fabOuterHalo
+            b.fabResumePlay.setColorFilter(palette.primary)
+        } else {
+            b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
+                setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
+            }
+            b.fabResumePlay.clearColorFilter()
         }
         b.fabResumePlay.clipToOutline = true
         val fabPad = (18 * d).toInt()
@@ -1676,7 +1692,7 @@ class MainActivity : AppCompatActivity() {
                 else -> null
             }
         }
-        b.bottomNavContainer.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+        val dockGlass = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
             targetView = b.bottomNavContainer,
             backdropSourceProvider = dockSourceProvider,
             cornerRadiusPx = 999f * d,
@@ -1688,8 +1704,35 @@ class MainActivity : AppCompatActivity() {
             aggressive = aggrGlass || liquidNav,
             liquidGlass = liquidNav,
             glassIntensity = navGlassAmt,
-            glassBorder = navBorderPct
+            glassBorder = navBorderPct,
+            clearShade = 0.34f,
+            clearSoften = 3,
+            clearLightContent = true
         )
+        b.bottomNavContainer.background = if (prefs.clearLensEnabled) {
+            com.sauravultra.ultramx.theme.ClearLensDockDrawable(
+                bar = dockGlass,
+                lens = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+                    targetView = b.bottomNavContainer,
+                    backdropSourceProvider = dockSourceProvider,
+                    cornerRadiusPx = 999f * d,
+                    tintTop = dockTintTop,
+                    tintBottom = dockTintBot,
+                    strokeColor = dockStroke,
+                    strokeWidthPx = dockStrokeW,
+                    fallbackBgColor = dockFallback,
+                    glassIntensity = navGlassAmt,
+                    glassBorder = navBorderPct * 1.25f,
+                    clearMagnify = 1.22f,
+                    clearShade = 0.30f,
+                    clearSoften = 2,
+                    clearLightContent = true
+                ),
+                lensInsetPx = (5 * d).toInt()
+            )
+        } else {
+            dockGlass
+        }
         b.bottomNavContainer.clipToOutline = true
         b.bottomNavContainer.elevation = 2f * d
         if (b.recyclerView.tag != "glass_scroll_hooked") {
@@ -1701,6 +1744,7 @@ class MainActivity : AppCompatActivity() {
                 b.topSearchPill.invalidate()
                 b.headerMenuPill.invalidate()
                 b.fabResumePlay.invalidate()
+                if (prefs.clearLensEnabled) b.ivProfileAvatar.invalidate()
                 for (i in 0 until b.kmFilterChipsRow.childCount) {
                     b.kmFilterChipsRow.getChildAt(i)?.invalidate()
                 }
@@ -2063,7 +2107,45 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var navLensX = Float.NaN
+    private var navLensAnimator: android.animation.ValueAnimator? = null
+
+    /** Slides the Clear Lens magnifier to the selected tab and refreshes the glass for the new content. */
+    private fun moveNavLens(selected: View) {
+        val dock = b.bottomNavContainer.background as? com.sauravultra.ultramx.theme.ClearLensDockDrawable ?: return
+        if (selected.width == 0) {
+            selected.post { if (selected.width > 0) moveNavLens(selected) }
+            return
+        }
+        val target = selected.left + selected.width / 2f
+        val width = selected.width
+        navLensAnimator?.cancel()
+        if (navLensX.isNaN() || navLensX == target) {
+            navLensX = target
+            dock.setLens(target, width)
+        } else {
+            dock.setLens(navLensX, width)
+            navLensAnimator = android.animation.ValueAnimator.ofFloat(navLensX, target).apply {
+                duration = 360L
+                interpolator = android.view.animation.OvershootInterpolator(1.1f)
+                addUpdateListener {
+                    navLensX = it.animatedValue as Float
+                    dock.setLens(navLensX, width)
+                }
+                start()
+            }
+        }
+        // The new tab lays out and loads thumbnails after this call, so sample it again as it settles.
+        longArrayOf(60L, 240L, 700L).forEach { delay ->
+            b.bottomNavContainer.postDelayed({
+                listOf(b.bottomNavContainer, b.tvAppTitle, b.topSearchPill, b.headerMenuPill, b.ivProfileAvatar, b.fabResumePlay)
+                    .forEach { it.invalidate() }
+            }, delay)
+        }
+    }
+
     private fun updateNavSelection() {
+        val clearLens = prefs.clearLensEnabled
         topCinematicNavRow?.visibility = View.GONE
         val tabs = listOf(
             Triple(Tab.FOLDERS, b.navFolders, Pair(b.ivNavFolders, b.tvNavFolders)),
@@ -2081,7 +2163,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 iv.setColorFilter(color)
             }
-            tv.setTextColor(color)
+            tv.setTextColor(if (clearLens) Color.WHITE else color)
+            val iconScale = if (clearLens && selected) 1.16f else 1f
+            iv.scaleX = iconScale
+            iv.scaleY = iconScale
             tv.setShadowLayer(4f, 0f, 1.5f, ColorUtils.setAlphaComponent(Color.BLACK, if (selected) 90 else 165))
             if (selected) {
                 val pillBorderPct = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
@@ -2096,6 +2181,10 @@ class MainActivity : AppCompatActivity() {
                 ).apply {
                     cornerRadius = 999f * d
                     setStroke((1.1f * d).toInt().coerceAtLeast(1), pillStroke)
+                }
+                if (clearLens) {
+                    container.background = null
+                    moveNavLens(container)
                 }
                 container.elevation = 0f
                 container.animate().cancel()
@@ -2692,7 +2781,11 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (12 * d).toInt() }
             }
-            card.background = ThemeEngine.frostedGradientDrawable(this, palette, 24f, elevated = true, forceGlass = true)
+            card.background = if (prefs.clearLensEnabled) {
+                com.sauravultra.ultramx.theme.ClearLensCardDrawable(24f * d, d, palette.isDark)
+            } else {
+                ThemeEngine.frostedGradientDrawable(this, palette, 24f, elevated = true, forceGlass = true)
+            }
             card.elevation = 0f
 
             val contentContainer = LinearLayout(this).apply {
@@ -3002,6 +3095,9 @@ class MainActivity : AppCompatActivity() {
 
         // CARD 1: Design Style, Brightness (incl. System Dark Pitch Black) & Accent Color
         val cardDesign = createCard("Theme, Brightness & Colors", "Preview updates live across the app")
+        addToggle(cardDesign, "Clear Lens Glass (Home tabs & Player)", prefs.clearLensEnabled) {
+            prefs.clearLensEnabled = it; clearLensShown = it; refreshAll()
+        }
         addToggle(cardDesign, "3D Glassmorphic UI (ColorOS 17)", prefs.glass3dEnabled) {
             prefs.glass3dEnabled = it; refreshAll()
         }
@@ -4426,10 +4522,14 @@ class MainActivity : AppCompatActivity() {
         }
         val cardFill = if (palette.isDark) Color.parseColor("#08090B") else ColorUtils.setAlphaComponent(Color.WHITE, 215)
         val cardStroke = if (palette.isDark) ColorUtils.setAlphaComponent(Color.WHITE, 34) else ColorUtils.setAlphaComponent(Color.parseColor("#64748B"), 55)
-        card.background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = prefs.aboutCardRadiusDp.coerceIn(8, 32) * d
-            setColor(cardFill)
-            setStroke(1, cardStroke)
+        card.background = if (prefs.clearLensEnabled) {
+            com.sauravultra.ultramx.theme.ClearLensCardDrawable(prefs.aboutCardRadiusDp.coerceIn(8, 32) * d, d, palette.isDark)
+        } else {
+            android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = prefs.aboutCardRadiusDp.coerceIn(8, 32) * d
+                setColor(cardFill)
+                setStroke(1, cardStroke)
+            }
         }
         card.setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
         card.elevation = 0f

@@ -88,6 +88,14 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         requestRender()
     }
 
+    /** Switches the glass regions to the Clear Lens look. [frost] softens the scene behind text-heavy sheets. */
+    fun setClearLens(enabled: Boolean, density: Float, frost: Float) {
+        renderer.lensDensity = density.coerceAtLeast(1f)
+        renderer.lensFrost = frost.coerceIn(0f, 1f)
+        renderer.clearLens = enabled
+        requestRender()
+    }
+
     fun setHudBlurRegions(
         regions: FloatArray,
         radii: FloatArray,
@@ -190,6 +198,14 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var uHudRegionCountLoc = 0
         private var uHudRegionsLoc = 0
         private var uHudRadiiLoc = 0
+        private var uStFragLoc = -1
+        private var uPxToQuadLoc = -1
+        private var uLensLoc = -1
+        @Volatile var clearLens: Boolean = false
+        @Volatile var lensDensity: Float = 3f
+        @Volatile var lensFrost: Float = 0f
+        private var programIsClearLens = false
+        private var clearLensUnavailable = false
         // Downsampled 2-pass separable Gaussian blur FBOs (eliminates stipple/grain on popups & bars)
         private var oesCopyProgramId = 0
         private var copyAPosLoc = 0
@@ -244,34 +260,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             Matrix.setIdentityM(stMatrix, 0)
             Matrix.setIdentityM(mvpMatrix, 0)
 
-            programId = createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
-            aPositionLoc = GLES20.glGetAttribLocation(programId, "aPosition")
-            aTexCoordLoc = GLES20.glGetAttribLocation(programId, "aTexCoord")
-            uMVPMatrixLoc = GLES20.glGetUniformLocation(programId, "uMVPMatrix")
-            uSTMatrixLoc = GLES20.glGetUniformLocation(programId, "uSTMatrix")
-            uTextureLoc = GLES20.glGetUniformLocation(programId, "sTexture")
-            uBlurTextureLoc = GLES20.glGetUniformLocation(programId, "sBlurTexture")
-            uHasBlurTexLoc = GLES20.glGetUniformLocation(programId, "uHasBlurTex")
-            uBrightnessLoc = GLES20.glGetUniformLocation(programId, "uBrightness")
-            uContrastLoc = GLES20.glGetUniformLocation(programId, "uContrast")
-            uSaturationLoc = GLES20.glGetUniformLocation(programId, "uSaturation")
-            uVibranceLoc = GLES20.glGetUniformLocation(programId, "uVibrance")
-            uWarmthLoc = GLES20.glGetUniformLocation(programId, "uWarmth")
-            uTintLoc = GLES20.glGetUniformLocation(programId, "uTint")
-            uGammaLoc = GLES20.glGetUniformLocation(programId, "uGamma")
-            uSharpnessLoc = GLES20.glGetUniformLocation(programId, "uSharpness")
-            uVignetteLoc = GLES20.glGetUniformLocation(programId, "uVignette")
-            uTexelSizeLoc = GLES20.glGetUniformLocation(programId, "uTexelSize")
-            uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
-            uFrameAlphaLoc = GLES20.glGetUniformLocation(programId, "uFrameAlpha")
-            uBackdropBlurLoc = GLES20.glGetUniformLocation(programId, "uBackdropBlur")
-            uViewSizeLoc = GLES20.glGetUniformLocation(programId, "uViewSize")
-            uHudBlurStrengthLoc = GLES20.glGetUniformLocation(programId, "uHudBlurStrength")
-            uHudGlassIntensityLoc = GLES20.glGetUniformLocation(programId, "uHudGlassIntensity")
-            uHudGlassBorderLoc = GLES20.glGetUniformLocation(programId, "uHudGlassBorder")
-            uHudRegionCountLoc = GLES20.glGetUniformLocation(programId, "uHudRegionCount")
-            uHudRegionsLoc = GLES20.glGetUniformLocation(programId, "uHudRegions")
-            uHudRadiiLoc = GLES20.glGetUniformLocation(programId, "uHudRadii")
+            clearLensUnavailable = false
+            loadMainProgram(clearLens)
 
             oesCopyProgramId = createProgram(VERTEX_SHADER, OES_COPY_FRAGMENT_SHADER)
             copyAPosLoc = GLES20.glGetAttribLocation(oesCopyProgramId, "aPosition")
@@ -326,6 +316,53 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             }
         }
 
+        /** Builds the video program. The Clear Lens variant only adds code behind an #ifdef. */
+        private fun loadMainProgram(lens: Boolean) {
+            var program = 0
+            if (lens) {
+                program = createProgram(VERTEX_SHADER, "#define CLEAR_LENS 1\n" + FRAGMENT_SHADER.trimIndent())
+                val linked = IntArray(1)
+                GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0)
+                if (linked[0] == 0) {
+                    GLES20.glDeleteProgram(program)
+                    program = 0
+                    clearLensUnavailable = true
+                }
+            }
+            programIsClearLens = program != 0
+            programId = if (program != 0) program else createProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+            aPositionLoc = GLES20.glGetAttribLocation(programId, "aPosition")
+            aTexCoordLoc = GLES20.glGetAttribLocation(programId, "aTexCoord")
+            uMVPMatrixLoc = GLES20.glGetUniformLocation(programId, "uMVPMatrix")
+            uSTMatrixLoc = GLES20.glGetUniformLocation(programId, "uSTMatrix")
+            uTextureLoc = GLES20.glGetUniformLocation(programId, "sTexture")
+            uBlurTextureLoc = GLES20.glGetUniformLocation(programId, "sBlurTexture")
+            uHasBlurTexLoc = GLES20.glGetUniformLocation(programId, "uHasBlurTex")
+            uBrightnessLoc = GLES20.glGetUniformLocation(programId, "uBrightness")
+            uContrastLoc = GLES20.glGetUniformLocation(programId, "uContrast")
+            uSaturationLoc = GLES20.glGetUniformLocation(programId, "uSaturation")
+            uVibranceLoc = GLES20.glGetUniformLocation(programId, "uVibrance")
+            uWarmthLoc = GLES20.glGetUniformLocation(programId, "uWarmth")
+            uTintLoc = GLES20.glGetUniformLocation(programId, "uTint")
+            uGammaLoc = GLES20.glGetUniformLocation(programId, "uGamma")
+            uSharpnessLoc = GLES20.glGetUniformLocation(programId, "uSharpness")
+            uVignetteLoc = GLES20.glGetUniformLocation(programId, "uVignette")
+            uTexelSizeLoc = GLES20.glGetUniformLocation(programId, "uTexelSize")
+            uBypassLoc = GLES20.glGetUniformLocation(programId, "uBypass")
+            uFrameAlphaLoc = GLES20.glGetUniformLocation(programId, "uFrameAlpha")
+            uBackdropBlurLoc = GLES20.glGetUniformLocation(programId, "uBackdropBlur")
+            uViewSizeLoc = GLES20.glGetUniformLocation(programId, "uViewSize")
+            uHudBlurStrengthLoc = GLES20.glGetUniformLocation(programId, "uHudBlurStrength")
+            uHudGlassIntensityLoc = GLES20.glGetUniformLocation(programId, "uHudGlassIntensity")
+            uHudGlassBorderLoc = GLES20.glGetUniformLocation(programId, "uHudGlassBorder")
+            uHudRegionCountLoc = GLES20.glGetUniformLocation(programId, "uHudRegionCount")
+            uHudRegionsLoc = GLES20.glGetUniformLocation(programId, "uHudRegions")
+            uHudRadiiLoc = GLES20.glGetUniformLocation(programId, "uHudRadii")
+            uStFragLoc = GLES20.glGetUniformLocation(programId, "uStFrag")
+            uPxToQuadLoc = GLES20.glGetUniformLocation(programId, "uPxToQuad")
+            uLensLoc = GLES20.glGetUniformLocation(programId, "uLens")
+        }
+
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             viewWidth = width.coerceAtLeast(1)
             viewHeight = height.coerceAtLeast(1)
@@ -349,6 +386,12 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             }
 
             computeMvpMatrix()
+
+            val wantLens = clearLens && !clearLensUnavailable
+            if (wantLens != programIsClearLens) {
+                GLES20.glDeleteProgram(programId)
+                loadMainProgram(wantLens)
+            }
 
             val countSnap: Int
             val strengthSnap: Float
@@ -428,6 +471,16 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             if (countSnap > 0) {
                 GLES20.glUniform4fv(uHudRegionsLoc, countSnap, uploadRegions, 0)
                 GLES20.glUniform1fv(uHudRadiiLoc, countSnap, uploadRadii, 0)
+            }
+
+            if (programIsClearLens) {
+                GLES20.glUniformMatrix4fv(uStFragLoc, 1, false, stMatrix, 0)
+                GLES20.glUniform2f(
+                    uPxToQuadLoc,
+                    1f / (mvpMatrix[0] * viewWidth).coerceAtLeast(1f),
+                    1f / (mvpMatrix[5] * viewHeight).coerceAtLeast(1f)
+                )
+                GLES20.glUniform2f(uLensLoc, lensDensity, lensFrost)
             }
 
             vertexBuffer.position(0)
@@ -704,7 +757,14 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
         private const val FRAGMENT_SHADER = """
             #extension GL_OES_EGL_image_external : require
+            #ifdef CLEAR_LENS
+            precision highp float;
+            uniform mat4 uStFrag;
+            uniform vec2 uPxToQuad;
+            uniform vec2 uLens;
+            #else
             precision mediump float;
+            #endif
             uniform samplerExternalOES sTexture;
             uniform sampler2D sBlurTexture;
             uniform int uHasBlurTex;
@@ -736,6 +796,39 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 vec2 q = abs(p) - b + vec2(r);
                 return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
             }
+
+            #ifdef CLEAR_LENS
+            // Reads the video at an offset in screen pixels (y down). Outside the picture is black.
+            vec3 lensSample(vec2 offsetPx) {
+                vec2 q = vScreenCoord + vec2(offsetPx.x, -offsetPx.y) * uPxToQuad;
+                vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
+                return texture2D(sTexture, (uStFrag * vec4(clamp(q, 0.0, 1.0), 0.0, 1.0)).xy).rgb * inside.x * inside.y;
+            }
+
+            vec3 clearLens(vec2 p, vec2 b, float r, float d, vec3 behind) {
+                float bevel = min(min(b.x, b.y) * 0.62, 11.5 * uLens.x);
+                float t = clamp(1.0 + d / bevel, 0.0, 1.0);
+                vec2 g = vec2(
+                    sdRoundedBox(p + vec2(1.0, 0.0), b, r) - sdRoundedBox(p - vec2(1.0, 0.0), b, r),
+                    sdRoundedBox(p + vec2(0.0, 1.0), b, r) - sdRoundedBox(p - vec2(0.0, 1.0), b, r)
+                );
+                float len = length(g);
+                vec2 n = len > 0.0001 ? g / len : vec2(0.0);
+                float bend = bevel * 1.9 * clamp(uHudGlassIntensity / 0.75, 0.0, 2.0) * (1.0 - sqrt(1.0 - 0.98 * t * t));
+                vec3 c;
+                c.r = lensSample(-n * bend * 0.84).r;
+                c.g = lensSample(-n * bend).g;
+                c.b = lensSample(-n * bend * 1.16).b;
+                c = mix(c, behind, uLens.y);
+                float luma = dot(behind, vec3(0.2126, 0.7152, 0.0722));
+                c = mix(c, vec3(0.063, 0.078, 0.125), clamp(0.12 + max(0.0, luma - 0.30) * 0.75 + uLens.y * 0.22, 0.0, 0.62));
+                float facing = dot(n, vec2(-0.55, -0.83));
+                float spec = max(facing, 0.0) + 0.55 * pow(max(-facing, 0.0001), 1.3);
+                float line = (d + 0.8 * uLens.x) / (0.8 * uLens.x);
+                float light = exp(-line * line) * (0.16 + 0.95 * spec) + 0.20 * t * t * t * spec;
+                return mix(c, vec3(1.0), clamp(light * 0.85 * uHudGlassBorder / 0.60, 0.0, 1.0));
+            }
+            #endif
 
             void main() {
                 vec3 color = texture2D(sTexture, vTexCoord).rgb;
@@ -773,6 +866,10 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                     vec3 bCol = texture2D(sBlurTexture, screenUv).rgb;
                     color = mix(color, bCol, clamp(uBackdropBlur / 0.75, 0.0, 1.0));
                 } else if (hudMask > 0.01) {
+                    #ifdef CLEAR_LENS
+                    vec3 behind = uHasBlurTex == 1 ? texture2D(sBlurTexture, screenUv).rgb : color;
+                    color = mix(color, clearLens(bestP, bestB, bestR, bestDist, behind), hudMask);
+                    #else
                     vec2 sampleUv = vTexCoord;
                     vec2 blurUv = screenUv;
                     float glassAmt = clamp(uHudGlassIntensity, 0.0, 3.0);
@@ -830,6 +927,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                         frosted = clamp(frosted - vec3(innerDepth) + vec3(spec), 0.0, 1.0);
                     }
                     color = mix(color, frosted, hudMask);
+                    #endif
                 }
                 if (uBypass == 1) {
                     gl_FragColor = vec4(color, uFrameAlpha);

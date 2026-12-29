@@ -310,7 +310,10 @@ object ThemeEngine {
         val density = view.resources.displayMetrics.density
         val radiusPx = cornerDp * density
         val aggressive = forceGlass || runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.aggressiveGlassBlur }.getOrDefault(false)
-        val bgDrawable = if (palette.isFluid || aggressive) {
+        val clearLens = runCatching { com.sauravultra.ultramx.UltraMxApp.instance.prefs.clearLensEnabled }.getOrDefault(false)
+        val bgDrawable = if (clearLens) {
+            ClearLensCardDrawable(radiusPx, density, palette.isDark)
+        } else if (palette.isFluid || aggressive) {
             frostedGradientDrawable(view.context, palette, cornerDp, elevated, showBorder, forceGlass = forceGlass)
         } else {
             GradientDrawable().apply {
@@ -336,7 +339,7 @@ object ThemeEngine {
             view.background = bgDrawable
         }
 
-        view.elevation = if (aggressive) {
+        view.elevation = if (aggressive || clearLens) {
             0f
         } else if (palette.isDark) {
             if (elevated) 8f * density else 3f * density

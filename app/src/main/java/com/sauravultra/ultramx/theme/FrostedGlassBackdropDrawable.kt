@@ -32,8 +32,21 @@ class FrostedGlassBackdropDrawable(
     private val aggressive: Boolean = false,
     private val liquidGlass: Boolean = false,
     private val glassIntensity: Float = 0.75f,
-    private val glassBorder: Float = 0.60f
+    private val glassBorder: Float = 0.60f,
+    private val clearMagnify: Float = 1f,
+    private val clearShade: Float = 0.12f,
+    private val clearSoften: Int = 0,
+    clearLightContent: Boolean? = null
 ) : Drawable() {
+
+    // Clear Lens state. When the style is off none of this is used and drawing is unchanged.
+    private val clearLens = runCatching {
+        com.sauravultra.ultramx.UltraMxApp.instance.prefs.clearLensEnabled
+    }.getOrDefault(false)
+    private val lensLightContent = clearLightContent
+        ?: (androidx.core.graphics.ColorUtils.calculateLuminance(fallbackBgColor or (0xFF shl 24)) < 0.5)
+    private var lensOptics: ClearLensOptics? = null
+    private val lensRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     private var scaledBitmap: Bitmap? = null
     private var captureCanvas: Canvas? = null
@@ -61,6 +74,19 @@ class FrostedGlassBackdropDrawable(
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         boundsF.set(bounds)
+        if (clearLens) {
+            val edge = (glassBorder / 0.60f).coerceIn(0f, 1.6f)
+            lensRimPaint.shader = LinearGradient(
+                boundsF.left, boundsF.top, boundsF.left, boundsF.bottom,
+                intArrayOf(
+                    Color.argb((150 * edge).toInt().coerceAtMost(255), 255, 255, 255),
+                    Color.argb((46 * edge).toInt(), 255, 255, 255),
+                    Color.argb((104 * edge).toInt(), 255, 255, 255)
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
         val r = min(cornerRadiusPx, min(boundsF.width(), boundsF.height()) * 0.5f)
         clipPath.reset()
         clipPath.addRoundRect(boundsF, r, r, Path.Direction.CW)
@@ -118,6 +144,10 @@ class FrostedGlassBackdropDrawable(
         val w = bounds.width()
         val h = bounds.height()
         if (w <= 2 || h <= 2) return
+        if (clearLens) {
+            drawClearLens(canvas, w, h)
+            return
+        }
 
         val r = min(cornerRadiusPx, min(w.toFloat(), h.toFloat()) * 0.5f)
         val source = backdropSourceProvider()
@@ -170,6 +200,100 @@ class FrostedGlassBackdropDrawable(
             val sr = (r - half).coerceAtLeast(0f)
             canvas.drawRoundRect(rimRect, sr, sr, strokePaint)
         }
+    }
+
+    private fun drawClearLens(canvas: Canvas, w: Int, h: Int) {
+        val source = backdropSourceProvider()
+        val bmp = if (source != null && source.visibility == View.VISIBLE && source.width > 0 && source.height > 0) {
+            // A software canvas means another glass surface is capturing this one: reuse the last frame.
+            if (!canvas.isHardwareAccelerated && scaledBitmap != null) scaledBitmap else captureClearLens(source, w, h)
+        } else {
+            null
+        }
+        val r = min(cornerRadiusPx, min(w, h) * 0.5f)
+        val save = canvas.save()
+        canvas.clipPath(clipPath)
+        if (bmp != null) {
+            srcRect.set(0, 0, bmp.width, bmp.height)
+            canvas.drawBitmap(bmp, srcRect, boundsF, paint)
+        } else {
+            canvas.drawRoundRect(boundsF, r, r, tintPaint)
+        }
+        canvas.restoreToCount(save)
+        val hair = targetView.resources.displayMetrics.density
+        rimRect.set(boundsF)
+        rimRect.inset(hair * 0.5f, hair * 0.5f)
+        lensRimPaint.strokeWidth = hair
+        canvas.drawRoundRect(rimRect, r - hair * 0.5f, r - hair * 0.5f, lensRimPaint)
+    }
+
+    private fun captureClearLens(source: View, w: Int, h: Int): Bitmap? {
+        targetView.getLocationInWindow(targetLoc)
+        source.getLocationInWindow(sourceLoc)
+        val dx = (targetLoc[0] + bounds.left - sourceLoc[0]).toFloat()
+        val dy = (targetLoc[1] + bounds.top - sourceLoc[1]).toFloat()
+        if (dy + h <= 0f || dy >= source.height.toFloat()) return null
+
+        val scale = min(0.5f, kotlin.math.sqrt(LENS_MAX_PIXELS / (w.toFloat() * h)))
+        val bw = (w * scale).toInt().coerceAtLeast(8)
+        val bh = (h * scale).toInt().coerceAtLeast(8)
+        val now = android.os.SystemClock.uptimeMillis()
+        var bmp = scaledBitmap
+        val sized = bmp != null && bmp.width == bw && bmp.height == bh
+        if (sized && now - lastCaptureMs < 33L) return bmp
+        if (!sized) {
+            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+            scaledBitmap = bmp
+            captureCanvas = Canvas(bmp)
+            blurPixels = IntArray(bw * bh)
+            blurTmp = IntArray(bw * bh)
+            lensOptics = null
+        }
+        val out = bmp ?: return null
+        val cc = captureCanvas ?: return null
+        val src = blurPixels ?: return null
+        val dst = blurTmp ?: return null
+        val px = targetView.resources.displayMetrics.density * scale
+        val optics = lensOptics ?: run {
+            val bevel = min(11.5f * px, min(bw, bh) * 0.31f)
+            ClearLensOptics(
+                width = bw,
+                height = bh,
+                radius = cornerRadiusPx * scale,
+                bevel = bevel,
+                refraction = bevel * 1.9f * (glassIntensity / 0.75f).coerceIn(0f, 2f),
+                dispersion = 0.16f,
+                magnify = clearMagnify,
+                rim = 0.85f * (glassBorder / 0.60f).coerceIn(0f, 1.6f),
+                rimWidth = (0.8f * px).coerceAtLeast(1f)
+            ).also { lensOptics = it }
+        }
+
+        isCapturing = true
+        try {
+            out.eraseColor(fallbackBgColor or (0xFF shl 24))
+            val save = cc.save()
+            cc.scale(bw.toFloat() / w, bh.toFloat() / h)
+            cc.translate(-dx, -dy)
+            source.draw(cc)
+            cc.restoreToCount(save)
+            out.getPixels(src, 0, bw, 0, 0, bw, bh)
+            // Surfaces with labels soften the scene a little so text behind does not clash with them.
+            if (clearSoften > 0) boxBlurArrays(src, dst, bw, bh, clearSoften)
+            optics.render(
+                src, dst,
+                tint = if (lensLightContent) 0x101420 else 0xFFFFFF,
+                tintAmount = if (lensLightContent) clearShade else 0.26f,
+                protectLightText = lensLightContent
+            )
+            out.setPixels(dst, 0, bw, 0, 0, bw, bh)
+            lastCaptureMs = now
+        } catch (_: Exception) {
+            return null
+        } finally {
+            isCapturing = false
+        }
+        return out
     }
 
     private var lutW = 0
@@ -447,4 +571,9 @@ class FrostedGlassBackdropDrawable(
 
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+    private companion object {
+        /** Upper bound on the pixels processed per glass surface per frame. */
+        const val LENS_MAX_PIXELS = 72_000f
+    }
 }

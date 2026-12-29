@@ -521,7 +521,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun syncRenderSurfaceMode() {
-        val shouldUseGl = prefs.playerLiquidGlassBlur || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0 || !currentFilter.isDefault()
+        val shouldUseGl = prefs.playerLiquidGlassActive || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0 || !currentFilter.isDefault()
         useGlShader = shouldUseGl
         PlaybackLogger.log(
             this,
@@ -1211,7 +1211,7 @@ class PlayerActivity : AppCompatActivity() {
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
                     setMargins((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 }
-                val lgOn = prefs.playerLiquidGlassBlur
+                val lgOn = prefs.playerLiquidGlassActive
                 val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
                 val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 if (item.active) {
@@ -1513,7 +1513,7 @@ class PlayerActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (30 * d).toInt()
                 ).apply { marginEnd = (6 * d).toInt() }
-                val lgOn = prefs.playerLiquidGlassBlur
+                val lgOn = prefs.playerLiquidGlassActive
                 val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
                 val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 if (selected) {
@@ -1691,11 +1691,11 @@ class PlayerActivity : AppCompatActivity() {
         val stroke = palette.strokeColor
         val d = resources.displayMetrics.density
 
-        val liquidGlass = prefs.playerLiquidGlassBlur
+        val liquidGlass = prefs.playerLiquidGlassActive
         val ribbonColors = if (liquidGlass) {
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, 38),
-                ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 10 else 38),
+                ColorUtils.setAlphaComponent(Color.BLACK, if (prefs.clearLensEnabled) 18 else 44)
             )
         } else {
             intArrayOf(
@@ -1903,8 +1903,8 @@ class PlayerActivity : AppCompatActivity() {
         b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * toolsGlassAmt)).toInt().coerceIn(22, 96) else 42),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * toolsGlassAmt)).toInt().coerceIn(8, 44) else 18)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 14 else if (liquidGlass) (34 + (24 * toolsGlassAmt)).toInt().coerceIn(22, 96) else 42),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 4 else if (liquidGlass) (14 + (10 * toolsGlassAmt)).toInt().coerceIn(8, 44) else 18)
             )
         ).apply {
             cornerRadius = 999f * d
@@ -2071,7 +2071,7 @@ class PlayerActivity : AppCompatActivity() {
                     b.playerSelectorSheet.visibility == View.VISIBLE
                 if (popupOpen != lastPopupOpen) {
                     lastPopupOpen = popupOpen
-                    val targetAlpha = if (popupOpen) 0.22f else (if (prefs.playerLiquidGlassBlur) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f))
+                    val targetAlpha = if (popupOpen) 0.22f else (if (prefs.playerLiquidGlassActive) 1f else (prefs.playerUiOpacity / 100f).coerceIn(0.1f, 1f))
                     b.playerTopBar.alpha = targetAlpha
                     b.playerBottomBar.alpha = targetAlpha
                     b.glSurfaceView.setPopupBlur(0f)
@@ -2142,7 +2142,7 @@ class PlayerActivity : AppCompatActivity() {
             else -> null
         }
         val osdVisible = b.osdVerticalCard.visibility == View.VISIBLE || b.osdCenterCard.visibility == View.VISIBLE
-        val blurActive = prefs.playerLiquidGlassBlur || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0
+        val blurActive = prefs.playerLiquidGlassActive || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0
         if (!blurActive || (!isControlsVisible && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
             b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
             return
@@ -2154,7 +2154,7 @@ class PlayerActivity : AppCompatActivity() {
         val targets = mutableListOf<Pair<View, Float>>()
         if (openSheet != null) {
             targets.add(openSheet to 24f * d)
-            if (prefs.playerLiquidGlassBlur) {
+            if (prefs.playerLiquidGlassActive) {
                 when (openSheet) {
                     b.playerToolsSheet -> {
                         for (i in 0 until b.toolsGrid.childCount) {
@@ -2229,17 +2229,24 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             barBlur
         }
-        val glassIntensity = if (prefs.playerLiquidGlassBlur) {
+        val glassIntensity = if (prefs.playerLiquidGlassActive) {
             (prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f)
         } else {
             0f
         }
-        val glassBorder = if (prefs.playerLiquidGlassBlur) {
+        val glassBorder = if (prefs.playerLiquidGlassActive) {
             (prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f)
         } else {
             0f
         }
-        b.glSurfaceView.setHudBlurRegions(regions, radii, count, blurStrength, glassIntensity, glassBorder)
+        val clearLens = prefs.clearLensEnabled
+        b.glSurfaceView.setClearLens(clearLens, d, if (openSheet != null) 0.72f else 0f)
+        b.glSurfaceView.setHudBlurRegions(
+            regions, radii, count,
+            // Clear Lens reads scene brightness from the blur buffer, so keep it available at any bar blur.
+            if (clearLens) blurStrength.coerceAtLeast(0.7f) else blurStrength,
+            glassIntensity, glassBorder
+        )
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
@@ -3092,7 +3099,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyDecoderButtonStyle() {
         val d = resources.displayMetrics.density
         val pack = prefs.playerIconPack.coerceIn(0, 4)
-        val liquidGlass = prefs.playerLiquidGlassBlur
+        val liquidGlass = prefs.playerLiquidGlassActive
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
         val innerScale = (prefs.playerIconInnerScalePct.coerceIn(50, 200) / 100f)
@@ -3103,8 +3110,8 @@ class PlayerActivity : AppCompatActivity() {
         val frostCircle = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
-                ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
+                ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 14 else if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
+                ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 4 else if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
             )
         ).apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -3180,7 +3187,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun applyPlayerIconPadding() {
         val d = resources.displayMetrics.density
-        val liquidGlass = prefs.playerLiquidGlassBlur
+        val liquidGlass = prefs.playerLiquidGlassActive
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
         val glassAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 150) / 100f
         val glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
@@ -3189,8 +3196,8 @@ class PlayerActivity : AppCompatActivity() {
             android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 14 else if (liquidGlass) (34 + (24 * glassAmt)).toInt().coerceIn(22, 92) else 36),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 4 else if (liquidGlass) (14 + (10 * glassAmt)).toInt().coerceIn(8, 40) else 16)
                 )
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -3235,7 +3242,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         if (!showCore) {
-            if (playPack == 0) {
+            if (playPack == 0 && !prefs.clearLensEnabled) {
                 val topCol = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.18f)
                 val botCol = ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.12f)
                 b.btnPlayPause.background = android.graphics.drawable.GradientDrawable(
@@ -3291,7 +3298,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun applySeekBarStyle() {
         val d = resources.displayMetrics.density
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
-        val liquidGlass = prefs.playerLiquidGlassBlur
+        val liquidGlass = prefs.playerLiquidGlassActive
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
         val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 6)
         b.seekBar.progressDrawable = when (seekStyle) {
@@ -3863,11 +3870,11 @@ class PlayerActivity : AppCompatActivity() {
             lpBot.bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
             b.playerBottomBar.layoutParams = lpBot
 
-            val liquidGlass = prefs.playerLiquidGlassBlur
+            val liquidGlass = prefs.playerLiquidGlassActive
             val ribbonColors = if (liquidGlass) {
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, 42),
-                    ColorUtils.setAlphaComponent(Color.BLACK, 44)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 10 else 42),
+                    ColorUtils.setAlphaComponent(Color.BLACK, if (prefs.clearLensEnabled) 18 else 44)
                 )
             } else {
                 intArrayOf(
@@ -3900,15 +3907,15 @@ class PlayerActivity : AppCompatActivity() {
             }
             applyDecoderButtonStyle()
 
-            val lgOn = prefs.playerLiquidGlassBlur
+            val lgOn = prefs.playerLiquidGlassActive
             val lgAmt = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f
             val lgBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
             val toolsStrokeA = if (lgOn) (lgBorder * 190f).toInt().coerceIn(0, 220) else 64
             b.btnPlayerTools.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (lgOn) (34 + (24 * lgAmt)).toInt().coerceIn(22, 96) else 42),
-                    ColorUtils.setAlphaComponent(Color.WHITE, if (lgOn) (14 + (10 * lgAmt)).toInt().coerceIn(8, 44) else 18)
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 14 else if (lgOn) (34 + (24 * lgAmt)).toInt().coerceIn(22, 96) else 42),
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 4 else if (lgOn) (14 + (10 * lgAmt)).toInt().coerceIn(8, 44) else 18)
                 )
             ).apply {
                 cornerRadius = 999f * d
@@ -4305,6 +4312,42 @@ class PlayerActivity : AppCompatActivity() {
                     }
                     glassToggleCell.addView(glassToggleLabel)
                     glassToggleCell.addView(glassTogglePill)
+                    val lensRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+                    }
+                    lensRow.addView(TextView(this).apply {
+                        text = "Clear Lens Glass"
+                        textSize = 11.5f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        setTextColor(palette.textPrimary)
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    lensRow.addView(TextView(this).apply {
+                        textSize = 11f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+                        fun stylePill() {
+                            val on = prefs.clearLensEnabled
+                            text = if (on) "ON" else "OFF"
+                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 999f * d
+                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
+                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
+                            }
+                        }
+                        stylePill()
+                        setOnClickListener {
+                            prefs.clearLensEnabled = !prefs.clearLensEnabled
+                            stylePill()
+                            syncRenderSurfaceMode()
+                            applyLive()
+                        }
+                    })
+                    catContainer.addView(lensRow)
                     addCatPair(
                         glassToggleCell,
                         makeSliderCell("Glass Effect", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {

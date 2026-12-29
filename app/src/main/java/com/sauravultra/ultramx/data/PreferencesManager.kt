@@ -708,6 +708,15 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("liquid_glass_everywhere", false)
         set(value) = prefs.edit().putBoolean("liquid_glass_everywhere", value).apply()
 
+    // "Clear Lens" glass for the home tabs and the player. Off leaves every other glass setting in charge.
+    var clearLensEnabled: Boolean
+        get() = prefs.getBoolean("clear_lens_enabled", false)
+        set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
+
+    /** Whether the player draws liquid glass, from either the original style or Clear Lens. */
+    val playerLiquidGlassActive: Boolean
+        get() = clearLensEnabled || playerLiquidGlassBlur
+
     var playerSeekThumbStyle: Int
         get() = prefs.getInt("player_seek_thumb_style", 0).coerceIn(0, 5)
         set(value) = prefs.edit().putInt("player_seek_thumb_style", value.coerceIn(0, 5)).apply()

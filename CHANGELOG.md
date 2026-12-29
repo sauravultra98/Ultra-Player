@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Clear Lens Glass (`ClearLensOptics`, `ClearLensDrawables`, `FrostedGlassBackdropDrawable`, `VideoGlSurfaceView`, `MainActivity`, `PlayerActivity`)**: New optional glass style with bent edges, a thin prism rim and a magnifying lens that slides to the selected tab. Covers the four home tabs and the player. Off by default; switching it off restores the previous look and settings. Toggle it in Themes > Theme, Brightness & Colors, or in the player's Customize > Liquid tab.
+
 ## v1.22.7
 - **Removed Rainbow & Glass Seek Bars, Fixed Play/Pause Resize Jump & Added Side-by-Side `Title` & `Progress` Tabs (`PlayerActivity`, `PreferencesManager`)**:
   1. **Clean Classic Seek Bar (`PlayerActivity`)**: Removed `RainbowSeekBarDrawable`, `GlassSeekBarDrawable`, and the Seek Style chips.
