@@ -1,7 +1,10 @@
 # Changelog
 
 ## Unreleased
-- **Clear Lens Glass (`ClearLensOptics`, `ClearLensDrawables`, `FrostedGlassBackdropDrawable`, `VideoGlSurfaceView`, `MainActivity`, `PlayerActivity`)**: New optional glass style with bent edges, a thin prism rim and a magnifying lens that slides to the selected tab. Covers the four home tabs and the player. Off by default; switching it off restores the previous look and settings. Toggle it in Themes > Theme, Brightness & Colors, or in the player's Customize > Liquid tab.
+- **Clear Lens Glass (`ClearLensRenderer`, `ClearLensDrawables`, `FrostedGlassBackdropDrawable`, `VideoGlSurfaceView`, `MainActivity`, `PlayerActivity`)**: New optional glass style with bent edges, a thin prism rim and a magnifying lens that slides to the selected tab. Covers the four home tabs and the player. Off by default; switching it off restores the previous look and settings. Toggle it in Themes > Theme, Brightness & Colors, or in the player's Customize > Liquid tab.
+- **Modern Folder Cards (`ModernFolderVH`, `FolderAdapter`)**: With Clear Lens on, folders show as an edge-to-edge thumbnail mosaic with one floating glass bar. Can be switched off in Customize Folder Cards.
+- **Real Live Previews (`CardPreviewStage`, `MainActivity`)**: The Themes tab and the folder and video customize popups now preview your actual cards instead of a drawn mock-up.
+- **Removed the Dual-Tone Header (`ThemeEngine`, `SettingsActivity`, `ColorPickerDialogHelper`)**: The coloured card behind the title is gone, along with its switches and sliders.
 
 ## v1.22.7
 - **Removed Rainbow & Glass Seek Bars, Fixed Play/Pause Resize Jump & Added Side-by-Side `Title` & `Progress` Tabs (`PlayerActivity`, `PreferencesManager`)**:

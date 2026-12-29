@@ -35,12 +35,12 @@ class FolderAdapter(
     private var palette: ThemePalette,
     private val onFolderClick: (VideoFolder) -> Unit,
     private val onFolderLongClick: (VideoFolder, View) -> Unit = { _, _ -> }
-) : ListAdapter<VideoFolder, FolderAdapter.FolderVH>(FOLDER_DIFF) {
+) : ListAdapter<VideoFolder, RecyclerView.ViewHolder>(FOLDER_DIFF) {
 
     private var lastStyleKey: String = ""
 
     fun submit(list: List<VideoFolder>, newPalette: ThemePalette) {
-        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
+        val styleKey = "${newPalette.hashCode()}|${prefs.designStyle}|${prefs.folderShape}|${prefs.folderSurfaceStyle}|${prefs.folderBorderEnabled}|${prefs.homeGridColumns}|${prefs.appFontStyle}|${prefs.iconPackStyle}|${prefs.folderCarouselStyle}|${prefs.acrylicFolderCardsEnabled}|${prefs.folderCardBorderAlpha}|${prefs.folderPillSizePct}|${prefs.folderPillRadiusDp}|${prefs.folderFooterRadiusDp}|${prefs.folderResumePillRadiusDp}|${prefs.folderResumePillHeightDp}|${prefs.folderFrostBlurPct}|${prefs.folderFrostHeightDp}|${prefs.folderCardHeightDp}|${prefs.folderVideoCardHeightDp}|${prefs.folderChipSizePct}|${prefs.folderCarouselCardCount}|${prefs.folderCarouselBorderAlpha}|${prefs.folderBottomThumbRadiusDp}|${prefs.folderPillBgStyle}|${prefs.folderResumePillSizePct}|${prefs.folderModernCards}|${prefs.liquidGlassTabsEnabled}|${prefs.clearLensEnabled}|${prefs.playerLiquidGlassIntensityPct}|${prefs.playerLiquidGlassBorderPct}"
         val styleChanged = styleKey != lastStyleKey
         lastStyleKey = styleKey
         palette = newPalette
@@ -50,10 +50,13 @@ class FolderAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        return if (prefs.homeGridColumns > 1) 1 else 0
+        return if (prefs.homeGridColumns > 1) 1 else if (prefs.modernFolderCardsActive) 2 else 0
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FolderVH {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        if (viewType == 2) {
+            return ModernFolderVH(parent, prefs, onFolderClick, onFolderLongClick) { notifyDataSetChanged() }
+        }
         val inflater = LayoutInflater.from(parent.context)
         return if (viewType == 1) {
             FolderVH(ItemFolderGridBinding.inflate(inflater, parent, false).root)
@@ -62,8 +65,11 @@ class FolderAdapter(
         }
     }
 
-    override fun onBindViewHolder(holder: FolderVH, position: Int) {
-        holder.bind(getItem(position), position)
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (holder) {
+            is ModernFolderVH -> holder.bind(getItem(position), palette)
+            is FolderVH -> holder.bind(getItem(position), position)
+        }
     }
 
     inner class FolderVH(root: View) : RecyclerView.ViewHolder(root) {
@@ -654,18 +660,31 @@ class FolderAdapter(
                         if (animate) {
                             ivHero.alpha = 0.72f
                             ivHero.animate().alpha(1f).setDuration(180L).start()
+                            if (prefs.clearLensEnabled) footer.postDelayed({ footerBlur.forceRefresh() }, 220L)
                         }
                         CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, vOuterL)?.let { ivOuterL.setImageBitmap(it) }
+                            MediaScanner.loadThumbnail(vg.context, vOuterL)?.let {
+                                ivOuterL.setImageBitmap(it)
+                                if (prefs.clearLensEnabled) footerBlur.forceRefresh()
+                            }
                         }
                         CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, vOuterR)?.let { ivOuterR.setImageBitmap(it) }
+                            MediaScanner.loadThumbnail(vg.context, vOuterR)?.let {
+                                ivOuterR.setImageBitmap(it)
+                                if (prefs.clearLensEnabled) footerBlur.forceRefresh()
+                            }
                         }
                         CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, vInnerL)?.let { ivInnerL.setImageBitmap(it) }
+                            MediaScanner.loadThumbnail(vg.context, vInnerL)?.let {
+                                ivInnerL.setImageBitmap(it)
+                                if (prefs.clearLensEnabled) footerBlur.forceRefresh()
+                            }
                         }
                         CoroutineScope(Dispatchers.Main).launch {
-                            MediaScanner.loadThumbnail(vg.context, vInnerR)?.let { ivInnerR.setImageBitmap(it) }
+                            MediaScanner.loadThumbnail(vg.context, vInnerR)?.let {
+                                ivInnerR.setImageBitmap(it)
+                                if (prefs.clearLensEnabled) footerBlur.forceRefresh()
+                            }
                         }
                         CoroutineScope(Dispatchers.Main).launch {
                             MediaScanner.loadThumbnail(vg.context, heroVid)?.let {
@@ -684,8 +703,10 @@ class FolderAdapter(
                         ivInnerR.translationX = shift * 0.55f
                         ivOuterL.translationX = shift * 0.25f
                         ivOuterR.translationX = shift * 0.25f
+                        if (prefs.clearLensEnabled) footerBlur.forceRefresh()
                     }
                     onSwipeEnd = { dx ->
+                        if (prefs.clearLensEnabled) footer.postDelayed({ footerBlur.forceRefresh() }, 220L)
                         ivHero.animate().translationX(0f).setDuration(180L).start()
                         ivInnerL.animate().translationX(0f).setDuration(180L).start()
                         ivInnerR.animate().translationX(0f).setDuration(180L).start()
@@ -2162,6 +2183,17 @@ class VideoAdapter(
                     marginEnd = fm
                     this.topMargin = 0
                     bottomMargin = fm
+                }
+            }
+            // Short cards cannot fit the top badge, the menu button and the badge row, so Clear Lens drops the
+            // badge (its text is already in the title bar) and moves the duration beside the menu button.
+            val tightCard = prefs.clearLensEnabled && !isVideoCollapsedPreview && targetH < (150 * d).toInt()
+            if (tightCard && video.uriString !in selectedUris) b.tvTopBadge.visibility = View.GONE
+            (b.tvDuration.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                val end = if (tightCard) b.btnMore.layoutParams.width + (6 * d).toInt() else 0
+                if (lp.marginEnd != end) {
+                    lp.marginEnd = end
+                    b.tvDuration.layoutParams = lp
                 }
             }
             b.ivThumb.setImageDrawable(null)

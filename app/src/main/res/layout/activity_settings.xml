@@ -535,13 +535,6 @@
                         android:text="Frosted Blur on Bottom Bar" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switchDualToneHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Dual-Tone Status Bar Header" />
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchShowProMeta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

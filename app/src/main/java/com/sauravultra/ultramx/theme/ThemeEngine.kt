@@ -164,84 +164,17 @@ object ThemeEngine {
         }
     }
 
-    fun applyDualToneGlassHeader(
-        view: View,
-        palette: ThemePalette,
-        enabled: Boolean,
-        window: android.view.Window? = null,
-        topInsetPx: Int = 0,
-        blurIntensity: Int = 60,
-        liquidIntensity: Int = 55
-    ) {
+    /** Plain header: no card behind the title row, only spacing for the status bar. */
+    fun applyPlainHeader(view: View, palette: ThemePalette, window: android.view.Window, topInsetPx: Int) {
         val d = view.resources.displayMetrics.density
-        if (window != null) {
-            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                .isAppearanceLightStatusBars = !palette.isDark
-        }
-
-        val hPad = (16 * d).toInt()
-        if (!enabled) {
-            view.background = null
-            view.setPadding(hPad, topInsetPx + (8 * d).toInt(), hPad, (8 * d).toInt())
-            view.elevation = 0f
-            @Suppress("DEPRECATION")
-            window?.statusBarColor = palette.background
-            return
-        }
-
-        val liq = (liquidIntensity.coerceIn(0, 100) / 100f)
-        val blurAlpha = (232 - (blurIntensity.coerceIn(0, 100) * 0.90f)).toInt().coerceIn(135, 236)
-
-        val baseToneA: Int
-        val baseToneB: Int
-        val stroke: Int
-        if (palette.isDark) {
-            val blendA = when (palette.designStyle) {
-                DesignStyle.COLORFUL -> 0.44f + (0.22f * liq)
-                DesignStyle.COLOROS_17_FLUID -> 0.34f + (0.18f * liq)
-                DesignStyle.MATERIAL_3 -> 0.24f + (0.14f * liq)
-            }
-            val blendB = when (palette.designStyle) {
-                DesignStyle.COLORFUL -> 0.36f + (0.18f * liq)
-                DesignStyle.COLOROS_17_FLUID -> 0.24f + (0.14f * liq)
-                DesignStyle.MATERIAL_3 -> 0.16f + (0.10f * liq)
-            }
-            baseToneA = ColorUtils.blendARGB(palette.surfaceElevated, palette.primary, blendA.coerceIn(0.1f, 0.75f))
-            baseToneB = ColorUtils.blendARGB(palette.surface, palette.secondary, blendB.coerceIn(0.1f, 0.65f))
-            stroke = ColorUtils.setAlphaComponent(palette.secondary, (70 + (110 * liq)).toInt().coerceIn(40, 210))
-        } else {
-            val blendA = when (palette.designStyle) {
-                DesignStyle.COLORFUL -> 0.40f + (0.20f * liq)
-                DesignStyle.COLOROS_17_FLUID -> 0.28f + (0.16f * liq)
-                DesignStyle.MATERIAL_3 -> 0.20f + (0.12f * liq)
-            }
-            val blendB = when (palette.designStyle) {
-                DesignStyle.COLORFUL -> 0.34f + (0.18f * liq)
-                DesignStyle.COLOROS_17_FLUID -> 0.24f + (0.14f * liq)
-                DesignStyle.MATERIAL_3 -> 0.14f + (0.10f * liq)
-            }
-            baseToneA = ColorUtils.blendARGB(palette.primaryContainer, palette.primary, blendA.coerceIn(0.1f, 0.7f))
-            baseToneB = ColorUtils.blendARGB(Color.parseColor("#E2E8F0"), palette.secondary, blendB.coerceIn(0.1f, 0.6f))
-            stroke = ColorUtils.setAlphaComponent(palette.primary, (65 + (100 * liq)).toInt().coerceIn(40, 200))
-        }
-
-        val toneA = ColorUtils.setAlphaComponent(baseToneA, blurAlpha)
-        val toneB = ColorUtils.setAlphaComponent(baseToneB, blurAlpha)
-
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = !palette.isDark
         @Suppress("DEPRECATION")
-        window?.statusBarColor = Color.TRANSPARENT
-
-        val radiusPx = (if (palette.isFluid || palette.designStyle == DesignStyle.COLORFUL) 26f else 20f) * d
-        val gradient = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(toneA, toneB)
-        ).apply {
-            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, radiusPx, radiusPx, radiusPx, radiusPx)
-            setStroke(((1.0f + liq * 0.8f) * d).toInt().coerceAtLeast(1), stroke)
-        }
-        view.background = gradient
-        view.setPadding(hPad, topInsetPx + (10 * d).toInt(), hPad, (12 * d).toInt())
-        view.elevation = if (palette.isFluid) 0f else 4f * d
+        window.statusBarColor = Color.TRANSPARENT
+        val hPad = (16 * d).toInt()
+        view.background = null
+        view.elevation = 0f
+        view.setPadding(hPad, topInsetPx + (8 * d).toInt(), hPad, (8 * d).toInt())
     }
 
     fun frostedGradientDrawable(

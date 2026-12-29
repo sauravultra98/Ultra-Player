@@ -9,7 +9,6 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.sauravultra.ultramx.data.AccentPreset
 import com.sauravultra.ultramx.data.PreferencesManager
 
@@ -142,16 +141,6 @@ object ColorPickerDialogHelper {
             updatePreviewColor(c)
         }
 
-        val dualToneSwitch = MaterialSwitch(context).apply {
-            text = "Dual-Tone Glass Header Card"
-            isChecked = prefs.dualToneHeaderEnabled
-            setTextColor(palette.textPrimary)
-            setPadding(0, (10 * d).toInt(), 0, 0)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.dualToneHeaderEnabled = checked
-            }
-        }
-        root.addView(dualToneSwitch)
         swatchLabel.setTextColor(palette.textSecondary)
 
         ThemeEngine.showStyledDialog(

@@ -34,10 +34,6 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt(KEY_CUSTOM_ACCENT, 0)
         set(value) = prefs.edit().putInt(KEY_CUSTOM_ACCENT, value).apply()
 
-    var dualToneHeaderEnabled: Boolean
-        get() = prefs.getBoolean(KEY_DUAL_TONE_HEADER, true)
-        set(value) = prefs.edit().putBoolean(KEY_DUAL_TONE_HEADER, value).apply()
-
     var folderCardStyle: FolderCardStyle
         get() = runCatching {
             FolderCardStyle.valueOf(prefs.getString(KEY_FOLDER_CARD_STYLE, FolderCardStyle.CARD_BORDER.name)!!)
@@ -332,14 +328,6 @@ class PreferencesManager(context: Context) {
     var systemDarkPitchBlack: Boolean
         get() = prefs.getBoolean(KEY_SYS_DARK_PITCH_BLACK, false)
         set(value) = prefs.edit().putBoolean(KEY_SYS_DARK_PITCH_BLACK, value).apply()
-
-    var dualToneBlurIntensity: Int
-        get() = prefs.getInt(KEY_DUAL_TONE_BLUR, 60).coerceIn(0, 100)
-        set(value) = prefs.edit().putInt(KEY_DUAL_TONE_BLUR, value.coerceIn(0, 100)).apply()
-
-    var dualToneLiquidIntensity: Int
-        get() = prefs.getInt(KEY_DUAL_TONE_LIQUID, 55).coerceIn(0, 100)
-        set(value) = prefs.edit().putInt(KEY_DUAL_TONE_LIQUID, value.coerceIn(0, 100)).apply()
 
     var bottomBarBlurIntensity: Int
         get() = prefs.getInt(KEY_BOTTOM_BAR_BLUR_INTENSITY, 70).coerceIn(0, 100)
@@ -713,6 +701,14 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("clear_lens_enabled", false)
         set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
 
+    // Mosaic folder cards. Only used while Clear Lens is on, with one folder column.
+    var folderModernCards: Boolean
+        get() = prefs.getBoolean("folder_modern_cards", true)
+        set(value) = prefs.edit().putBoolean("folder_modern_cards", value).apply()
+
+    val modernFolderCardsActive: Boolean
+        get() = clearLensEnabled && folderModernCards && homeGridColumns == 1
+
     /** Whether the player draws liquid glass, from either the original style or Clear Lens. */
     val playerLiquidGlassActive: Boolean
         get() = clearLensEnabled || playerLiquidGlassBlur
@@ -830,7 +826,6 @@ class PreferencesManager(context: Context) {
         private const val KEY_THEME_BRIGHTNESS = "theme_brightness"
         private const val KEY_ACCENT_PRESET = "accent_preset"
         private const val KEY_CUSTOM_ACCENT = "custom_accent_hex"
-        private const val KEY_DUAL_TONE_HEADER = "dual_tone_header_enabled"
         private const val KEY_FOLDER_CARD_STYLE = "folder_card_style"
         private const val KEY_SHOW_VIDEO_PRO_META = "show_video_pro_meta"
         private const val KEY_PROFILE_NAME = "user_profile_name"
@@ -858,8 +853,6 @@ class PreferencesManager(context: Context) {
         private const val KEY_APP_DISPLAY_DENSITY_SCALE = "app_display_density_scale"
         private const val KEY_ICON_PACK = "icon_pack_style"
         private const val KEY_SYS_DARK_PITCH_BLACK = "sys_dark_pitch_black"
-        private const val KEY_DUAL_TONE_BLUR = "dual_tone_blur_intensity"
-        private const val KEY_DUAL_TONE_LIQUID = "dual_tone_liquid_intensity"
         private const val KEY_BOTTOM_BAR_BLUR_INTENSITY = "bottom_bar_blur_intensity"
         private const val KEY_BOTTOM_BAR_LIQUID_INTENSITY = "bottom_bar_liquid_intensity"
         private const val KEY_BOTTOM_BAR_CORNER_DP = "bottom_bar_corner_dp"

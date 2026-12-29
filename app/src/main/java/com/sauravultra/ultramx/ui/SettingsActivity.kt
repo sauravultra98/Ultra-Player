@@ -99,11 +99,6 @@ class SettingsActivity : AppCompatActivity() {
             prefs.bottomBarBlurEnabled = checked
         }
 
-        b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
-        b.switchDualToneHeader.setOnCheckedChangeListener { _, checked ->
-            prefs.dualToneHeaderEnabled = checked
-        }
-
         b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.switchShowProMeta.setOnCheckedChangeListener { _, checked ->
             prefs.showVideoProMeta = checked
@@ -187,7 +182,6 @@ class SettingsActivity : AppCompatActivity() {
             b.switchSysDarkPitchBlack,
             b.switchFolderBorder,
             b.switchBottomBarBlur,
-            b.switchDualToneHeader,
             b.switchShowProMeta,
             b.switchAutoResume,
             b.switchAutoPlayNext,
@@ -199,7 +193,6 @@ class SettingsActivity : AppCompatActivity() {
         b.switchSysDarkPitchBlack.isChecked = prefs.systemDarkPitchBlack
         b.switchFolderBorder.isChecked = prefs.folderBorderEnabled
         b.switchBottomBarBlur.isChecked = prefs.bottomBarBlurEnabled
-        b.switchDualToneHeader.isChecked = prefs.dualToneHeaderEnabled
         b.switchShowProMeta.isChecked = prefs.showVideoProMeta
         b.btnCheckOtaNow.setBackgroundColor(palette.primary)
 
@@ -437,12 +430,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildBarIntensitiesSliders(palette: ThemePalette) {
         b.barIntensitiesContainer.removeAllViews()
-        addSeekSlider(b.barIntensitiesContainer, palette, "Dual-Tone Blur Intensity", 0, 100, prefs.dualToneBlurIntensity, "%") {
-            prefs.dualToneBlurIntensity = it
-        }
-        addSeekSlider(b.barIntensitiesContainer, palette, "Dual-Tone Liquid Intensity", 0, 100, prefs.dualToneLiquidIntensity, "%") {
-            prefs.dualToneLiquidIntensity = it
-        }
         addSeekSlider(b.barIntensitiesContainer, palette, "Bottom Bar Blur Intensity", 0, 100, prefs.bottomBarBlurIntensity, "%") {
             prefs.bottomBarBlurIntensity = it
         }
