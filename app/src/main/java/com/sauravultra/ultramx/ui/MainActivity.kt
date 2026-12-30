@@ -434,11 +434,12 @@ class MainActivity : AppCompatActivity() {
         var collapsedNavFab: android.widget.FrameLayout? = null
         fun toggleCollapsedNav(tab: Tab) {
             val d = resources.displayMetrics.density
+            val clear = prefs.clearLensEnabled
             val iconRes = when (tab) {
-                Tab.FOLDERS -> R.drawable.ic_folder
-                Tab.VIDEOS -> R.drawable.ic_video
-                Tab.THEMES, Tab.STREAMS -> R.drawable.ic_nav_themes
-                Tab.ABOUT -> R.drawable.ic_person
+                Tab.FOLDERS -> if (clear) R.drawable.ic_tab_folders else R.drawable.ic_folder
+                Tab.VIDEOS -> if (clear) R.drawable.ic_tab_videos else R.drawable.ic_video
+                Tab.THEMES, Tab.STREAMS -> if (clear) R.drawable.ic_tab_themes else R.drawable.ic_nav_themes
+                Tab.ABOUT -> if (clear) R.drawable.ic_tab_about else R.drawable.ic_person
             }
             val fab = collapsedNavFab ?: android.widget.FrameLayout(this).apply {
                 val sz = (58 * d).toInt()
@@ -1678,15 +1679,10 @@ class MainActivity : AppCompatActivity() {
         }
         val fabHaloInset = (6 * d).toInt()
         b.fabResumePlay.backgroundTintList = null
-        if (prefs.clearLensEnabled) {
-            b.fabResumePlay.background = fabOuterHalo
-            b.fabResumePlay.setColorFilter(Color.WHITE)
-        } else {
-            b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
-                setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
-            }
-            b.fabResumePlay.clearColorFilter()
+        b.fabResumePlay.background = android.graphics.drawable.LayerDrawable(arrayOf(fabOuterHalo, fabInnerCore)).apply {
+            setLayerInset(1, fabHaloInset, fabHaloInset, fabHaloInset, fabHaloInset)
         }
+        b.fabResumePlay.clearColorFilter()
         b.fabResumePlay.clipToOutline = true
         val fabPad = (18 * d).toInt()
         b.fabResumePlay.setPadding(fabPad, fabPad, fabPad, fabPad)
@@ -1735,6 +1731,7 @@ class MainActivity : AppCompatActivity() {
                     // Only the floating surfaces track the list, and re-recording them is cheap enough for every frame.
                     b.bottomNavContainer.invalidate()
                     if (b.fabResumePlay.visibility == View.VISIBLE) b.fabResumePlay.invalidate()
+                    if (b.kmQuickFilterScroll.visibility == View.VISIBLE) b.kmFilterChipsRow.invalidate()
                     return
                 }
                 val now = android.os.SystemClock.uptimeMillis()
@@ -1770,7 +1767,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyProfileAvatar() {
         val customUri = prefs.userAvatarUri
         val idx = prefs.userAvatarIndex.coerceIn(0, avatarIcons.lastIndex)
-        val targets = listOfNotNull(b.ivProfileAvatar, b.ivProfilePreview, clearAboutAvatar)
+        val targets = listOfNotNull(b.ivProfileAvatar, b.ivProfilePreview)
         val d = resources.displayMetrics.density
         val borderPx = (2f * d).toInt().coerceAtLeast(2)
         val borderColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145)
@@ -1961,6 +1958,7 @@ class MainActivity : AppCompatActivity() {
                 FileOutputStream(file).use { cropped.compress(Bitmap.CompressFormat.PNG, 95, it) }
                 prefs.userAvatarUri = Uri.fromFile(file).toString()
                 applyProfileAvatar()
+                updateNavSelection()
                 buildAvatarPickerRow()
             },
             negativeText = "Cancel"
@@ -1988,6 +1986,7 @@ class MainActivity : AppCompatActivity() {
                     prefs.userAvatarUri = ""
                     prefs.userAvatarIndex = idx
                     applyProfileAvatar()
+                    updateNavSelection()
                     buildAvatarPickerRow()
                 }
             }
@@ -2012,7 +2011,6 @@ class MainActivity : AppCompatActivity() {
                 val name = et.text?.toString()?.trim().orEmpty().ifBlank { "Ultra User" }
                 prefs.userProfileName = name
                 b.tvProfileName.text = name
-                updateClearAboutPage()
             },
             negativeText = "Cancel"
         )
@@ -2127,6 +2125,7 @@ class MainActivity : AppCompatActivity() {
             b.bottomNavContainer.postDelayed({
                 b.bottomNavContainer.invalidate()
                 b.fabResumePlay.invalidate()
+                b.kmFilterChipsRow.invalidate()
             }, delay)
         }
     }
@@ -2151,7 +2150,8 @@ class MainActivity : AppCompatActivity() {
                 iv.setColorFilter(color)
             }
             tv.setTextColor(if (clearLens) Color.WHITE else color)
-            val iconScale = if (clearLens && selected) 1.16f else 1f
+            BottomBarGlass.styleTabIcon(iv, tabs.indexOfFirst { it.first == tab }, clearLens, keepImage = tab == Tab.ABOUT && prefs.userAvatarUri.isNotBlank())
+            val iconScale = if (clearLens && selected) 1.1f else 1f
             iv.scaleX = iconScale
             iv.scaleY = iconScale
             tv.setShadowLayer(4f, 0f, 1.5f, ColorUtils.setAlphaComponent(Color.BLACK, if (selected) 90 else 165))
@@ -2316,7 +2316,6 @@ class MainActivity : AppCompatActivity() {
             b.streamsContainer.visibility = View.GONE
             b.kmQuickFilterScroll.visibility = View.GONE
             b.aboutProfileContainer.visibility = View.VISIBLE
-            updateClearAboutPage()
             updateResumeFab()
             return
         }
@@ -2402,25 +2401,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildClearLensFilterChips() {
-        val dark = palette.isDark
+        val d = resources.displayMetrics.density
         fun addChip(label: String, selected: Boolean, onClick: () -> Unit) {
-            b.kmFilterChipsRow.addView(ClearLensKit.label(this, 13f, bold = selected).apply {
+            b.kmFilterChipsRow.addView(ClearLensKit.label(this, 13f, bold = true).apply {
                 text = label
+                isSelected = selected
                 gravity = Gravity.CENTER
                 setPadding(ClearLensKit.px(this@MainActivity, 16f), 0, ClearLensKit.px(this@MainActivity, 16f), 0)
-                // Cards scroll underneath, so unselected chips carry a tinted base instead of being see-through.
-                background = ClearLensKit.rounded(
-                    999f * resources.displayMetrics.density,
-                    if (selected) (if (dark) Color.WHITE else ClearLensKit.INK)
-                    else ColorUtils.setAlphaComponent(
-                        ColorUtils.blendARGB(palette.primary, if (dark) Color.parseColor("#1C2232") else Color.WHITE, 0.80f), 205
-                    )
-                )
-                setTextColor(if (selected) (if (dark) ClearLensKit.INK else Color.WHITE) else palette.textPrimary)
+                setTextColor(if (selected) Color.WHITE else palette.textPrimary)
                 setOnClickListener { onClick() }
-            }, LinearLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.px(this, 36f)).apply {
+            }, LinearLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.px(this, 38f)).apply {
                 marginEnd = ClearLensKit.px(this@MainActivity, 8f)
             })
+        }
+        // The row draws the glass for all chips at once from the page scrolling underneath.
+        b.kmFilterChipsRow.background = com.sauravultra.ultramx.theme.GlassChipRowDrawable(
+            b.kmFilterChipsRow, { b.swipeRefresh }, d, palette.isDark, palette.background, palette.primary
+        )
+        b.kmQuickFilterScroll.setOnScrollChangeListener { _, _, _, _, _ -> b.kmFilterChipsRow.invalidate() }
+        if (currentTab == Tab.FOLDERS && activeFolder == null) {
+            val style = if (prefs.homeGridColumns > 1) "Grid" else CLEAR_FOLDER_STYLES[prefs.clearFolderStyle]
+            addChip("$style ▾", false) { showFolderStylePicker() }
+        } else if (activeSeriesVideos == null) {
+            addChip("Playlists", groupSeriesPlaylists) {
+                groupSeriesPlaylists = !groupSeriesPlaylists
+                buildKmFilterChips()
+                renderCurrentView()
+            }
         }
         QuickFilter.entries.forEach { filter ->
             addChip(filter.label, activeFilter == filter) {
@@ -2452,8 +2459,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Folder card style and columns, opened from the Folders tab, with the user's own folder as preview. */
+    private fun showFolderStylePicker() {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val d = resources.displayMetrics.density
+        fun choose(change: () -> Unit, fill: () -> Unit) {
+            change()
+            b.recyclerView.recycledViewPool.clear()
+            renderCurrentView()
+            buildKmFilterChips()
+            fill()
+        }
+        val preview = previews.cards(forFolders = true, maxHeightPx = (260 * d).toInt())
+        body.addView(preview, LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP))
+        val options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(options)
+        fun fill() {
+            options.removeAllViews()
+            val columns = prefs.homeGridColumns
+            val wide = LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP)
+            options.addView(ClearLensKit.segmented(this, CLEAR_FOLDER_STYLES.mapIndexed { i, label ->
+                Triple(label, columns == 1 && prefs.clearFolderStyle == i) {
+                    choose({ prefs.homeGridColumns = 1; prefs.clearFolderStyle = i }, ::fill)
+                }
+            }, palette.isDark), LinearLayout.LayoutParams(wide).apply { topMargin = (14 * d).toInt() })
+            options.addView(ClearLensKit.segmented(this, listOf("1 column", "2 columns", "3 columns").mapIndexed { i, label ->
+                Triple(label, columns == i + 1) { choose({ prefs.homeGridColumns = i + 1 }, ::fill) }
+            }, palette.isDark), LinearLayout.LayoutParams(wide).apply { topMargin = (10 * d).toInt() })
+            preview.refresh()
+        }
+        fill()
+        ThemeEngine.showStyledDialog(context = this, palette = palette, title = "Folder Card Style", bodyView = body, positiveText = "Done")
+    }
+
     private fun buildKmFilterChips() {
         b.kmFilterChipsRow.removeAllViews()
+        b.kmFilterChipsRow.background = null
         val d = resources.displayMetrics.density
         if (prefs.clearLensEnabled) {
             buildClearLensFilterChips()
@@ -4310,208 +4351,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var aboutStorageCard: LinearLayout? = null
-    private var clearAboutPage: LinearLayout? = null
-    private var clearAboutAvatar: ImageView? = null
-    private var aboutFoldersOpen = false
-
-    /** Shows the Clear Lens About page in place of the original cards, or puts those back. */
-    private fun clearAboutButton(label: String, solid: Boolean, onClick: () -> Unit) =
-        ClearLensKit.pillButton(this, label, palette.isDark, solid, onClick).apply { textSize = prefs.aboutBtnFontSp.coerceIn(10, 20) * 0.95f }
-
-    private val clearAboutButtonHeight get() = ClearLensKit.px(this, prefs.aboutBtnHeightDp.coerceIn(32, 56).toFloat())
-
-    private fun clearAboutProfile(avatar: ImageView): LinearLayout {
-        val dark = palette.isDark
-        val d = resources.displayMetrics.density
-        fun dp(v: Float) = ClearLensKit.px(this, v)
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(12f), 0, dp(22f))
-            val size = dp(prefs.aboutAvatarSizeDp.coerceIn(68, 120) + 6f)
-            addView(android.widget.FrameLayout(this@MainActivity).apply {
-                background = com.sauravultra.ultramx.theme.ClearLensCardDrawable(999f * d, d, dark)
-                setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
-                addView(avatar, android.widget.FrameLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.MATCH))
-                contentDescription = "Change profile photo"
-                setOnClickListener { avatarPickerLauncher.launch(arrayOf("image/*")) }
-            }, LinearLayout.LayoutParams(size, size))
-            addView(ClearLensKit.label(this@MainActivity, 23f, palette.textPrimary, bold = true).apply {
-                text = prefs.userProfileName
-            }, LinearLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.WRAP).apply { topMargin = dp(13f) })
-            addView(LinearLayout(this@MainActivity).apply {
-                addView(clearAboutButton("Edit name", false) { showEditProfileNameDialog() }, LinearLayout.LayoutParams(ClearLensKit.WRAP, clearAboutButtonHeight))
-                addView(clearAboutButton("Change photo", false) { avatarPickerLauncher.launch(arrayOf("image/*")) },
-                    LinearLayout.LayoutParams(ClearLensKit.WRAP, clearAboutButtonHeight).apply { marginStart = dp(9f) })
-            }, LinearLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.WRAP).apply { topMargin = dp(14f) })
-        }
-    }
-
-    private fun clearAboutAppPanel(): LinearLayout {
-        val dark = palette.isDark
-        val d = resources.displayMetrics.density
-        fun dp(v: Float) = ClearLensKit.px(this, v)
-        return ClearLensKit.panel(this, dark, prefs.aboutCardRadiusDp.coerceIn(8, 32) + 4f).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14f), dp(14f), dp(14f), dp(14f))
-            addView(ImageView(this@MainActivity).apply {
-                setImageResource(R.drawable.ic_theme_play)
-                setColorFilter(Color.WHITE)
-                setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
-                background = ClearLensKit.rounded(15f * d, palette.primary)
-            }, LinearLayout.LayoutParams(dp(50f), dp(50f)).apply { marginEnd = dp(13f) })
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(ClearLensKit.label(this@MainActivity, 16f, palette.textPrimary, bold = true).apply { text = "Ultra Player" })
-                addView(ClearLensKit.label(this@MainActivity, 12.5f, palette.textSecondary).apply {
-                    text = if (availableOtaRelease != null) "Update available" else "Version ${com.sauravultra.ultramx.BuildConfig.VERSION_NAME.substringBefore('-')}"
-                    setPadding(0, dp(4f), 0, 0)
-                })
-            }, LinearLayout.LayoutParams(0, ClearLensKit.WRAP, 1f).apply { marginEnd = dp(8f) })
-            addView(clearAboutButton("Check update", true) { OtaBottomSheet(this@MainActivity, availableOtaRelease).show() },
-                LinearLayout.LayoutParams(ClearLensKit.WRAP, clearAboutButtonHeight))
-        }
-    }
-
-    /** The profile and app parts of the About page, for its customize popup. */
-    private fun clearAboutPreview(maxHeightPx: Int) = CardPreviewStage(this, maxHeightPx) { stage ->
-        stage.background = ClearLensKit.rounded(20f * resources.displayMetrics.density, palette.background)
-        val photo = ImageView(this).apply {
-            val shown = clearAboutAvatar ?: b.ivProfilePreview
-            clipToOutline = true
-            outlineProvider = shown.outlineProvider
-            scaleType = shown.scaleType
-            background = shown.background?.constantState?.newDrawable()
-            setPadding(shown.paddingLeft, shown.paddingTop, shown.paddingRight, shown.paddingBottom)
-            setImageDrawable(shown.drawable?.let { it.constantState?.newDrawable() ?: it })
-            colorFilter = shown.colorFilter
-        }
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ClearLensKit.px(this@MainActivity, 12f), 0, ClearLensKit.px(this@MainActivity, 12f), 0)
-            addView(clearAboutProfile(photo))
-            addView(clearAboutAppPanel().apply { (layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = 0 })
-            ThemeEngine.applyFontRecursively(this, prefs.appFontStyle)
-        }
-    }
-
-    private fun updateClearAboutPage() {
-        val clear = prefs.clearLensEnabled
-        val parent = b.profileCard.parent as? android.view.ViewGroup ?: return
-        listOfNotNull(b.profileCard, aboutStorageCard, b.aboutChangelogCard).forEach {
-            it.visibility = if (clear) View.GONE else View.VISIBLE
-        }
-        clearAboutPage?.visibility = if (clear) View.VISIBLE else View.GONE
-        if (!clear) return
-        val page = clearAboutPage ?: LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            parent.addView(this, 0, LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP))
-            clearAboutPage = this
-        }
-        val avatar = clearAboutAvatar ?: ImageView(this).also {
-            clearAboutAvatar = it
-            applyProfileAvatar()
-        }
-        (avatar.parent as? android.view.ViewGroup)?.removeView(avatar)
-        page.removeAllViews()
-
-        val dark = palette.isDark
-        val d = resources.displayMetrics.density
-        fun dp(v: Float) = ClearLensKit.px(this, v)
-        val radius = prefs.aboutCardRadiusDp.coerceIn(8, 32) + 4f
-        fun heading(label: String) = ClearLensKit.label(this, 16f, palette.textPrimary, bold = true).apply { text = label }
-
-        page.addView(clearAboutProfile(avatar))
-
-        // Storage
-        val videoBytes = allVideos.sumOf { it.sizeBytes.coerceAtLeast(0L) }
-        val stat = runCatching { android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path) }.getOrNull()
-        val total = (stat?.totalBytes ?: 0L).coerceAtLeast(videoBytes).coerceAtLeast(1L)
-        val used = (total - (stat?.availableBytes ?: 0L)).coerceIn(videoBytes, total)
-        val videoColor = ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.15f)
-        val otherColor = Color.parseColor("#2CC4A0")
-        page.addView(ClearLensKit.panel(this, dark, radius).apply {
-            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
-            addView(LinearLayout(this@MainActivity).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(heading("Storage"), LinearLayout.LayoutParams(0, ClearLensKit.WRAP, 1f))
-                addView(ClearLensKit.label(this@MainActivity, 13f, palette.textSecondary).apply {
-                    text = "${MediaScanner.formatSize(used)} of ${MediaScanner.formatSize(total)}"
-                })
-            })
-            addView(LinearLayout(this@MainActivity).apply {
-                background = ClearLensKit.rounded(99f * d, if (dark) Color.argb(36, 255, 255, 255) else Color.argb(30, 15, 23, 42))
-                clipToOutline = true
-                fun part(color: Int, bytes: Long) = addView(View(this@MainActivity).apply { setBackgroundColor(color) },
-                    LinearLayout.LayoutParams(0, ClearLensKit.MATCH, (bytes.toDouble() / total).toFloat().coerceAtLeast(if (bytes > 0L) 0.01f else 0f)))
-                part(videoColor, videoBytes)
-                part(otherColor, used - videoBytes)
-                part(Color.TRANSPARENT, total - used)
-            }, LinearLayout.LayoutParams(ClearLensKit.MATCH, dp(14f)).apply { topMargin = dp(14f); bottomMargin = dp(13f) })
-            addView(LinearLayout(this@MainActivity).apply {
-                fun key(color: Int, label: String) {
-                    addView(View(this@MainActivity).apply { background = ClearLensKit.oval(color) },
-                        LinearLayout.LayoutParams(dp(8f), dp(8f)).apply { marginEnd = dp(6f) })
-                    addView(ClearLensKit.label(this@MainActivity, 12.5f, palette.textSecondary).apply { text = label },
-                        LinearLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.WRAP).apply { marginEnd = dp(16f) })
-                }
-                gravity = Gravity.CENTER_VERTICAL
-                key(videoColor, "Videos ${MediaScanner.formatSize(videoBytes)}")
-                key(otherColor, "Other ${MediaScanner.formatSize(used - videoBytes)}")
-            })
-            if (allFolders.isNotEmpty()) {
-                addView(ClearLensKit.label(this@MainActivity, 13f, palette.textPrimary, bold = true).apply {
-                    text = "${allVideos.size} videos in ${allFolders.size} folders  ${if (aboutFoldersOpen) "▴" else "▾"}"
-                    setPadding(0, dp(15f), 0, dp(2f))
-                    setOnClickListener {
-                        aboutFoldersOpen = !aboutFoldersOpen
-                        updateClearAboutPage()
-                    }
-                })
-                if (aboutFoldersOpen) allFolders.sortedByDescending { it.totalSizeBytes }.forEach { folder ->
-                    addView(LinearLayout(this@MainActivity).apply {
-                        setPadding(0, dp(11f), 0, 0)
-                        addView(ClearLensKit.label(this@MainActivity, 13f, palette.textSecondary).apply { text = folder.name },
-                            LinearLayout.LayoutParams(0, ClearLensKit.WRAP, 1f).apply { marginEnd = dp(10f) })
-                        addView(ClearLensKit.label(this@MainActivity, 13f, palette.textPrimary).apply { text = MediaScanner.formatSize(folder.totalSizeBytes) })
-                    })
-                }
-            }
-        })
-
-        page.addView(clearAboutAppPanel())
-
-        // What's new
-        page.addView(ClearLensKit.panel(this, dark, radius).apply {
-            setPadding(dp(16f), dp(16f), dp(16f), dp(16f))
-            addView(heading("What's new"))
-            listOf(
-                "1.28.4" to "Crisper glass edges and clearer button tints",
-                "1.28.3" to "Glass on title icons, the Options pill and popup buttons",
-                "1.28.2" to "Option to ignore a file's own subtitle styles"
-            ).forEach { (version, change) ->
-                addView(LinearLayout(this@MainActivity).apply {
-                    setPadding(0, dp(13f), 0, 0)
-                    addView(ClearLensKit.label(this@MainActivity, 12.5f, if (dark) ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.45f) else palette.primary, bold = true).apply { text = version },
-                        LinearLayout.LayoutParams(dp(56f), ClearLensKit.WRAP))
-                    addView(ClearLensKit.label(this@MainActivity, 13.5f, palette.textSecondary).apply {
-                        text = change
-                        maxLines = 3
-                        setLineSpacing(3f * d, 1f)
-                    }, LinearLayout.LayoutParams(0, ClearLensKit.WRAP, 1f))
-                })
-            }
-        })
-        ThemeEngine.applyFontRecursively(page, prefs.appFontStyle)
-    }
 
     private fun updateAboutStorageCard() {
-        buildAboutStorageCard()
-        updateClearAboutPage()
-    }
-
-    private fun buildAboutStorageCard() {
         val parent = b.aboutAppCard.parent as? android.view.ViewGroup ?: return
         val d = resources.displayMetrics.density
         val card = aboutStorageCard ?: LinearLayout(this).apply {
@@ -5242,7 +5083,6 @@ class MainActivity : AppCompatActivity() {
 
         val screen = resources.displayMetrics
         val cardPreview = when {
-            isAboutDlg && prefs.clearLensEnabled -> clearAboutPreview((screen.heightPixels * 0.42f).toInt())
             isAboutDlg -> null
             else -> previews.cards(isFolderDlg, (screen.heightPixels * 0.36f).toInt())
         }

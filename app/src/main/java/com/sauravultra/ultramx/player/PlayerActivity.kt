@@ -75,6 +75,11 @@ import kotlin.math.roundToInt
 class PlayerActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityPlayerBinding
+    private val clearLayout by lazy { ClearPlayerLayout(b, prefs) }
+
+    /** Clear Lens has a larger centre button to fit its glass ring. */
+    private fun playButtonPx() =
+        ((if (prefs.clearLensEnabled) 86 else 68) * resources.displayMetrics.density * prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f).toInt()
     private val prefs get() = UltraMxApp.instance.prefs
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var audioManager: AudioManager
@@ -596,6 +601,7 @@ class PlayerActivity : AppCompatActivity() {
         b.btnSubtitles.visibility = if (!hidden && prefs.isTitleIconVisible("subtitles")) View.VISIBLE else View.GONE
         b.btnPip.visibility = if (!hidden && prefs.isTitleIconVisible("pip")) View.VISIBLE else View.GONE
         b.btnDecoder.visibility = if (!hidden && prefs.isTitleIconVisible("decoder")) View.VISIBLE else View.GONE
+        clearLayout.actionsChanged()
     }
 
     private var lastCinemaOffsetPx: Int = 0
@@ -603,8 +609,8 @@ class PlayerActivity : AppCompatActivity() {
     private fun applyCinemaControlInsets(offsetPx: Int) {
         lastCinemaOffsetPx = offsetPx
         val d = resources.displayMetrics.density
-        val targetTop = offsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
-        val targetBot = offsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+        val targetTop = offsetPx + clearLayout.edgeInset(true) + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+        val targetBot = offsetPx + clearLayout.edgeInset(false) + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
         val topLp = b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         if (topLp != null && topLp.topMargin != targetTop) {
             topLp.topMargin = targetTop
@@ -1687,6 +1693,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerTheme() {
+        clearLayout.setActive(prefs.clearLensEnabled)
         val glassFill = palette.surfaceGlass
         val stroke = palette.strokeColor
         val d = resources.displayMetrics.density
@@ -1708,13 +1715,13 @@ class PlayerActivity : AppCompatActivity() {
         val mH = ((20 * (1f - edgeBlend)) * d).toInt()
         b.playerTopBar.background = buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx)
         (b.playerTopBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mVTop = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            val mVTop = lastCinemaOffsetPx + clearLayout.edgeInset(true) + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
             setMargins(mH, mVTop, mH, 0)
             b.playerTopBar.layoutParams = this
         }
         b.playerBottomBar.background = buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx)
         (b.playerBottomBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.apply {
-            val mVBot = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            val mVBot = lastCinemaOffsetPx + clearLayout.edgeInset(false) + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
             setMargins(mH, 0, mH, mVBot)
             b.playerBottomBar.layoutParams = this
         }
@@ -1982,13 +1989,13 @@ class PlayerActivity : AppCompatActivity() {
             matchConstraintDefaultWidth = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
-            topMargin = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            topMargin = lastCinemaOffsetPx + clearLayout.edgeInset(true) + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         b.playerBottomBar.layoutParams = (b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams).apply {
             matchConstraintDefaultWidth = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
             matchConstraintPercentWidth = unifiedBarW
             height = unifiedBarH
-            bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            bottomMargin = lastCinemaOffsetPx + clearLayout.edgeInset(false) + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
         }
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
         b.playerTopBar.clipChildren = false
@@ -2030,8 +2037,7 @@ class PlayerActivity : AppCompatActivity() {
             showBarCustomizeDialog(isTopBar = false)
             true
         }
-        val centerBtnScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
-        val playSz = (68 * d * centerBtnScale).toInt()
+        val playSz = playButtonPx()
         b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
         val sideBtnScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
         val transSz = (50 * d * sideBtnScale).toInt()
@@ -2040,6 +2046,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         applyPlayerIconPadding()
         applySwapSkipSeek()
+        clearLayout.style { buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx) }
         b.playerTopBar.requestLayout()
         b.playerBottomBar.requestLayout()
         b.centerControls.requestLayout()
@@ -2176,27 +2183,21 @@ class PlayerActivity : AppCompatActivity() {
             }
         } else if (isControlsVisible) {
             val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
-            if (edgeBlend < 0.80f) {
+            if (clearLayout.active) {
+                val corner = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
+                clearLayout.glassPieces().forEach { v ->
+                    val round = minOf(v.width, v.height) * 0.5f
+                    targets.add(v to if (v === b.btnBack || v === b.btnPlayerTools) round else minOf(corner, round))
+                }
+            } else if (edgeBlend < 0.80f) {
                 val barCornerPx = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d * (1f - edgeBlend * 0.85f)
                 listOf(b.playerTopBar, b.playerBottomBar).forEach { v ->
                     targets.add(v to minOf(barCornerPx, minOf(v.width, v.height) * 0.5f))
                 }
             }
-            listOf(
-                b.btnPrevVideo,
-                b.btnRew10,
-                b.btnPlayPause,
-                b.btnFwd10,
-                b.btnNextVideo,
-                b.btnBack,
-                b.btnDecoder,
-                b.btnPipWindow,
-                b.btnFilters,
-                b.btnAudio,
-                b.btnSubtitles,
-                b.btnPip,
-                b.btnPlayerTools
-            ).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
+            val center = listOf(b.btnPrevVideo, b.btnRew10, b.btnPlayPause, b.btnFwd10, b.btnNextVideo)
+            val bars = listOf(b.btnBack, b.btnDecoder, b.btnPipWindow, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip, b.btnPlayerTools)
+            (if (clearLayout.active) center else center + bars).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
         }
         if (b.osdVerticalCard.visibility == View.VISIBLE) {
             targets.add(b.osdVerticalCard to minOf(b.osdVerticalCard.width, b.osdVerticalCard.height) * 0.5f)
@@ -3148,6 +3149,7 @@ class PlayerActivity : AppCompatActivity() {
         b.btnDecoder.setPadding(0, 0, 0, 0)
         b.btnDecoder.setTextColor(Color.TRANSPARENT)
         b.btnDecoder.text = label
+        if (prefs.clearLensEnabled) frostCircle.alpha = 0
         b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(frostCircle, chipDrawable)).apply {
             setLayerInset(1, inset, inset, inset, inset)
         }
@@ -3232,7 +3234,8 @@ class PlayerActivity : AppCompatActivity() {
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
-            ic.background = makeFrostCircle()
+            // In Clear Lens the action icons share one glass pill.
+            ic.background = if (prefs.clearLensEnabled && ic !== b.btnBack) null else makeFrostCircle()
             applyScaledGlyph(ic, topScale, titleIconSz, 0.58f)
         }
         val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
@@ -3242,15 +3245,14 @@ class PlayerActivity : AppCompatActivity() {
             tb.background = makeFrostCircle()
             applyScaledGlyph(tb, sideGlyphScale, transSz, 0.58f)
         }
-        val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
-        val playSz = (68 * d * centerScale).toInt()
+        val playSz = playButtonPx()
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         val playOpticalOffset = if (exoPlayer?.isPlaying == true) 0f else 0.045f
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         val showCore = prefs.playerPlayCoreEnabled
         val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..4) it else prefs.playerIconPack }
-        val effectivePlayPad = if (playPack == 0) (14 * d).toInt() else if (playPack == 1) 0 else playPadPx
+        val effectivePlayPad = if (playPack == 0) (if (prefs.clearLensEnabled) (playSz * 0.28f).toInt() else (14 * d).toInt()) else if (playPack == 1) 0 else playPadPx
         if (rawPlay != null) {
             b.btnPlayPause.setPadding(effectivePlayPad, effectivePlayPad, effectivePlayPad, effectivePlayPad)
             val targetScale = centerGlyphScale.coerceIn(0.4f, 2.0f)
@@ -3272,6 +3274,9 @@ class PlayerActivity : AppCompatActivity() {
                     setStroke((1.2f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 125))
                 }
                 b.btnPlayPause.elevation = 6f * d
+            } else if (playPack == 0) {
+                b.btnPlayPause.background = com.sauravultra.ultramx.ui.ClearLensKit.accentPlay(makeFrostCircle(), palette.primary, (playSz * 0.095f).toInt())
+                b.btnPlayPause.elevation = 0f
             } else {
                 b.btnPlayPause.background = makeFrostCircle()
                 b.btnPlayPause.elevation = 0f
@@ -3593,7 +3598,17 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
-            0 -> {
+            0 -> if (prefs.clearLensEnabled) {
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.argb(190, 255, 255, 255), Color.argb(80, 255, 255, 255), Color.argb(150, 255, 255, 255))
+                ).apply {
+                    cornerRadius = 999f * d
+                    setStroke((1.2f * d).toInt().coerceAtLeast(1), Color.argb(235, 255, 255, 255))
+                    setSize((28 * d).toInt(), (18 * d).toInt())
+                }
+                b.seekBar.thumbTintList = null
+            } else {
                 b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(palette.primary)
@@ -3875,18 +3890,19 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         fun applyLive() {
+            clearLayout.setActive(prefs.clearLensEnabled)
             val unifiedW = prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f
             val unifiedH = (prefs.playerBottomBarHeightDp.coerceIn(40, 120) * d).toInt()
             val lpTop = b.playerTopBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             lpTop.matchConstraintPercentWidth = unifiedW
             lpTop.height = unifiedH
-            lpTop.topMargin = lastCinemaOffsetPx + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            lpTop.topMargin = lastCinemaOffsetPx + clearLayout.edgeInset(true) + (prefs.playerTopBarOffsetDp.coerceIn(0, 120) * d).toInt()
             b.playerTopBar.layoutParams = lpTop
 
             val lpBot = b.playerBottomBar.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             lpBot.matchConstraintPercentWidth = unifiedW
             lpBot.height = unifiedH
-            lpBot.bottomMargin = lastCinemaOffsetPx + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
+            lpBot.bottomMargin = lastCinemaOffsetPx + clearLayout.edgeInset(false) + (prefs.playerBottomBarOffsetDp.coerceIn(0, 120) * d).toInt()
             b.playerBottomBar.layoutParams = lpBot
 
             val liquidGlass = prefs.playerLiquidGlassActive
@@ -3946,8 +3962,7 @@ class PlayerActivity : AppCompatActivity() {
 
             applySeekBarStyle()
 
-            val centerScale = prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f
-            val playSz = (68 * d * centerScale).toInt()
+            val playSz = playButtonPx()
             b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply {
                 width = playSz
                 height = playSz
@@ -3962,6 +3977,7 @@ class PlayerActivity : AppCompatActivity() {
             }
             applyPlayerIconPadding()
             applySwapSkipSeek()
+            clearLayout.style { buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx) }
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
@@ -4826,9 +4842,35 @@ class PlayerActivity : AppCompatActivity() {
             setOnClickListener { dialog.dismiss() }
         })
 
-        card.addView(topHeader)
-        card.addView(body)
+        // The popup covers and blurs the player, so a small live copy of it shows every change.
+        val mirror = PlayerMirrorView(
+            this, b.controlsOverlay,
+            video = { if (useGlShader) b.glSurfaceView else b.directSurfaceView },
+            parts = { listOf(b.playerTopBar, b.centerControls, b.playerBottomBar) }
+        )
+        val sideways = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        if (sideways) {
+            val controls = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(topHeader)
+                addView(body)
+            }
+            card.orientation = LinearLayout.HORIZONTAL
+            card.gravity = Gravity.CENTER_VERTICAL
+            card.addView(mirror, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.62f).apply { marginEnd = (14 * d).toInt() })
+            card.addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        } else {
+            card.addView(topHeader)
+            card.addView(mirror, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (8 * d).toInt() })
+            card.addView(body)
+        }
         dialog.setContentView(card)
+        setControlsVisible(true)
+        handler.removeCallbacks(hideControlsRunnable)
+        dialog.setOnDismissListener { if (isControlsVisible) scheduleHideControls() }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             dialog.window?.attributes = dialog.window?.attributes?.apply {
@@ -4837,7 +4879,8 @@ class PlayerActivity : AppCompatActivity() {
         }
         dialog.show()
         dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.86f).toInt().coerceAtMost((560 * d).toInt()),
+            if (sideways) (resources.displayMetrics.widthPixels * 0.94f).toInt().coerceAtMost((860 * d).toInt())
+            else (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((560 * d).toInt()),
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         )
     }

@@ -13,6 +13,22 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.sqrt
 
+/** Records the page behind a surface that sits at [dx], [dy] inside [source]. */
+private fun recordBackdrop(rec: Canvas, source: View, dx: Float, dy: Float, baseColor: Int) {
+    rec.drawColor(baseColor)
+    rec.translate(-dx, -dy)
+    // The lists are transparent; the page colour they sit on belongs to their parent.
+    (source.parent as? View)?.background?.let { page ->
+        val save = rec.save()
+        rec.translate(-source.left.toFloat(), -source.top.toFloat())
+        page.draw(rec)
+        rec.restoreToCount(save)
+    }
+    // A view's own scroll offset is normally applied by its parent.
+    rec.translate(-source.scrollX.toFloat(), -source.scrollY.toFloat())
+    source.draw(rec)
+}
+
 /**
  * Draws the scene behind a glass surface through a lens, entirely on the GPU.
  *
@@ -75,18 +91,7 @@ internal class ClearLensRenderer(
         layout(w, h)
         val rec = node.beginRecording(w, h)
         try {
-            rec.drawColor(baseColor)
-            rec.translate(-dx, -dy)
-            // The lists are transparent; the page colour they sit on belongs to their parent.
-            (source.parent as? View)?.background?.let { page ->
-                val save = rec.save()
-                rec.translate(-source.left.toFloat(), -source.top.toFloat())
-                page.draw(rec)
-                rec.restoreToCount(save)
-            }
-            // A view's own scroll offset is normally applied by its parent.
-            rec.translate(-source.scrollX.toFloat(), -source.scrollY.toFloat())
-            source.draw(rec)
+            recordBackdrop(rec, source, dx, dy, baseColor)
         } finally {
             node.endRecording()
         }
@@ -97,5 +102,50 @@ internal class ClearLensRenderer(
             canvas.drawRenderNode(node)
             canvas.restoreToCount(save)
         }
+    }
+}
+
+/** Glass for a whole row of chips. All chips share one softened layer, so the cost barely grows with their number. */
+@RequiresApi(Build.VERSION_CODES.Q)
+internal class ChipGlassRenderer(private val density: Float) {
+    private val node = RenderNode("clearLensChips").apply {
+        setUseCompositingLayer(true, null)
+        clipToBounds = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setRenderEffect(RenderEffect.createBlurEffect(3f * density, 3f * density, Shader.TileMode.CLAMP))
+        }
+    }
+    private val path = Path()
+
+    fun record(source: View, dx: Float, dy: Float, w: Int, h: Int, baseColor: Int) {
+        node.setPosition(0, 0, w, h)
+        val rec = node.beginRecording(w, h)
+        try {
+            recordBackdrop(rec, source, dx, dy, baseColor)
+        } finally {
+            node.endRecording()
+        }
+    }
+
+    /** Nested bands that squeeze the picture towards the rim, like the larger lenses do. */
+    fun draw(canvas: Canvas, chip: RectF) {
+        val halfW = chip.width() / 2f
+        val halfH = chip.height() / 2f
+        for (band in 0 until BANDS) {
+            val inset = band * 2f * density
+            val shift = (BANDS - 1 - band) * 2.6f * density
+            val r = halfH - inset
+            path.rewind()
+            path.addRoundRect(chip.left + inset, chip.top + inset, chip.right - inset, chip.bottom - inset, r, r, Path.Direction.CW)
+            val save = canvas.save()
+            canvas.clipPath(path)
+            canvas.scale(halfW / (halfW - shift), halfH / (halfH - shift), chip.centerX(), chip.centerY())
+            canvas.drawRenderNode(node)
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private companion object {
+        const val BANDS = 4
     }
 }

@@ -136,6 +136,16 @@ internal object BottomBarGlass {
         }
     }
 
+    private val ICONS = intArrayOf(R.drawable.ic_nav_folders, R.drawable.ic_nav_videos, R.drawable.ic_nav_themes, R.drawable.ic_person)
+    private val CLEAR_ICONS = intArrayOf(R.drawable.ic_tab_folders, R.drawable.ic_tab_videos, R.drawable.ic_tab_themes, R.drawable.ic_tab_about)
+
+    /** Clear Lens has its own larger, bolder tab icons. [keepImage] leaves the user's photo on the About tab. */
+    fun styleTabIcon(icon: ImageView, tab: Int, clear: Boolean, keepImage: Boolean = false) {
+        if (!keepImage) icon.setImageResource((if (clear) CLEAR_ICONS else ICONS)[tab])
+        val size = ((if (clear) 29 else 24) * icon.resources.displayMetrics.density).toInt()
+        if (icon.layoutParams.width != size) icon.layoutParams = icon.layoutParams.apply { width = size; height = size }
+    }
+
     /** The highlight behind the selected tab when Clear Lens is off. */
     fun selectedPill(palette: ThemePalette, prefs: PreferencesManager, d: Float): Drawable {
         val border = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
@@ -287,12 +297,9 @@ internal class SettingPreviews(
         }
         val bar = LinearLayout(activity).apply { gravity = Gravity.CENTER }
         val tabs = listOf(
-            R.drawable.ic_nav_folders to activity.getString(R.string.tab_folders),
-            R.drawable.ic_nav_videos to activity.getString(R.string.tab_videos),
-            R.drawable.ic_nav_themes to "Themes",
-            R.drawable.ic_person to "About"
-        ).map { (icon, name) ->
-            val iv = ImageView(activity).apply { setImageResource(icon) }
+            activity.getString(R.string.tab_folders), activity.getString(R.string.tab_videos), "Themes", "About"
+        ).map { name ->
+            val iv = ImageView(activity)
             val tv = TextView(activity).apply {
                 text = name
                 textSize = 11f
@@ -320,9 +327,10 @@ internal class SettingPreviews(
             val clear = prefs.clearLensEnabled
             tabs.forEachIndexed { i, (tab, iv, tv) ->
                 val color = if (i == 0) look.primary else ColorUtils.setAlphaComponent(Color.WHITE, 245)
+                BottomBarGlass.styleTabIcon(iv, i, clear)
                 ThemeEngine.applyIconPackToBarIcon(iv, prefs.iconPackStyle)
                 iv.setColorFilter(color)
-                iv.scaleX = if (clear && i == 0) 1.16f else 1f
+                iv.scaleX = if (clear && i == 0) 1.1f else 1f
                 iv.scaleY = iv.scaleX
                 tv.setTextColor(if (clear) Color.WHITE else color)
                 tv.setShadowLayer(4f, 0f, 1.5f, ColorUtils.setAlphaComponent(Color.BLACK, if (i == 0) 90 else 165))
@@ -348,7 +356,90 @@ internal class SettingPreviews(
     }
 
     /** A video frame with the player's title and seek bars at a reduced size. */
-    fun player(): PreviewFrame {
+    fun player(): PreviewFrame = if (prefs.clearLensEnabled) clearPlayer() else classicPlayer()
+
+    /** The Clear Lens player: separate glass pieces around the video. */
+    private fun clearPlayer(): PreviewFrame {
+        val frame = PreviewFrame(activity, dp(196f))
+        val cover = cover(frame)
+        fun text(label: String, size: Float) = ClearLensKit.label(activity, size, bold = true).apply { text = label }
+        fun icon(res: Int, padDp: Float) = ImageView(activity).apply {
+            setImageResource(res)
+            setColorFilter(Color.WHITE)
+            setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp))
+        }
+        fun row(gravity: Int, vararg views: Pair<View, LinearLayout.LayoutParams>) = LinearLayout(activity).apply {
+            this.gravity = gravity
+            views.forEach { (view, params) -> addView(view, params) }
+        }
+        fun size(w: Int, h: Int = ClearLensKit.MATCH, weight: Float = 0f, start: Float = 0f) =
+            LinearLayout.LayoutParams(w, h, weight).apply { marginStart = dp(start) }
+
+        val back = icon(R.drawable.ic_back, 8f)
+        val title = text(ClearLensKit.cleanTitle(firstVideo().title), 11f).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12f), 0, dp(12f), 0)
+        }
+        val actions = row(Gravity.CENTER, *listOf(R.drawable.ic_palette, R.drawable.ic_audio, R.drawable.ic_subtitles)
+            .map { icon(it, 5f) to size(dp(27f), dp(27f)) }.toTypedArray()).apply { setPadding(dp(5f), 0, dp(5f), 0) }
+        val titleSide = row(Gravity.CENTER_VERTICAL, back to size(dp(32f)), title to size(ClearLensKit.WRAP, start = 6f))
+        val progress = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 42
+        }
+        val seek = row(Gravity.CENTER_VERTICAL,
+            text("12:34", 10f) to size(ClearLensKit.WRAP, ClearLensKit.WRAP),
+            progress to size(0, dp(6f), 1f, 8f),
+            text("29:50", 10f) to size(ClearLensKit.WRAP, ClearLensKit.WRAP, start = 8f)
+        ).apply { setPadding(dp(13f), 0, dp(13f), 0) }
+        val options = icon(R.drawable.ic_tune, 8f)
+        val rows = listOf(
+            row(Gravity.CENTER_VERTICAL, titleSide to size(0, weight = 1f), actions to size(ClearLensKit.WRAP, start = 8f)) to Gravity.TOP,
+            row(Gravity.CENTER_VERTICAL, seek to size(0, weight = 1f), options to size(dp(32f), start = 7f)) to Gravity.BOTTOM
+        ).map { (bar, gravity) ->
+            LinearLayout(activity).apply {
+                addView(View(activity), LinearLayout.LayoutParams(0, 1, 0f))
+                addView(bar, LinearLayout.LayoutParams(0, ClearLensKit.MATCH, 1f))
+                addView(View(activity), LinearLayout.LayoutParams(0, 1, 0f))
+                frame.addView(this, FrameLayout.LayoutParams(ClearLensKit.MATCH, dp(32f), gravity).apply {
+                    topMargin = dp(10f)
+                    bottomMargin = dp(10f)
+                })
+            }
+        }
+        val side = listOf(R.drawable.ic_skip_prev, R.drawable.ic_replay_10, R.drawable.ic_forward_10, R.drawable.ic_skip_next).map { icon(it, 8f) }
+        val play = icon(R.drawable.ic_play, 15f)
+        frame.addView(row(Gravity.CENTER,
+            side[0] to size(dp(34f), dp(34f)), side[1] to size(dp(34f), dp(34f), start = 13f),
+            play to size(dp(56f), dp(56f), start = 13f),
+            side[2] to size(dp(34f), dp(34f), start = 13f), side[3] to size(dp(34f), dp(34f), start = 13f)
+        ), FrameLayout.LayoutParams(ClearLensKit.WRAP, ClearLensKit.WRAP, Gravity.CENTER))
+
+        frame.restyle = {
+            val look = palette()
+            val width = prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f
+            val h = dp((prefs.playerBottomBarHeightDp.coerceIn(40, 120) * 0.34f).coerceAtLeast(26f))
+            rows.forEach { row ->
+                row.layoutParams = row.layoutParams.apply { height = h }
+                for (i in 0..2) row.getChildAt(i).let { child ->
+                    child.layoutParams = (child.layoutParams as LinearLayout.LayoutParams).apply { weight = if (i == 1) width else (1f - width) / 2f }
+                }
+            }
+            listOf(back, options).forEach { it.layoutParams = it.layoutParams.apply { this.width = h } }
+            (listOf(back, title, actions, seek, options) + side).forEach {
+                it.background = playerGlass(it, cover)
+                it.clipToOutline = true
+            }
+            play.background = ClearLensKit.accentPlay(playerGlass(play, cover), look.primary, dp(5.5f))
+            val thickness = prefs.progressThicknessDp
+            progress.layoutParams = progress.layoutParams.apply { height = dp(thickness.toFloat()).coerceAtLeast(3) }
+            progress.progressDrawable = ThemeEngine.createProgressDrawable(density, thickness, look.primary, Color.argb(72, 255, 255, 255))
+        }
+        frame.restyle()
+        return frame
+    }
+
+    private fun classicPlayer(): PreviewFrame {
         val frame = PreviewFrame(activity, dp(172f))
         val cover = cover(frame)
         fun text(label: String, size: Float) = ClearLensKit.label(activity, size, bold = true).apply { text = label }
@@ -418,7 +509,7 @@ internal class SettingPreviews(
     private fun playerGlass(target: View, source: View) = FrostedGlassBackdropDrawable(
         targetView = target,
         backdropSourceProvider = { source },
-        cornerRadiusPx = 22f * density,
+        cornerRadiusPx = 99f * density,
         tintTop = Color.argb(24, 255, 255, 255),
         tintBottom = Color.argb(70, 10, 13, 20),
         strokeColor = Color.argb(150, 255, 255, 255),

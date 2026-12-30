@@ -51,6 +51,9 @@ abstract class ClearFolderVH(
         addView(newDot, LinearLayout.LayoutParams(px(8f), px(8f)).apply { marginStart = px(7f) })
     }
 
+    protected var accent = Color.WHITE
+        private set
+
     protected fun px(dp: Float) = (dp * d).toInt()
 
     protected abstract fun show(folder: VideoFolder, videos: List<VideoItem>, collapsed: Boolean, textScale: Float)
@@ -62,6 +65,7 @@ abstract class ClearFolderVH(
         val visible = folder.videos.filter { !it.title.startsWith(".trashed-") }
         val videos = visible.filter { it.durationMs > 0L }.ifEmpty { visible }
         val collapsed = prefs.isFolderCollapsed(folder.bucketId)
+        accent = palette.primary
         name.text = folder.name
         newDot.background = ClearLensKit.oval(ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.28f))
         val hasNew = videos.any { !prefs.isWatched(it.uriString) }
@@ -137,7 +141,7 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         setImageResource(R.drawable.ic_play)
         setColorFilter(Color.WHITE)
         contentDescription = "Play folder"
-        setPadding(px(11f), px(11f), px(11f), px(11f))
+        setPadding(px(14f), px(14f), px(14f), px(14f))
     }
     override val menuButton = ClearLensKit.menuIcon(context, Color.WHITE, 10f)
 
@@ -153,7 +157,7 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
             gravity = Gravity.CENTER_VERTICAL
             addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(strip, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(10f) })
-            addView(playButton, LinearLayout.LayoutParams(px(46f), px(46f)).apply { marginStart = px(12f) })
+            addView(playButton, LinearLayout.LayoutParams(px(52f), px(52f)).apply { marginStart = px(12f) })
         }
         card.addView(row, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM).apply {
             setMargins(px(18f), 0, px(14f), px(14f))
@@ -183,13 +187,13 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         stripBack.setImageDrawable(null)
         stripFront.setImageDrawable(null)
         paintFade(ClearLensKit.COVER_BASE, collapsed)
-        playButton.background = glass(playButton)
+        playButton.background = ClearLensKit.accentPlay(glass(playButton), accent, px(6f))
         menuButton.background = glass(menuButton)
         videos.firstOrNull()?.let { video ->
             loadArt(video) { art ->
                 cover.setImageBitmap(art.image)
                 paintFade(art.tint, collapsed)
-                (playButton.background as? FrostedGlassBackdropDrawable)?.forceRefresh()
+                playButton.invalidate()
                 (menuButton.background as? FrostedGlassBackdropDrawable)?.forceRefresh()
             }
         }

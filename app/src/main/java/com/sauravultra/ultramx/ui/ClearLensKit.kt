@@ -13,6 +13,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
@@ -23,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.theme.ClearLensCardDrawable
 
@@ -147,18 +149,16 @@ internal object ClearLensKit {
         }
     }
 
-    fun pillButton(context: Context, title: String, dark: Boolean, solid: Boolean, onClick: () -> Unit) =
-        label(context, 13.5f, bold = true).apply {
-            fun dp(v: Float) = px(context, v)
-            text = title
-            gravity = Gravity.CENTER
-            setPadding(dp(17f), 0, dp(17f), 0)
-            val fill = if (dark) Color.WHITE else INK
-            setTextColor(if (solid) (if (dark) INK else Color.WHITE) else (if (dark) Color.WHITE else INK))
-            background = if (solid) rounded(999f, fill)
-            else ClearLensCardDrawable(999f, resources.displayMetrics.density, dark)
-            setOnClickListener { onClick() }
-        }
+    /** The accent-coloured play button core, sitting inside a ring of [glass]. */
+    fun accentPlay(glass: Drawable, accent: Int, ringPx: Int): Drawable = LayerDrawable(
+        arrayOf(glass, GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(ColorUtils.blendARGB(accent, Color.WHITE, 0.20f), accent, ColorUtils.blendARGB(accent, Color.BLACK, 0.14f))
+        ).apply {
+            shape = GradientDrawable.OVAL
+            setStroke(1, Color.argb(95, 255, 255, 255))
+        })
+    ).apply { setLayerInset(1, ringPx, ringPx, ringPx, ringPx) }
 
     private val VIDEO_EXT = Regex("(?i)\\.(mkv|mp4|avi|mov|webm|m4v|ts|flv|wmv|3gp|mpg|mpeg)$")
     private val YOUTUBE_ID = Regex("\\s*\\[[A-Za-z0-9_-]{11}]\\s*$")

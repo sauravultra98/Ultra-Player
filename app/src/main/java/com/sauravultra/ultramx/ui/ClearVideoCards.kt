@@ -178,13 +178,12 @@ class ClearVideoHeroVH(
     }
     private val title = ClearLensKit.label(context, 20f, bold = true).apply { maxLines = 2 }
     private val meta = ClearLensKit.label(context, 12.5f, Color.argb(208, 255, 255, 255))
-    private val resume = ClearLensKit.label(context, 14f, ClearLensKit.INK, bold = true).apply {
+    private val resume = ClearLensKit.label(context, 14f, bold = true).apply {
         text = "Resume"
         gravity = Gravity.CENTER
         setPadding(px(12f), 0, px(18f), 0)
-        background = ClearLensKit.rounded(99f * d, Color.WHITE)
         val icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.ic_play)?.mutate()
-        icon?.setTint(ClearLensKit.INK)
+        icon?.setTint(Color.WHITE)
         icon?.setBounds(0, 0, px(21f), px(21f))
         setCompoundDrawablesRelative(icon, null, null, null)
         compoundDrawablePadding = px(3f)
@@ -236,6 +235,7 @@ class ClearVideoHeroVH(
         meta.textSize = 12.5f * textScale
         meta.text = listOf(timeLeft(video.durationMs - saved), video.resolutionBadge, MediaScanner.formatSize(video.sizeBytes)).joinToString(" · ")
         progress.set(if (video.durationMs > 0L) saved.toFloat() / video.durationMs else 0f, accentOnDark(palette))
+        resume.background = ClearLensKit.rounded(99f * d, palette.primary).apply { setStroke(px(1f), Color.argb(95, 255, 255, 255)) }
         heading.setTextColor(palette.textPrimary)
         order.setTextColor(palette.textSecondary)
         order.text = prefs.sortOrder.label
