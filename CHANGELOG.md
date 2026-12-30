@@ -12,6 +12,7 @@
 - **Real Switches (`ToggleRow`, `ThemeEngine`)**: Every full-width "ON / OFF" button in the customize popups, the options sheet and the player's popups is now a normal switch, and all switches use the accent colour.
 - **Logo Glass Ring (`MainActivity`)**: With Clear Lens on, the ULTRA Player logo has its glass ring around the accent pill again.
 - **Smoother Scrolling and Tabs (`ClearLensRenderer`, `VideoGlSurfaceView`, `MainActivity`, `VideoAdapter`)**: Cards are drawn once and moved while scrolling, the floating glass uses smaller layers, the player only runs the glass effect where there is glass, Folders and Videos keep their cards when switching, and the Themes page is only rebuilt after a change. The app also asks for the screen's highest refresh rate.
+- **Player Button Spacing (`ClearPlayerLayout`, `PlayerActivity`)**: Customize > Icons has two new sliders for the space around the play button and between the side buttons. The Clear Lens player starts with the same spacing as the original one.
 - **Player Title Bar (`ClearPlayerLayout`, `PlayerActivity`)**: With Clear Lens on, the action icons have glass circles, the title fills the free width, and a double tap on the title hides or shows the icons.
 - **Options Sheet (`MainActivity`)**: The List/Grid and Folder Card Style chips had no effect. They are replaced by working column and card style choices.
 - **Player Bar Sliders in Settings (`SettingsActivity`)**: The player uses one size for its title and seek bars, so the four sliders are now one width and one height.

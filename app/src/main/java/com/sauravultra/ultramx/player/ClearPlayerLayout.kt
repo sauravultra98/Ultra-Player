@@ -153,19 +153,26 @@ internal class ClearPlayerLayout(private val b: ActivityPlayerBinding, private v
         b.btnPlayerTools.setPadding(0, 0, 0, 0)
         b.btnPlayerTools.layoutParams = LinearLayout.LayoutParams(rowH, rowH).apply { marginStart = dp(10f) }
 
-        spaceCenterButtons(landscape)
+        spaceCenterButtons()
     }
 
-    /** Spreads the five centre buttons out, but never wider than the screen. */
-    private fun spaceCenterButtons(landscape: Boolean) {
+    /** Applies the two spacing settings to the five centre buttons, never wider than the screen. Used by both layouts. */
+    fun spaceCenterButtons() {
         val row = b.centerControls
         val buttons = (0 until row.childCount).map { row.getChildAt(it) }
+        if (buttons.size != 5) return
+        val inner = dp(prefs.playerPlayGapDp.toFloat())
+        val outer = dp(prefs.playerSideGapDp.toFloat())
         val used = buttons.sumOf { it.layoutParams.width } + row.paddingLeft + row.paddingRight
         val width = b.controlsOverlay.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
-        val gap = ((width - used - dp(12f)) / (buttons.size - 1).coerceAtLeast(1)).coerceIn(dp(4f), dp(if (landscape) 34f else 18f))
+        val fit = ((width - used - dp(8f)).coerceAtLeast(0) / (2f * (inner + outer)).coerceAtLeast(1f)).coerceAtMost(1f)
         buttons.forEachIndexed { i, button ->
             button.layoutParams = (button.layoutParams as LinearLayout.LayoutParams).apply {
-                marginStart = if (i == 0) 0 else gap
+                marginStart = when (i) {
+                    0 -> 0
+                    1, 4 -> (outer * fit).toInt()
+                    else -> (inner * fit).toInt()
+                }
                 marginEnd = 0
             }
         }

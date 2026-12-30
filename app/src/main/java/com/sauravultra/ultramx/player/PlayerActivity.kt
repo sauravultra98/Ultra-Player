@@ -2048,6 +2048,7 @@ class PlayerActivity : AppCompatActivity() {
         applyPlayerIconPadding()
         applySwapSkipSeek()
         clearLayout.style { buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx) }
+        clearLayout.spaceCenterButtons()
         b.playerTopBar.requestLayout()
         b.playerBottomBar.requestLayout()
         b.centerControls.requestLayout()
@@ -3958,6 +3959,7 @@ class PlayerActivity : AppCompatActivity() {
             applyPlayerIconPadding()
             applySwapSkipSeek()
             clearLayout.style { buildPlayerBarBackground(d, ribbonColors, edgeBlend, prefs.playerBarBorderAlpha, barCornerPx) }
+            clearLayout.spaceCenterButtons()
             b.controlsOverlay.post { updateHudBlurRegions() }
         }
 
@@ -4310,6 +4312,14 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerSideIconInnerScalePct = it; applyLive()
                         }
                     )
+                    addCatPair(
+                        makeSliderCell("Play Spacing", 0, 60, prefs.playerPlayGapDp, 14, " dp") {
+                            prefs.playerPlayGapDp = it; applyLive()
+                        },
+                        makeSliderCell("Prev/Next Spacing", 0, 60, prefs.playerSideGapDp, 10, " dp") {
+                            prefs.playerSideGapDp = it; applyLive()
+                        }
+                    )
                     val swapRow = ToggleRow(this, "Swap 10s ↔ Prev/Next", palette, textSp = 12f, read = { prefs.playerSwapSkipSeek }) { on ->
                         prefs.playerSwapSkipSeek = on
                         applyLive()
@@ -4653,6 +4663,8 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.progressThicknessDp = 6
                 prefs.playerButtonSizeScalePct = 100
                 prefs.playerSideBtnSizeScalePct = 100
+                prefs.playerPlayGapDp = 14
+                prefs.playerSideGapDp = 10
                 prefs.playerIconInnerScalePct = 100
                 prefs.playerCenterIconInnerScalePct = 100
                 prefs.playerSideIconInnerScalePct = 100

@@ -431,6 +431,10 @@ internal class SettingPreviews(
                 it.background = playerGlass(it, cover)
                 it.clipToOutline = true
             }
+            // The preview buttons are about two thirds of their real size.
+            listOf(side[1] to prefs.playerSideGapDp, play to prefs.playerPlayGapDp, side[2] to prefs.playerPlayGapDp, side[3] to prefs.playerSideGapDp).forEach { (view, gap) ->
+                view.layoutParams = (view.layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(gap.coerceAtMost(30) * 0.66f) }
+            }
             play.background = ClearLensKit.accentPlay(playerGlass(play, cover), look.primary, dp(5.5f))
             val thickness = prefs.progressThicknessDp
             progress.layoutParams = progress.layoutParams.apply { height = dp(thickness.toFloat()).coerceAtLeast(3) }

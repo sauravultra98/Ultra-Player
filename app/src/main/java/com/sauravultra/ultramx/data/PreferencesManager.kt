@@ -456,6 +456,16 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_btn_size_pct", 100).coerceIn(70, 200)
         set(value) = prefs.edit().putInt("player_btn_size_pct", value.coerceIn(70, 200)).apply()
 
+    /** Space between the play button and the buttons next to it. */
+    var playerPlayGapDp: Int
+        get() = prefs.getInt("player_play_gap_dp", 14).coerceIn(0, 60)
+        set(value) = prefs.edit().putInt("player_play_gap_dp", value.coerceIn(0, 60)).apply()
+
+    /** Space between the two buttons on each side of the play button. */
+    var playerSideGapDp: Int
+        get() = prefs.getInt("player_side_gap_dp", 10).coerceIn(0, 60)
+        set(value) = prefs.edit().putInt("player_side_gap_dp", value.coerceIn(0, 60)).apply()
+
     var playerSideBtnSizeScalePct: Int
         get() = prefs.getInt("player_side_btn_size_pct", 100).coerceIn(70, 200)
         set(value) = prefs.edit().putInt("player_side_btn_size_pct", value.coerceIn(70, 200)).apply()
