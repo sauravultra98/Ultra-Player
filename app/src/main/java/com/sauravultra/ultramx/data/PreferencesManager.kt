@@ -714,10 +714,10 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("clear_lens_enabled", false)
         set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
 
-    // Page behind the home tabs and settings: 0 = Original, 1 = Plain, 2 = Glow, 3 = Photo. See PageBackground.
+    // Page behind the home tabs and settings: 0 = Original, 1 = Plain, 2 = Glow, 3 = Photo, 4 = Blur. See PageBackground.
     var pageBgStyle: Int
-        get() = prefs.getInt("page_bg_style", 0).coerceIn(0, 3)
-        set(value) = prefs.edit().putInt("page_bg_style", value.coerceIn(0, 3)).apply()
+        get() = prefs.getInt("page_bg_style", 0).coerceIn(0, 4)
+        set(value) = prefs.edit().putInt("page_bg_style", value.coerceIn(0, 4)).apply()
 
     // 0 = accent colour, then the ready-made sets, then the custom colour.
     var pageBgColors: Int
@@ -731,6 +731,11 @@ class PreferencesManager(context: Context) {
     var pageBgStrength: Int
         get() = prefs.getInt("page_bg_strength", 50).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("page_bg_strength", value.coerceIn(0, 100)).apply()
+
+    // Colour in the Blur page; 0 is neutral frosted glass.
+    var pageBgTint: Int
+        get() = prefs.getInt("page_bg_tint", 0).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("page_bg_tint", value.coerceIn(0, 100)).apply()
 
     var pageBgBlur: Int
         get() = prefs.getInt("page_bg_blur", 40).coerceIn(0, 100)
@@ -855,9 +860,13 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("player_title_bar_icons_hidden", false)
         set(value) = prefs.edit().putBoolean("player_title_bar_icons_hidden", value).apply()
 
+    // The Blur page always comes with glass cards and bars, so switching glass off also leaves that page.
     var aggressiveGlassBlur: Boolean
-        get() = prefs.getBoolean(KEY_AGGRESSIVE_GLASS_BLUR, true)
-        set(value) = prefs.edit().putBoolean(KEY_AGGRESSIVE_GLASS_BLUR, value).apply()
+        get() = pageBgStyle == 4 || prefs.getBoolean(KEY_AGGRESSIVE_GLASS_BLUR, true)
+        set(value) {
+            if (!value && pageBgStyle == 4) pageBgStyle = 0
+            prefs.edit().putBoolean(KEY_AGGRESSIVE_GLASS_BLUR, value).apply()
+        }
 
     var showHiddenFolders: Boolean
         get() = prefs.getBoolean(KEY_SHOW_HIDDEN_FOLDERS, false)

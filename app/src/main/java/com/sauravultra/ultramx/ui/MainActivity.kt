@@ -2970,11 +2970,17 @@ class MainActivity : AppCompatActivity() {
 
     /** Round swatches: the accent colour, the ready-made sets and the user's own colour. */
     private fun buildBackgroundColors(refreshAll: () -> Unit): LinearLayout {
+        val untinted = prefs.pageBgStyle == PageBackground.BLUR && prefs.pageBgTint == 0
+        fun choose(index: Int) {
+            prefs.pageBgColors = index
+            if (untinted) prefs.pageBgTint = 35 // a picked colour should show
+            refreshAll()
+        }
         fun dp(v: Float) = ClearLensKit.px(this, v)
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val names = listOf("Accent") + PageBackground.COLORS.map { it.first } + "Custom"
         names.forEachIndexed { i, name ->
-            val on = prefs.pageBgColors.coerceAtMost(PageBackground.CUSTOM) == i
+            val on = !untinted && prefs.pageBgColors.coerceAtMost(PageBackground.CUSTOM) == i
             val colors = PageBackground.colors(i, palette, prefs)
             row.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -3000,12 +3006,10 @@ class MainActivity : AppCompatActivity() {
                     if (i == PageBackground.CUSTOM) {
                         ColorPickerDialogHelper.showColorDialog(this@MainActivity, prefs, "Background Color", prefs.pageBgCustomColor) {
                             prefs.pageBgCustomColor = it
-                            prefs.pageBgColors = i
-                            refreshAll()
+                            choose(i)
                         }
                     } else {
-                        prefs.pageBgColors = i
-                        refreshAll()
+                        choose(i)
                     }
                 }
             }, LinearLayout.LayoutParams(dp(58f), ClearLensKit.WRAP))
@@ -3481,13 +3485,13 @@ class MainActivity : AppCompatActivity() {
         })
 
         // Page background of all tabs
-        val cardBackground = createCard("Page Background", "Colour, glow or photo behind all tabs")
+        val cardBackground = createCard("Page Background", "Colour, blur, glow or photo behind all tabs")
         val backgroundPreview = addPreview(cardBackground) { previews.home() }
         fun pickPhoto() = backgroundPickerLauncher.launch(
             androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
-        addChipRow(cardBackground, PageBackground.STYLES.mapIndexed { style, label ->
-            Triple(label, prefs.pageBgStyle == style) {
+        addChipRow(cardBackground, PageBackground.ORDER.map { style ->
+            Triple(PageBackground.STYLES[style], prefs.pageBgStyle == style) {
                 if (style == PageBackground.PHOTO && prefs.pageBgPhotoStamp == 0L) {
                     pickPhoto()
                 } else {
@@ -3495,7 +3499,7 @@ class MainActivity : AppCompatActivity() {
                     refreshAll()
                 }
             }
-        })
+        }, scrollable = true)
         fun addBackgroundSlider(label: String, max: Int, now: Int, live: Boolean, save: (Int) -> Unit) =
             addSeekSlider(cardBackground, label, 0, max, now, "%", onPreview = {
                 if (live) {
@@ -3515,6 +3519,13 @@ class MainActivity : AppCompatActivity() {
                 addView(buildBackgroundColors(::refreshAll))
             })
             addBackgroundSlider("Color Strength", 100, prefs.pageBgStrength, live = true) { prefs.pageBgStrength = it }
+        } else if (prefs.pageBgStyle == PageBackground.BLUR) {
+            addSubTitle(cardBackground, "Frosted glass without glow. Color is optional.")
+            cardBackground.addView(android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(buildBackgroundColors(::refreshAll))
+            })
+            addBackgroundSlider("Color Tint", 100, prefs.pageBgTint, live = true) { prefs.pageBgTint = it }
         } else if (prefs.pageBgStyle == PageBackground.PHOTO) {
             addBackgroundSlider("Photo Blur", 100, prefs.pageBgBlur, live = false) { prefs.pageBgBlur = it }
             addBackgroundSlider("Photo Fade", 90, prefs.pageBgFade, live = true) { prefs.pageBgFade = it }

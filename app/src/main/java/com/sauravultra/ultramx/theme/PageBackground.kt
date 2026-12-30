@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -29,7 +30,11 @@ object PageBackground {
     const val PLAIN = 1
     const val GLOW = 2
     const val PHOTO = 3
-    val STYLES = listOf("Original", "Plain", "Glow", "Photo")
+    const val BLUR = 4
+    val STYLES = listOf("Original", "Plain", "Glow", "Photo", "Blur")
+
+    /** Order of the choices on screen. */
+    val ORDER = listOf(ORIGINAL, PLAIN, BLUR, GLOW, PHOTO)
 
     /** Colour sets after "Accent"; the one after the last is the user's own colour. */
     val COLORS = listOf(
@@ -66,6 +71,7 @@ object PageBackground {
     fun create(palette: ThemePalette, prefs: PreferencesManager): Drawable? = when (prefs.pageBgStyle) {
         PLAIN -> PageDrawable(plainColor(palette, prefs))
         GLOW -> PageDrawable(palette.background, glow = colors(prefs.pageBgColors, palette, prefs), dark = palette.isDark, strength = prefs.pageBgStrength / 50f)
+        BLUR -> blurColors(palette, prefs).let { PageDrawable(it[0], wash = it) }
         // Until the photo is loaded this is just the page colour it fades into.
         PHOTO -> PageDrawable(palette.background, photo = photo, fade = prefs.pageBgFade / 100f)
         else -> null
@@ -74,6 +80,7 @@ object PageBackground {
     /** Colour at the top of the page, for the fade under the title row. */
     fun topColor(palette: ThemePalette, prefs: PreferencesManager): Int = when (prefs.pageBgStyle) {
         PLAIN -> plainColor(palette, prefs)
+        BLUR -> blurColors(palette, prefs)[0]
         GLOW -> ColorUtils.blendARGB(palette.background, colors(prefs.pageBgColors, palette, prefs)[0], (0.22f * prefs.pageBgStrength / 50f).coerceAtMost(0.5f))
         PHOTO -> if (photo == null) palette.background else ColorUtils.blendARGB(photoTop, palette.background, prefs.pageBgFade / 100f)
         else -> palette.background
@@ -83,6 +90,14 @@ object PageBackground {
     private fun plainColor(palette: ThemePalette, prefs: PreferencesManager) = ColorUtils.blendARGB(
         palette.background, colors(prefs.pageBgColors, palette, prefs)[0], prefs.pageBgStrength / 100f * if (palette.isDark) 0.42f else 0.5f
     )
+
+    /** The frosted page of the original glass look without its colour glows, optionally tinted. */
+    private fun blurColors(palette: ThemePalette, prefs: PreferencesManager): IntArray {
+        val tint = colors(prefs.pageBgColors, palette, prefs)
+        val amount = prefs.pageBgTint / 100f * if (palette.isDark) 0.36f else 0.45f
+        val base = if (palette.isDark) intArrayOf(0xFF08080E.toInt(), 0xFF040407.toInt()) else intArrayOf(0xFFDCE4F2.toInt(), 0xFFE8ECF6.toInt())
+        return IntArray(2) { ColorUtils.blendARGB(base[it], tint[it], amount) }
+    }
 
     fun needsPhoto(prefs: PreferencesManager) =
         prefs.pageBgStyle == PHOTO && prefs.pageBgPhotoStamp != 0L && photoKey != keyOf(prefs)
@@ -180,17 +195,19 @@ object PageBackground {
     }
 }
 
-/** One page: a flat colour, optionally with three soft glows or a photo that fades into that colour. */
+/** One page: a flat colour or an even two-colour wash, optionally with three soft glows or a photo that fades into that colour. */
 private class PageDrawable(
     private val base: Int,
     private val glow: IntArray? = null,
     private val dark: Boolean = false,
     private val strength: Float = 1f,
     private val photo: Bitmap? = null,
-    private val fade: Float = 0f
+    private val fade: Float = 0f,
+    private val wash: IntArray? = null
 ) : Drawable() {
     private val glows = List(glow?.size ?: 0) { Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG) }
     private val picture = Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+    private val washPaint = Paint(Paint.DITHER_FLAG)
     private val crop = Rect()
     private val target = RectF()
 
@@ -203,6 +220,11 @@ private class PageDrawable(
             glows[i].shader = RadialGradient(
                 bounds.left + w * CENTER_X[i], bounds.top + h * CENTER_Y[i], max(w, h) * REACH[i],
                 ColorUtils.setAlphaComponent(color, alpha), color and 0x00FFFFFF, Shader.TileMode.CLAMP
+            )
+        }
+        wash?.let {
+            washPaint.shader = LinearGradient(
+                bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat(), it[0], it[1], Shader.TileMode.CLAMP
             )
         }
         photo?.let {
@@ -222,6 +244,8 @@ private class PageDrawable(
         if (photo != null) {
             canvas.drawBitmap(photo, crop, target, picture)
             canvas.drawColor(ColorUtils.setAlphaComponent(base, (fade * 255).toInt().coerceIn(0, 255)))
+        } else if (wash != null) {
+            canvas.drawRect(target, washPaint)
         } else {
             canvas.drawColor(base)
             glows.forEach { canvas.drawRect(target, it) }

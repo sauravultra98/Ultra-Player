@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.30.1
+- New background choice in Themes > Background: Blur. Frosted glass cards and bars on a calm page, without the colour glow.
+- Blur is neutral by default. Pick a colour or move Color Tint to add some.
+
 ## v1.30.0
 - New in Themes: Background. Choose what is behind all tabs and Settings: Original, Plain, Glow or Photo, with a live preview.
 - Plain and Glow: use your accent colour, seven ready-made colours or your own, with a strength slider.
