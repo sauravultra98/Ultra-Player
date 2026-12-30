@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.31.1
+- Seek bar Color Glow has a new look: your accent colour turning white at the end, with a soft light behind it. No dot, and it no longer moves.
+- Less heat and battery use: videos without a filter are drawn in a much lighter way, also with glass switched on.
+- Background play no longer decodes the picture, only the sound.
+- The player asks the screen for 60 Hz, unless the video itself has more pictures per second.
+- 60 FPS mode rests while paused and when the phone gets hot.
+- The screen can now turn off by itself while a video is paused or over.
+- After a video that only works with the software decoder, the next one goes back to the decoder you chose.
+
 ## v1.31.0
 - Skipping adds up: double tap a side, then keep tapping for 20, 30, 40 seconds and more. Only the progress bar appears, with the skipped part lit up.
 - Two more skip steps in Settings: 20 and 60 seconds.

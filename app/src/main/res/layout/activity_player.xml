@@ -4,8 +4,7 @@
     android:id="@+id/playerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black"
-    android:keepScreenOn="true">
+    android:background="@android:color/black">
 
     <!-- Solid black video container with contain/fit scaling and 2.35:1 letterbox cinema bars -->
     <FrameLayout

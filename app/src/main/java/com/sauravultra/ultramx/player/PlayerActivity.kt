@@ -239,6 +239,9 @@ class PlayerActivity : AppCompatActivity() {
     private var lastRenderedDurMs = -1L
     private var lastRenderedPosSec = -1L
 
+    /** True after a video could not be played with the chosen decoder and the software one took over. */
+    private var autoSwFallbackUsed = false
+
     private val progressTicker = object : Runnable {
         override fun run() {
             val p = exoPlayer
@@ -298,6 +301,7 @@ class PlayerActivity : AppCompatActivity() {
                 )
                 applyAspectAndZoom()
                 updatePipParams()
+                updateDisplayRate()
                 if (!userRotatedManually) {
                     val effW = (videoSize.width * videoSize.pixelWidthHeightRatio).toInt().coerceAtLeast(1)
                     val effH = videoSize.height.coerceAtLeast(1)
@@ -317,7 +321,9 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             PlaybackLogger.log(this@PlayerActivity, "onPlaybackStateChanged state=$playbackState pos=${exoPlayer?.currentPosition}")
+            updateScreenOn()
             if (playbackState == Player.STATE_READY) {
+                updateDisplayRate()
                 if (useGlShader) b.glSurfaceView.requestRender()
                 if (currentChapters.isNotEmpty()) applySeekBarStyle()
                 if (lastLoggedTrackUri != videoUriString) {
@@ -357,7 +363,12 @@ class PlayerActivity : AppCompatActivity() {
             PlaybackLogger.log(this@PlayerActivity, "onIsPlayingChanged isPlaying=$isPlaying pos=${exoPlayer?.currentPosition}")
             showPlayIcon(isPlaying)
             applyPlayerIconPadding()
+            updateSmooth60()
             if (isInPictureInPictureMode) updatePipParams()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            updateScreenOn()
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -375,8 +386,6 @@ class PlayerActivity : AppCompatActivity() {
                 }, subtitleDelayMs)
             }
         }
-
-        private var autoSwFallbackUsed = false
 
         override fun onPlayerError(error: PlaybackException) {
             PlaybackLogger.log(
@@ -570,6 +579,9 @@ class PlayerActivity : AppCompatActivity() {
             PlayerHolder.attachTextureView(b.directSurfaceView)
         }
         applyAspectAndZoom()
+        // Also runs after every switch to a new player, which starts out without having told its state.
+        updateSmooth60()
+        updateScreenOn()
     }
 
     private fun applyAspectAndZoom() {
@@ -707,6 +719,7 @@ class PlayerActivity : AppCompatActivity() {
             PlayerHolder.currentUriString == videoUriString &&
             videoUriString.isNotBlank()
 
+        PlayerHolder.setVideoEnabled(true)
         val p = PlayerHolder.getOrCreatePlayer(this, prefs.decoderMode)
         exoPlayer = p
         p.addListener(playerListener)
@@ -722,6 +735,31 @@ class PlayerActivity : AppCompatActivity() {
             showPlayIcon(p.isPlaying)
             applyPlayerIconPadding()
         }
+        updateScreenOn()
+    }
+
+    /** Keeps the screen on while a video runs. When it is paused or over, the phone's own time limit applies. */
+    private fun updateScreenOn() {
+        val p = exoPlayer
+        b.root.keepScreenOn = p != null && p.playWhenReady &&
+            (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
+    }
+
+    /** One video that needs the slower software decoder should not leave all the following ones on it. */
+    private fun restoreDecoderAfterFallback() {
+        if (!autoSwFallbackUsed) return
+        autoSwFallbackUsed = false
+        if (PlayerHolder.decoderMode == prefs.decoderMode) return
+        exoPlayer?.let {
+            it.removeListener(playerListener)
+            it.clearMediaItems()
+        }
+        val fresh = PlayerHolder.rebuildPlayer(applicationContext, prefs.decoderMode)
+        exoPlayer = fresh
+        fresh.addListener(playerListener)
+        syncRenderSurfaceMode()
+        b.btnDecoder.text = prefs.decoderMode.badge
+        applyDecoderButtonStyle()
     }
 
     private fun applySubtitleGate(p: ExoPlayer) {
@@ -755,8 +793,9 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun loadCurrentMedia() {
-        val p = exoPlayer ?: return
         if (videoUriString.isBlank()) return
+        restoreDecoderAfterFallback()
+        val p = exoPlayer ?: return
 
         PlayerHolder.currentUriString = videoUriString
         PlayerHolder.currentTitle = videoTitle
@@ -2276,27 +2315,46 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun apply60FpsMode(enabled: Boolean) {
-        val lp = window.attributes
-        lp.preferredRefreshRate = if (enabled) 60f else 0f
-        window.attributes = lp
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching {
-                glSurfaceReady?.setFrameRate(
-                    if (enabled) 60f else 0f,
-                    android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE
-                )
-            }
-        }
         exoPlayer?.setVideoChangeFrameRateStrategy(
             if (enabled) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
             else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
         )
-        b.glSurfaceView.setFrameBlendEnabled(enabled)
-        b.glSurfaceView.renderMode = if (enabled) {
+        updateSmooth60()
+        updateDisplayRate()
+    }
+
+    private var smooth60Running = false
+    private var phoneIsHot = false
+    private val phoneHeat by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            PhoneHeat(this) { hot ->
+                PlaybackLogger.log(this, "phoneHeat hot=$hot")
+                phoneIsHot = hot
+                updateSmooth60()
+            }
+        } else null
+    }
+
+    /** 60 FPS mode draws all the time, so it only runs while a video plays and the phone is not hot. */
+    private fun updateSmooth60() {
+        val run = prefs.force60FpsEnabled && !phoneIsHot && exoPlayer?.isPlaying == true
+        if (run == smooth60Running) return
+        smooth60Running = run
+        b.glSurfaceView.setFrameBlendEnabled(run)
+        b.glSurfaceView.renderMode = if (run) {
             android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY
         } else {
             android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
         }
+    }
+
+    /** 90 or 120 Hz brings nothing for a video with up to 60 pictures a second, but costs battery. */
+    private fun updateDisplayRate() {
+        val rate = if (!prefs.force60FpsEnabled && (exoPlayer?.videoFormat?.frameRate ?: 0f) > 62f) 0f else 60f
+        val lp = window.attributes
+        if (lp.preferredRefreshRate == rate) return
+        lp.preferredRefreshRate = rate
+        window.attributes = lp
     }
 
     private fun openSelectorSheet(title: String): LinearLayout {
@@ -3625,13 +3683,13 @@ class PlayerActivity : AppCompatActivity() {
                     setId(0, android.R.id.progress)
                 }
             }
-            7 -> android.graphics.drawable.LayerDrawable(arrayOf(GlowSeekDrawable(d, thicknessDp, trackInactive))).apply {
+            7 -> android.graphics.drawable.LayerDrawable(arrayOf(GlowSeekDrawable(d, thicknessDp, palette.primary))).apply {
                 setId(0, android.R.id.progress)
             }
             else -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
         }
         // The glow reaches past the bar and would be cut off at the edge of a view that is only as tall as its thumb.
-        val barHeight = if (prefs.playerSeekBarStyle == 7) ((thicknessDp + 28) * d).toInt() else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        val barHeight = if (prefs.playerSeekBarStyle == 7) ((thicknessDp + 2 * GlowSeekDrawable.SPREAD_DP) * d).toInt() else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         if (b.seekBar.layoutParams.height != barHeight) b.seekBar.layoutParams = b.seekBar.layoutParams.apply { height = barHeight }
         val chDurMs = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
         val chList = currentChapters
@@ -3681,10 +3739,10 @@ class PlayerActivity : AppCompatActivity() {
         }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
             0 -> if (prefs.playerSeekBarStyle == 7) {
-                // Small, so the bright end of the glow stays visible around it.
+                // The bright end of the bar shows the position, so there is no dot.
                 b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(Color.WHITE)
+                    setColor(Color.TRANSPARENT)
                     setSize((10 * d).toInt(), (10 * d).toInt())
                 }
                 b.seekBar.thumbTintList = null
@@ -4983,8 +5041,14 @@ class PlayerActivity : AppCompatActivity() {
         syncRenderSurfaceMode()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) phoneHeat?.start()
+    }
+
     override fun onResume() {
         super.onResume()
+        PlayerHolder.setVideoEnabled(true)
         applyPlayerTheme()
         val returningFromStop = wasStopped
         wasStopped = false
@@ -5027,6 +5091,7 @@ class PlayerActivity : AppCompatActivity() {
         if (useGlShader) b.glSurfaceView.onPause()
         if (isBackgroundPlayEnabled && p?.isPlaying == true && !isFinishing) {
             PlayerHolder.clearSurface()
+            PlayerHolder.setVideoEnabled(false)
             ContextCompat.startForegroundService(this, Intent(this, BackgroundAudioService::class.java))
         } else if (!isChangingConfigurations) {
             p?.pause()
@@ -5035,6 +5100,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) phoneHeat?.stop()
         PlaybackLogger.log(this, "onStop: pip=$isInPictureInPictureMode cfgChange=$isChangingConfigurations")
         if (!isInPictureInPictureMode && !isChangingConfigurations) {
             wasStopped = true

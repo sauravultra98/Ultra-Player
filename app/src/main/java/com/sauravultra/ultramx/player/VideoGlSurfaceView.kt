@@ -38,6 +38,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
     init {
         setEGLContextClientVersion(2)
+        // The picture is flat, so the depth buffer that comes by default would only cost memory traffic.
+        setEGLConfigChooser(8, 8, 8, 0, 0, 0)
         preserveEGLContextOnPause = false
         renderer = VideoRenderer()
         setRenderer(renderer)
@@ -62,7 +64,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
 
     fun setFrameBlendEnabled(enabled: Boolean) {
         renderer.frameBlendEnabled = enabled
-        renderer.needsInitialClear = true
+        renderer.solidFrames = 3
         requestRender()
     }
 
@@ -214,7 +216,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         private var blurH = 0
         @Volatile var backdropBlur: Float = 0f
         @Volatile var frameBlendEnabled: Boolean = false
-        @Volatile var needsInitialClear: Boolean = true
+        /** Frames drawn without blending first, so old or empty buffers never show through. */
+        @Volatile var solidFrames: Int = 3
         val hudLock = Any()
         var hudRegionCount: Int = 0
         var hudBlurStrength: Float = 0f
@@ -410,6 +413,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             viewWidth = width.coerceAtLeast(1)
             viewHeight = height.coerceAtLeast(1)
+            solidFrames = 3
             GLES20.glViewport(0, 0, viewWidth, viewHeight)
             if (!surfaceNotified) {
                 val surf = outputSurface
@@ -463,13 +467,9 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 false
             }
 
-            val blend = frameBlendEnabled
+            val blend = frameBlendEnabled && solidFrames <= 0
+            if (solidFrames > 0) solidFrames--
             if (blend) {
-                if (needsInitialClear) {
-                    GLES20.glClearColor(0f, 0f, 0f, 1f)
-                    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-                    needsInitialClear = false
-                }
                 GLES20.glEnable(GLES20.GL_BLEND)
                 GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
             } else {
@@ -478,6 +478,41 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
             }
 
+            // Most of the time there is no filter and nothing blurred: then a plain copy is enough, and the big
+            // program only runs for the strips that have glass.
+            val plain = !blend && backdropBlur <= 0.01f && (bypassFilter || filterConfig.isDefault())
+            if (plain) drawPlainPicture()
+            if (!plain || countSnap > 0) drawWithMainProgram(plain, blend, blurReady, countSnap, rowSnap, strengthSnap, glassSnap, borderSnap)
+
+            if (captureRequested.compareAndSet(true, false)) {
+                val bmp = readCurrentFrameBitmap()
+                val cb = pendingScreenshotCallback
+                pendingScreenshotCallback = null
+                mainHandler.post { cb?.invoke(bmp) }
+            }
+        }
+
+        private fun drawPlainPicture() {
+            GLES20.glUseProgram(oesCopyProgramId)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
+            GLES20.glUniform1i(copyUTexLoc, 0)
+            GLES20.glUniformMatrix4fv(copyUMvpLoc, 1, false, mvpMatrix, 0)
+            GLES20.glUniformMatrix4fv(copyUStLoc, 1, false, stMatrix, 0)
+            vertexBuffer.position(0)
+            GLES20.glVertexAttribPointer(copyAPosLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(copyAPosLoc)
+            vertexBuffer.position(3)
+            GLES20.glVertexAttribPointer(copyATexLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
+            GLES20.glEnableVertexAttribArray(copyATexLoc)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        }
+
+        /** Draws filters, blur and glass. With [glassOnly] the picture itself is already on screen. */
+        private fun drawWithMainProgram(
+            glassOnly: Boolean, blend: Boolean, blurReady: Boolean,
+            countSnap: Int, rowSnap: Int, strengthSnap: Float, glassSnap: Float, borderSnap: Float
+        ) {
             GLES20.glUseProgram(programId)
 
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -508,7 +543,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
                 1f / videoHeight.coerceAtLeast(1)
             )
             GLES20.glUniform1i(uBypassLoc, if (bypassFilter) 1 else 0)
-            GLES20.glUniform1f(uFrameAlphaLoc, if (frameBlendEnabled) 0.55f else 1.0f)
+            GLES20.glUniform1f(uFrameAlphaLoc, if (blend) 0.55f else 1.0f)
             GLES20.glUniform1f(uBackdropBlurLoc, backdropBlur)
             GLES20.glUniform2f(uViewSizeLoc, viewWidth.toFloat(), viewHeight.toFloat())
             GLES20.glUniform1f(uHudBlurStrengthLoc, strengthSnap)
@@ -540,15 +575,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glVertexAttribPointer(aTexCoordLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
             GLES20.glEnableVertexAttribArray(aTexCoordLoc)
 
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            if (!glassOnly) GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             if (glassAfter) drawGlassRows(rowSnap)
-
-            if (captureRequested.compareAndSet(true, false)) {
-                val bmp = readCurrentFrameBitmap()
-                val cb = pendingScreenshotCallback
-                pendingScreenshotCallback = null
-                mainHandler.post { cb?.invoke(bmp) }
-            }
         }
 
         private fun computeMvpMatrix() {
@@ -705,20 +733,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, blurFboB)
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-            GLES20.glUseProgram(oesCopyProgramId)
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
-            GLES20.glUniform1i(copyUTexLoc, 0)
-            GLES20.glUniformMatrix4fv(copyUMvpLoc, 1, false, mvpMatrix, 0)
-            GLES20.glUniformMatrix4fv(copyUStLoc, 1, false, stMatrix, 0)
-
-            vertexBuffer.position(0)
-            GLES20.glVertexAttribPointer(copyAPosLoc, 3, GLES20.GL_FLOAT, false, 20, vertexBuffer)
-            GLES20.glEnableVertexAttribArray(copyAPosLoc)
-            vertexBuffer.position(3)
-            GLES20.glVertexAttribPointer(copyATexLoc, 2, GLES20.GL_FLOAT, false, 20, vertexBuffer)
-            GLES20.glEnableVertexAttribArray(copyATexLoc)
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            drawPlainPicture()
 
             // Pass 2 & 3: Ping-pong separable 9-tap Gaussian blur (silky smooth, zero grain)
             GLES20.glUseProgram(blurProgramId)
@@ -820,7 +835,11 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             uniform samplerExternalOES sTexture;
             uniform sampler2D sBlurTexture;
             uniform int uHasBlurTex;
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            varying highp vec2 vTexCoord;
+            #else
             varying vec2 vTexCoord;
+            #endif
             varying vec2 vScreenCoord;
 
             uniform float uBrightness;
@@ -1037,7 +1056,12 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             #extension GL_OES_EGL_image_external : require
             precision mediump float;
             uniform samplerExternalOES sTexture;
+            // Medium precision cannot tell neighbouring pixels of a large picture apart.
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            varying highp vec2 vTexCoord;
+            #else
             varying vec2 vTexCoord;
+            #endif
             void main() {
                 gl_FragColor = vec4(texture2D(sTexture, vTexCoord).rgb, 1.0);
             }

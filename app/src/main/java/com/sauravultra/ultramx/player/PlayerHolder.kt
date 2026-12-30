@@ -41,6 +41,9 @@ object PlayerHolder {
     var decoderMode: DecoderMode = DecoderMode.HW_PLUS
     var isBackgroundServiceActive: Boolean = false
 
+    /** False while only the sound is needed, so the picture is not decoded for nobody. */
+    private var videoEnabled = true
+
     private var equalizer: Equalizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var currentAudioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
@@ -112,6 +115,7 @@ object PlayerHolder {
         val trackSelector = DefaultTrackSelector(context).apply {
             parameters = buildUponParameters()
                 .setTunnelingEnabled(false)
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoEnabled)
                 .build()
         }
 
@@ -433,6 +437,16 @@ object PlayerHolder {
 
     fun clearSurface() {
         player?.clearVideoSurface()
+    }
+
+    /** Without this the player keeps decoding the picture even when it has nowhere to show it. */
+    fun setVideoEnabled(enabled: Boolean) {
+        videoEnabled = enabled
+        val p = player ?: return
+        if (C.TRACK_TYPE_VIDEO in p.trackSelectionParameters.disabledTrackTypes == !enabled) return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
+            .build()
     }
 
     fun releaseAudioEffects() {
