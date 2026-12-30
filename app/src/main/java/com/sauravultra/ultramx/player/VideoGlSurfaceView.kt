@@ -104,21 +104,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         glassIntensity: Float = 0.75f,
         glassBorder: Float = 0.60f
     ) {
-        synchronized(renderer.hudLock) {
-            val clampedCount = count.coerceIn(0, 24)
-            renderer.hudRegionCount = clampedCount
-            renderer.hudBlurStrength = strength.coerceIn(0f, 3.3f)
-            renderer.hudGlassIntensity = glassIntensity.coerceIn(0f, 3.0f)
-            renderer.hudGlassBorder = glassBorder.coerceIn(0f, 1f)
-            for (i in 0 until clampedCount) {
-                val base = i * 4
-                renderer.hudRegions[base] = regions[base]
-                renderer.hudRegions[base + 1] = regions[base + 1]
-                renderer.hudRegions[base + 2] = regions[base + 2]
-                renderer.hudRegions[base + 3] = regions[base + 3]
-                renderer.hudRadii[i] = radii[i]
-            }
-        }
+        if (!renderer.setHudRegions(regions, radii, count.coerceIn(0, 24), strength.coerceIn(0f, 3.3f), glassIntensity.coerceIn(0f, 3.0f), glassBorder.coerceIn(0f, 1f))) return
         requestRender()
     }
 
@@ -238,6 +224,64 @@ class VideoGlSurfaceView @JvmOverloads constructor(
         val hudRadii = FloatArray(24)
         private val uploadRegions = FloatArray(24 * 4)
         private val uploadRadii = FloatArray(24)
+        /** End index of each group of glass pieces that share a horizontal strip of the screen. */
+        private val hudRowEnds = IntArray(24)
+        private var hudRowCount = 0
+        private val rowEnds = IntArray(24)
+
+        /** Stores the glass pieces from top to bottom. Returns false when nothing changed. */
+        fun setHudRegions(regions: FloatArray, radii: FloatArray, count: Int, strength: Float, intensity: Float, border: Float): Boolean {
+            synchronized(hudLock) {
+                val order = (0 until count).sortedBy { regions[it * 4 + 1] }
+                val same = count == hudRegionCount && strength == hudBlurStrength && intensity == hudGlassIntensity && border == hudGlassBorder &&
+                    order.withIndex().all { (to, from) -> hudRadii[to] == radii[from] && (0..3).all { hudRegions[to * 4 + it] == regions[from * 4 + it] } }
+                if (same) return false
+                hudRegionCount = count
+                hudBlurStrength = strength
+                hudGlassIntensity = intensity
+                hudGlassBorder = border
+                hudRowCount = 0
+                var bottom = 0f
+                order.forEachIndexed { to, from ->
+                    for (k in 0..3) hudRegions[to * 4 + k] = regions[from * 4 + k]
+                    hudRadii[to] = radii[from]
+                    if (to == 0 || regions[from * 4 + 1] > bottom + 2 * GLASS_EDGE_PX) hudRowCount++
+                    bottom = if (to == 0) regions[from * 4 + 3] else maxOf(bottom, regions[from * 4 + 3])
+                    hudRowEnds[hudRowCount - 1] = to + 1
+                }
+                return true
+            }
+        }
+
+        /** Draws the picture again with glass, limited to the strips of the screen that have any. */
+        private fun drawGlassRows(rows: Int) {
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+            var start = 0
+            for (row in 0 until rows) {
+                val end = rowEnds[row]
+                var left = Float.MAX_VALUE
+                var top = Float.MAX_VALUE
+                var right = 0f
+                var bottom = 0f
+                for (i in start until end) {
+                    left = minOf(left, uploadRegions[i * 4])
+                    top = minOf(top, uploadRegions[i * 4 + 1])
+                    right = maxOf(right, uploadRegions[i * 4 + 2])
+                    bottom = maxOf(bottom, uploadRegions[i * 4 + 3])
+                }
+                val x0 = (left - GLASS_EDGE_PX).toInt().coerceIn(0, viewWidth)
+                val x1 = (right + GLASS_EDGE_PX).toInt().coerceIn(x0, viewWidth)
+                val y0 = (viewHeight - bottom - GLASS_EDGE_PX).toInt().coerceIn(0, viewHeight)
+                val y1 = (viewHeight - top + GLASS_EDGE_PX).toInt().coerceIn(y0, viewHeight)
+                GLES20.glScissor(x0, y0, x1 - x0, y1 - y0)
+                GLES20.glUniform1i(uHudRegionCountLoc, end - start)
+                GLES20.glUniform4fv(uHudRegionsLoc, end - start, uploadRegions, start * 4)
+                GLES20.glUniform1fv(uHudRadiiLoc, end - start, uploadRadii, start)
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+                start = end
+            }
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+        }
 
         private val vertexBuffer: FloatBuffer = ByteBuffer
             .allocateDirect(QUAD_VERTICES.size * 4)
@@ -397,14 +441,17 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             val strengthSnap: Float
             val glassSnap: Float
             val borderSnap: Float
+            val rowSnap: Int
             synchronized(hudLock) {
                 countSnap = hudRegionCount
+                rowSnap = hudRowCount
                 strengthSnap = hudBlurStrength
                 glassSnap = hudGlassIntensity
                 borderSnap = hudGlassBorder
                 if (countSnap > 0) {
                     System.arraycopy(hudRegions, 0, uploadRegions, 0, countSnap * 4)
                     System.arraycopy(hudRadii, 0, uploadRadii, 0, countSnap)
+                    System.arraycopy(hudRowEnds, 0, rowEnds, 0, hudRowCount)
                 }
             }
 
@@ -467,8 +514,10 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glUniform1f(uHudBlurStrengthLoc, strengthSnap)
             GLES20.glUniform1f(uHudGlassIntensityLoc, glassSnap)
             GLES20.glUniform1f(uHudGlassBorderLoc, borderSnap)
-            GLES20.glUniform1i(uHudRegionCountLoc, countSnap)
-            if (countSnap > 0) {
+            // Frame blending and a full-screen blur need everything in one pass.
+            val glassAfter = countSnap > 0 && !blend && backdropBlur <= 0.01f
+            GLES20.glUniform1i(uHudRegionCountLoc, if (glassAfter) 0 else countSnap)
+            if (countSnap > 0 && !glassAfter) {
                 GLES20.glUniform4fv(uHudRegionsLoc, countSnap, uploadRegions, 0)
                 GLES20.glUniform1fv(uHudRadiiLoc, countSnap, uploadRadii, 0)
             }
@@ -492,6 +541,7 @@ class VideoGlSurfaceView @JvmOverloads constructor(
             GLES20.glEnableVertexAttribArray(aTexCoordLoc)
 
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            if (glassAfter) drawGlassRows(rowSnap)
 
             if (captureRequested.compareAndSet(true, false)) {
                 val bmp = readCurrentFrameBitmap()
@@ -734,6 +784,8 @@ class VideoGlSurfaceView @JvmOverloads constructor(
     }
 
     companion object {
+        /** The glass edge is softened over a pixel or two, so each strip is drawn a little larger. */
+        private const val GLASS_EDGE_PX = 3f
         private val QUAD_VERTICES = floatArrayOf(
             -1f, -1f, 0f, 0f, 0f,
             1f, -1f, 0f, 1f, 0f,

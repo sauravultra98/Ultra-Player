@@ -12,6 +12,9 @@ class PreferencesManager(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("ultramx_prefs", Context.MODE_PRIVATE)
 
+    /** Changes whenever any setting changes. */
+    fun stateKey(): Int = prefs.all.hashCode()
+
     var designStyle: DesignStyle
         get() = runCatching {
             DesignStyle.valueOf(prefs.getString(KEY_DESIGN_STYLE, DesignStyle.MATERIAL_3.name)!!)

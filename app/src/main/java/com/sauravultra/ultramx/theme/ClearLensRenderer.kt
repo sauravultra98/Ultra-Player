@@ -35,6 +35,9 @@ private fun recordBackdrop(rec: Canvas, source: View, dx: Float, dy: Float, base
  * The scene is recorded into a [RenderNode] that points at the views' existing display lists, so nothing is
  * rasterised or copied on the CPU. The bent edge comes from drawing that layer in nested rounded bands, each
  * scaled a little less than the one outside it. It uses standard layers only, no custom runtime shader.
+ *
+ * A [still] surface, such as a glass plate on a card, is drawn once and kept, so it gets full detail. Moving surfaces
+ * are redrawn on every scrolled frame; they use fewer bands and a half-size layer, which the blur hides.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 internal class ClearLensRenderer(
@@ -42,13 +45,15 @@ internal class ClearLensRenderer(
     private val density: Float,
     private val strength: Float,
     private val magnify: Float,
-    softenPx: Float
+    softenPx: Float,
+    private val still: Boolean
 ) {
+    private val layerScale = if (still) 1f else 0.5f
     private val node = RenderNode("clearLens").apply {
         setUseCompositingLayer(true, null)
         clipToBounds = true
         if (softenPx > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setRenderEffect(RenderEffect.createBlurEffect(softenPx, softenPx, Shader.TileMode.CLAMP))
+            setRenderEffect(RenderEffect.createBlurEffect(softenPx * layerScale, softenPx * layerScale, Shader.TileMode.CLAMP))
         }
     }
     private var width = 0
@@ -62,12 +67,12 @@ internal class ClearLensRenderer(
         if (w == width && h == height) return
         width = w
         height = h
-        node.setPosition(0, 0, w, h)
+        node.setPosition(0, 0, ceil(w * layerScale).toInt(), ceil(h * layerScale).toInt())
         val halfW = w * 0.5f
         val halfH = h * 0.5f
         val bevel = min(11.5f * density, min(halfW, halfH) * 0.55f)
         val bend = min(bevel * 1.5f * strength, min(halfW, halfH) * 0.62f)
-        val bands = ceil(bevel / density).toInt().coerceIn(3, 12)
+        val bands = ceil(bevel / (density * if (still) 1f else 1.8f)).toInt().coerceIn(3, 12)
         insets = FloatArray(bands + 1)
         scaleX = FloatArray(bands + 1)
         scaleY = FloatArray(bands + 1)
@@ -89,17 +94,30 @@ internal class ClearLensRenderer(
     /** Draws at the canvas origin. [dx], [dy] locate this surface inside [source]. */
     fun draw(canvas: Canvas, source: View, dx: Float, dy: Float, w: Int, h: Int, baseColor: Int) {
         layout(w, h)
-        val rec = node.beginRecording(w, h)
+        val rec = node.beginRecording()
         try {
+            rec.scale(layerScale, layerScale)
             recordBackdrop(rec, source, dx, dy, baseColor)
         } finally {
             node.endRecording()
         }
+        drawBands(canvas, w, h, 0f, 0f, node, layerScale)
+    }
+
+    /** Draws using the scene that [other] recorded for this frame. This surface sits at [x], [y] inside that one. */
+    fun drawFrom(other: ClearLensRenderer, canvas: Canvas, x: Float, y: Float, w: Int, h: Int) {
+        layout(w, h)
+        drawBands(canvas, w, h, x, y, other.node, other.layerScale)
+    }
+
+    private fun drawBands(canvas: Canvas, w: Int, h: Int, x: Float, y: Float, scene: RenderNode, sceneScale: Float) {
         for (i in insets.indices) {
             val save = canvas.save()
             canvas.clipPath(paths[i])
             canvas.scale(scaleX[i], scaleY[i], w * 0.5f, h * 0.5f)
-            canvas.drawRenderNode(node)
+            canvas.translate(-x, -y)
+            canvas.scale(1f / sceneScale, 1f / sceneScale)
+            canvas.drawRenderNode(scene)
             canvas.restoreToCount(save)
         }
     }
@@ -112,15 +130,16 @@ internal class ChipGlassRenderer(private val density: Float) {
         setUseCompositingLayer(true, null)
         clipToBounds = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setRenderEffect(RenderEffect.createBlurEffect(3f * density, 3f * density, Shader.TileMode.CLAMP))
+            setRenderEffect(RenderEffect.createBlurEffect(3f * density * SCALE, 3f * density * SCALE, Shader.TileMode.CLAMP))
         }
     }
     private val path = Path()
 
     fun record(source: View, dx: Float, dy: Float, w: Int, h: Int, baseColor: Int) {
-        node.setPosition(0, 0, w, h)
-        val rec = node.beginRecording(w, h)
+        node.setPosition(0, 0, ceil(w * SCALE).toInt(), ceil(h * SCALE).toInt())
+        val rec = node.beginRecording()
         try {
+            rec.scale(SCALE, SCALE)
             recordBackdrop(rec, source, dx, dy, baseColor)
         } finally {
             node.endRecording()
@@ -140,6 +159,7 @@ internal class ChipGlassRenderer(private val density: Float) {
             val save = canvas.save()
             canvas.clipPath(path)
             canvas.scale(halfW / (halfW - shift), halfH / (halfH - shift), chip.centerX(), chip.centerY())
+            canvas.scale(1f / SCALE, 1f / SCALE)
             canvas.drawRenderNode(node)
             canvas.restoreToCount(save)
         }
@@ -147,5 +167,6 @@ internal class ChipGlassRenderer(private val density: Float) {
 
     private companion object {
         const val BANDS = 4
+        const val SCALE = 0.5f
     }
 }

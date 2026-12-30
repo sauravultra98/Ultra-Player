@@ -63,6 +63,9 @@ internal object ClearLensKit {
         clipToOutline = r > 0f
     }
 
+    /** Keeps a card as one finished picture, so scrolling moves it instead of drawing all its glass again. */
+    fun keepDrawn(card: View) = card.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+
     fun menuIcon(context: Context, color: Int, padDp: Float) = ImageView(context).apply {
         setImageResource(R.drawable.ic_more)
         setColorFilter(color)

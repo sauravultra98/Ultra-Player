@@ -193,6 +193,7 @@ internal open class PreviewFrame(context: Context, private val heightPx: Int, ra
 
     init {
         val r = radiusDp * resources.displayMetrics.density
+        ClearLensKit.keepDrawn(this)
         clipToOutline = true
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, r)

@@ -189,6 +189,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestSmoothestDisplayMode()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
@@ -291,6 +292,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var clearLensShown: Boolean? = null
+
+    /** Some phones run apps they do not know at 60 Hz. Ask for the fastest mode the screen has at this resolution. */
+    private fun requestSmoothestDisplayMode() {
+        @Suppress("DEPRECATION")
+        val screen = windowManager.defaultDisplay ?: return
+        val now = screen.mode
+        val best = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (best.refreshRate > 61f) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+    }
+
+    /** Finished cards that survive switching between Folders and Videos. The list normally throws them away. */
+    private class CardPool : androidx.recyclerview.widget.RecyclerView.RecycledViewPool() {
+        init {
+            for (type in 0..4) setMaxRecycledViews(type, 10)
+        }
+
+        override fun clear() = Unit
+        fun empty() = super.clear()
+    }
+
+    private val folderPool = CardPool()
+    private val videoPool = CardPool()
+    private var poolStateKey = 0
+
+    private fun showList(adapter: androidx.recyclerview.widget.RecyclerView.Adapter<*>, pool: CardPool, columns: Int) {
+        // Cards made with other settings may be built differently, so they are not reused.
+        val state = prefs.stateKey()
+        val list = b.recyclerView
+        list.layoutManager = if (columns > 1) GridLayoutManager(this, columns) else LinearLayoutManager(this)
+        list.adapter = adapter
+        list.setRecycledViewPool(pool)
+        if (state != poolStateKey) {
+            poolStateKey = state
+            folderPool.empty()
+            videoPool.empty()
+        }
+    }
+
+    private var themesShownKey: Any? = null
+
+    /** Everything the Themes page shows. It is only built again when this changes. */
+    private fun themesKey(): Any = listOf(
+        prefs.stateKey(), palette, System.identityHashCode(allFolders), System.identityHashCode(allVideos),
+        expandedThemeCards.toSet(), expandedClearRows.toSet()
+    )
 
     override fun onResume() {
         super.onResume()
@@ -1701,13 +1749,19 @@ class MainActivity : AppCompatActivity() {
                     b.kmFilterChipsRow.getChildAt(i)?.invalidate()
                 }
             }
+            var smallGlassTurn = false
+            fun invalidateSmallGlass() {
+                b.tvAppTitle.invalidate()
+                if (b.fabResumePlay.visibility == View.VISIBLE) b.fabResumePlay.invalidate()
+                if (b.kmQuickFilterScroll.visibility == View.VISIBLE) b.kmFilterChipsRow.invalidate()
+            }
             var lastGlassInvalidateMs = 0L
             fun invalidateGlassThrottled() {
                 if (prefs.clearLensEnabled) {
-                    // Only the floating surfaces track the list, and re-recording them is cheap enough for every frame.
+                    // The large bottom bar follows every frame, the small surfaces every second one.
                     b.bottomNavContainer.invalidate()
-                    if (b.fabResumePlay.visibility == View.VISIBLE) b.fabResumePlay.invalidate()
-                    if (b.kmQuickFilterScroll.visibility == View.VISIBLE) b.kmFilterChipsRow.invalidate()
+                    smallGlassTurn = !smallGlassTurn
+                    if (smallGlassTurn) invalidateSmallGlass()
                     return
                 }
                 val now = android.os.SystemClock.uptimeMillis()
@@ -1719,6 +1773,10 @@ class MainActivity : AppCompatActivity() {
             b.recyclerView.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
                     if (dy != 0) invalidateGlassThrottled()
+                }
+
+                override fun onScrollStateChanged(recyclerView: androidx.recyclerview.widget.RecyclerView, newState: Int) {
+                    if (newState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE && prefs.clearLensEnabled) invalidateSmallGlass()
                 }
             })
             b.rootContainer.viewTreeObserver.addOnScrollChangedListener {
@@ -2278,7 +2336,7 @@ class MainActivity : AppCompatActivity() {
             b.aboutProfileContainer.visibility = View.GONE
             b.kmQuickFilterScroll.visibility = View.GONE
             b.themesTabContainer.visibility = View.VISIBLE
-            renderHomeThemesTab()
+            if (themesShownKey != themesKey()) renderHomeThemesTab()
             updateResumeFab()
             return
         }
@@ -2330,13 +2388,7 @@ class MainActivity : AppCompatActivity() {
                 updateEmptyState(hasPermission = true)
             } else {
                 b.emptyStateCard.visibility = View.GONE
-                b.recyclerView.recycledViewPool.clear()
-                b.recyclerView.layoutManager = if (cols > 1) {
-                    GridLayoutManager(this, cols)
-                } else {
-                    LinearLayoutManager(this)
-                }
-                b.recyclerView.adapter = folderAdapter
+                showList(folderAdapter, folderPool, cols)
                 folderAdapter.submit(visibleFolders, palette)
             }
         } else {
@@ -2352,12 +2404,7 @@ class MainActivity : AppCompatActivity() {
                 val useCinematic = prefs.cinematicUiEnabled
                 videoAdapter.cinematicMode = useCinematic
                 val videoCols = prefs.videoGridColumns.coerceIn(1, 3)
-                b.recyclerView.layoutManager = if (videoCols > 1) {
-                    GridLayoutManager(this, videoCols)
-                } else {
-                    LinearLayoutManager(this)
-                }
-                b.recyclerView.adapter = videoAdapter
+                showList(videoAdapter, videoPool, videoCols)
                 if (groupSeriesPlaylists && activeSeriesVideos == null) {
                     val (displayList, countsMap, groupsMap) = buildSeriesVideoItems(videos)
                     activeSeriesGroups = groupsMap
@@ -2441,7 +2488,6 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         fun choose(change: () -> Unit, fill: () -> Unit) {
             change()
-            b.recyclerView.recycledViewPool.clear()
             renderCurrentView()
             buildKmFilterChips()
             fill()
@@ -2902,6 +2948,7 @@ class MainActivity : AppCompatActivity() {
     private val expandedThemeCards = mutableSetOf("Theme, Brightness & Colors")
 
     private fun renderHomeThemesTab() {
+        themesShownKey = themesKey()
         val d = resources.displayMetrics.density
         b.homeThemePreviewCard.visibility = View.GONE
         b.homeThemeControlsCard.background = null
@@ -3374,7 +3421,6 @@ class MainActivity : AppCompatActivity() {
             listOf(1 to "1 Column", 2 to "2 Columns", 3 to "3 Columns").map { (c, label) ->
                 Triple(label, prefs.homeGridColumns == c) {
                     prefs.homeGridColumns = c
-                    b.recyclerView.recycledViewPool.clear()
                     refreshAll()
                     renderCurrentView()
                 }

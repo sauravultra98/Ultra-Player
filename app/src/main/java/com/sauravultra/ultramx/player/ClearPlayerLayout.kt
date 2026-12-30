@@ -134,10 +134,11 @@ internal class ClearPlayerLayout(private val b: ActivityPlayerBinding, private v
         actions.setPadding(dp(8f), 0, dp(8f), 0)
         actions.background = glass()
         icons.forEach { view ->
-            view.layoutParams = LinearLayout.LayoutParams(icon, icon).apply { marginStart = dp(2f); marginEnd = dp(2f) }
+            view.layoutParams = LinearLayout.LayoutParams(icon, icon).apply { marginStart = dp(3f); marginEnd = dp(3f) }
         }
         b.btnBack.layoutParams = LinearLayout.LayoutParams(rowH, rowH).apply { marginEnd = dp(10f) }
-        b.tvVideoTitle.layoutParams = LinearLayout.LayoutParams(wrap, rowH)
+        // The title takes all the width the action icons leave, and the whole row when they are hidden.
+        b.tvVideoTitle.layoutParams = LinearLayout.LayoutParams(0, rowH, 1f)
         b.tvVideoTitle.gravity = Gravity.CENTER_VERTICAL
         b.tvVideoTitle.setPadding(dp(20f), 0, dp(20f), 0)
         b.tvVideoTitle.background = glass()
@@ -176,4 +177,7 @@ internal class ClearPlayerLayout(private val b: ActivityPlayerBinding, private v
 
     /** The glass pieces that replace the two bars, for the video shader. */
     fun glassPieces(): List<View> = listOf(b.btnBack, b.tvVideoTitle, actions, seekPill, b.btnPlayerTools)
+
+    /** The round action icons inside their shared pill. */
+    fun actionIcons(): List<View> = if (actions.visibility == View.VISIBLE) icons else emptyList()
 }

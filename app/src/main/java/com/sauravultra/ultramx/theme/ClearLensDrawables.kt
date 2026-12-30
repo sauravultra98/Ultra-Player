@@ -25,6 +25,7 @@ class ClearLensDockDrawable(
     init {
         bar.callback = this
         lens.callback = this
+        lens.sceneFrom = bar
     }
 
     fun setLens(centerX: Float, width: Int) {

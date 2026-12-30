@@ -56,6 +56,10 @@ abstract class ClearFolderVH(
 
     protected fun px(dp: Float) = (dp * d).toInt()
 
+    init {
+        ClearLensKit.keepDrawn(card)
+    }
+
     protected abstract fun show(folder: VideoFolder, videos: List<VideoItem>, collapsed: Boolean, textScale: Float)
     protected abstract val menuButton: View
 
@@ -233,7 +237,8 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         glassIntensity = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f,
         glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f,
         clearShade = shade,
-        clearSoftenDp = softenDp
+        clearSoftenDp = softenDp,
+        clearStill = true
     )
 
     private fun stripThumb() = ClearLensKit.thumb(context, 9f).apply {

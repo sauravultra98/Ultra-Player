@@ -75,7 +75,7 @@ class FolderAdapter(
     }
 
     inner class FolderVH(root: View) : RecyclerView.ViewHolder(root) {
-        private val cardRoot: View = root.findViewById(R.id.cardRoot)
+        private val cardRoot: View = root.findViewById<View>(R.id.cardRoot).also { ClearLensKit.keepDrawn(it) }
         private val iconBadge: View = root.findViewById(R.id.iconBadge)
         private val ivFolder: ImageView = root.findViewById(R.id.ivFolder)
         private val tvFolderName: TextView = root.findViewById(R.id.tvFolderName)
@@ -531,7 +531,8 @@ class FolderAdapter(
                         aggressive = fLiquid,
                         liquidGlass = fLiquid,
                         glassIntensity = fGlassAmt,
-                        glassBorder = fGlassBorder
+                        glassBorder = fGlassBorder,
+                        clearStill = true
                     )
                     footer.background = footerBlur
 
@@ -1765,6 +1766,10 @@ class VideoAdapter(
         private var thumbJob: Job? = null
         private var fpsJob: Job? = null
 
+        init {
+            ClearLensKit.keepDrawn(b.cardRoot)
+        }
+
         fun bind(video: VideoItem, pos: Int) {
             val d = b.root.resources.displayMetrics.density
             val cols = prefs.videoGridColumns.coerceIn(1, 3)
@@ -1862,7 +1867,8 @@ class VideoAdapter(
                 aggressive = vLiquid,
                 liquidGlass = vLiquid,
                 glassIntensity = vGlassAmt,
-                glassBorder = vGlassBorder
+                glassBorder = vGlassBorder,
+                clearStill = true
             )
             b.glassFooter.background = footerDrawable
             b.glassFooter.elevation = 6f * d

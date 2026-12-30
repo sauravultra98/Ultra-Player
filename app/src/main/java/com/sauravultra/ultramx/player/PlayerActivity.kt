@@ -2198,7 +2198,7 @@ class PlayerActivity : AppCompatActivity() {
             }
             val center = listOf(b.btnPrevVideo, b.btnRew10, b.btnPlayPause, b.btnFwd10, b.btnNextVideo)
             val bars = listOf(b.btnBack, b.btnDecoder, b.btnPipWindow, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip, b.btnPlayerTools)
-            (if (clearLayout.active) center else center + bars).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
+            (if (clearLayout.active) center + clearLayout.actionIcons() else center + bars).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
         }
         if (b.osdVerticalCard.visibility == View.VISIBLE) {
             targets.add(b.osdVerticalCard to minOf(b.osdVerticalCard.width, b.osdVerticalCard.height) * 0.5f)
@@ -3088,6 +3088,15 @@ class PlayerActivity : AppCompatActivity() {
         applyPlayerIconPadding()
     }
 
+    /** Circle behind an action icon in Clear Lens. It stays visible inside the glass pill at any border setting. */
+    private fun actionCircle(d: Float) = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(ColorUtils.setAlphaComponent(Color.WHITE, 46), ColorUtils.setAlphaComponent(Color.WHITE, 18))
+    ).apply {
+        shape = android.graphics.drawable.GradientDrawable.OVAL
+        setStroke((1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, 96))
+    }
+
     private fun applyDecoderButtonStyle() {
         val d = resources.displayMetrics.density
         val pack = prefs.playerIconPack.coerceIn(0, 4)
@@ -3121,8 +3130,8 @@ class PlayerActivity : AppCompatActivity() {
         b.btnDecoder.setPadding(0, 0, 0, 0)
         b.btnDecoder.setTextColor(Color.TRANSPARENT)
         b.btnDecoder.text = label
-        if (prefs.clearLensEnabled) frostCircle.alpha = 0
-        b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(frostCircle, chipDrawable)).apply {
+        val circle = if (prefs.clearLensEnabled) actionCircle(d) else frostCircle
+        b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(circle, chipDrawable)).apply {
             setLayerInset(1, inset, inset, inset, inset)
         }
     }
@@ -3206,8 +3215,7 @@ class PlayerActivity : AppCompatActivity() {
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
-            // In Clear Lens the action icons share one glass pill.
-            ic.background = if (prefs.clearLensEnabled && ic !== b.btnBack) null else makeFrostCircle()
+            ic.background = if (prefs.clearLensEnabled && ic !== b.btnBack) actionCircle(d) else makeFrostCircle()
             applyScaledGlyph(ic, topScale, titleIconSz, 0.58f)
         }
         val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f

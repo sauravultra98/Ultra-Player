@@ -36,7 +36,9 @@ class FrostedGlassBackdropDrawable(
     private val clearMagnify: Float = 1f,
     private val clearShade: Float = 0.38f,
     private val clearSoftenDp: Float = 1.5f,
-    private val clearLive: Boolean = true
+    private val clearLive: Boolean = true,
+    /** The scene behind never moves, as on a card. */
+    private val clearStill: Boolean = false
 ) : Drawable() {
 
     // Clear Lens state. When the style is off none of this is used and drawing is unchanged.
@@ -56,10 +58,14 @@ class FrostedGlassBackdropDrawable(
     }
     private val lensRenderer = if (clearLens && staticGlass == null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
         val density = targetView.resources.displayMetrics.density
-        ClearLensRenderer(cornerRadiusPx, density, (glassIntensity / 0.75f).coerceIn(0f, 2f), clearMagnify, clearSoftenDp * density)
+        ClearLensRenderer(cornerRadiusPx, density, (glassIntensity / 0.75f).coerceIn(0f, 2f), clearMagnify, clearSoftenDp * density, clearStill)
     } else {
         null
     }
+    /** A larger glass surface around this one, whose recorded scene is reused instead of recording it again. */
+    var sceneFrom: FrostedGlassBackdropDrawable? = null
+    private var sceneRecorded = false
+
     private val lensShadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb((clearShade.coerceIn(0f, 1f) * 255).toInt(), 12, 15, 24)
     }
@@ -233,7 +239,15 @@ class FrostedGlassBackdropDrawable(
         }
         val r = min(cornerRadiusPx, min(w, h) * 0.5f)
         val source = backdropSourceProvider()
-        if (canvas.isHardwareAccelerated && source != null && source.isShown && source.width > 0 && source.height > 0 &&
+        val outer = sceneFrom?.takeIf { it.sceneRecorded && canvas.isHardwareAccelerated }
+        val outerRenderer = outer?.lensRenderer
+        sceneRecorded = false
+        if (outer != null && outerRenderer != null && lensRenderer != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val save = canvas.save()
+            canvas.translate(boundsF.left, boundsF.top)
+            lensRenderer.drawFrom(outerRenderer, canvas, boundsF.left - outer.boundsF.left, boundsF.top - outer.boundsF.top, w, h)
+            canvas.restoreToCount(save)
+        } else if (canvas.isHardwareAccelerated && source != null && source.isShown && source.width > 0 && source.height > 0 &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
         ) {
             targetView.getLocationInWindow(targetLoc)
@@ -248,6 +262,7 @@ class FrostedGlassBackdropDrawable(
                     (targetLoc[1] + bounds.top - sourceLoc[1]).toFloat(),
                     w, h, fallbackBgColor or (0xFF shl 24)
                 )
+                sceneRecorded = true
             } finally {
                 canvas.restoreToCount(save)
                 isCapturing = false

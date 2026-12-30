@@ -68,6 +68,7 @@ class ClearVideoRowVH(
     private var fpsJob: Job? = null
 
     init {
+        ClearLensKit.keepDrawn(itemView)
         row.gravity = Gravity.CENTER_VERTICAL
         row.layoutParams = ViewGroup.MarginLayoutParams(MATCH, WRAP).apply {
             marginStart = px(14f)
@@ -197,6 +198,7 @@ class ClearVideoHeroVH(
     private var artJob: Job? = null
 
     init {
+        ClearLensKit.keepDrawn(itemView)
         root.orientation = LinearLayout.VERTICAL
         root.layoutParams = ViewGroup.MarginLayoutParams(MATCH, WRAP).apply {
             marginStart = px(14f)
