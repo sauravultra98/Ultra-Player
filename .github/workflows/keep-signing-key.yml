@@ -1,0 +1,21 @@
+name: Keep release signing key cached
+
+# GitHub deletes caches nobody has read for 7 days. The release signing key only
+# lives in that cache, so this reads it twice a week. It publishes nothing.
+on:
+  schedule:
+    - cron: "17 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/ultramx-release.p12
+          key: ultramx-release-keystore-v1
+          fail-on-cache-miss: true

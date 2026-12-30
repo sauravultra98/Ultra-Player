@@ -1,22 +1,16 @@
 # Changelog
 
-## Unreleased
-- **Clear Lens Glass (`ClearLensRenderer`, `ClearLensDrawables`, `FrostedGlassBackdropDrawable`, `VideoGlSurfaceView`, `MainActivity`, `PlayerActivity`)**: New optional glass style with bent edges, a thin prism rim and a magnifying lens that slides to the selected tab. Covers the four home tabs and the player. Off by default; switching it off restores the previous look and settings. Toggle it in Themes > Theme, Brightness & Colors, or in the player's Customize > Liquid tab.
-- **Cinema and Stack Folder Cards (`ClearFolderCards`, `ClearLensArt`)**: With Clear Lens on, folders show as a full-width cover that fades into its own colour with its name on a glass plate and a Play button (Cinema), or as a layered deck with a floating glass bar (Stack). The Classic cards stay available. Choose in Themes > Folder cards, the options sheet or Customize Folder Cards.
-- **New Player Layout (`ClearPlayerLayout`, `PlayerActivity`)**: With Clear Lens on, the two full bars become separate glass pieces: a round back button, a title pill, one pill for the action icons, a slim seek pill and a round options button. The play button is larger, with the accent core inside a glass ring. All player sliders still apply, and switching Clear Lens off restores the original layout.
-- **Live Player Preview (`PlayerMirrorView`)**: The player's customize popup shows a small live copy of the video and its controls, with Clear Lens on or off.
-- **New Videos and Themes Pages (`ClearVideoCards`, `ClearLensKit`, `MainActivity`)**: With Clear Lens on, Videos is a compact list with a "Continue watching" cover and shorter file names, and Themes is one list of sections.
-- **Glass Chips (`GlassChipRowDrawable`, `ChipGlassRenderer`, `MainActivity`)**: With Clear Lens on, the chips on Folders and Videos are live glass. Folders has a chip to choose the card style and columns, and Videos has a Playlists chip that groups series.
-- **Tab Icons (`BottomBarGlass`)**: With Clear Lens on, the bottom bar uses four new, larger and bolder icons.
-- **Live Previews Everywhere (`SettingPreviews`, `CardPreviewStage`, `BottomBarGlass`)**: Every section of the Themes tab and Settings, the customize popups, the options sheet and the player's subtitle popup now show a live preview made of your real cards, bottom bar, popup, player bars or text. They follow the sliders while you drag.
-- **Real Switches (`ToggleRow`, `ThemeEngine`)**: Every full-width "ON / OFF" button in the customize popups, the options sheet and the player's popups is now a normal switch, and all switches use the accent colour.
-- **Logo Glass Ring (`MainActivity`)**: With Clear Lens on, the ULTRA Player logo has its glass ring around the accent pill again.
-- **Smoother Scrolling and Tabs (`ClearLensRenderer`, `VideoGlSurfaceView`, `MainActivity`, `VideoAdapter`)**: Cards are drawn once and moved while scrolling, the floating glass uses smaller layers, the player only runs the glass effect where there is glass, Folders and Videos keep their cards when switching, and the Themes page is only rebuilt after a change. The app also asks for the screen's highest refresh rate.
-- **Player Button Spacing (`ClearPlayerLayout`, `PlayerActivity`)**: Customize > Icons has two new sliders for the space around the play button and between the side buttons. The Clear Lens player starts with the same spacing as the original one.
-- **Player Title Bar (`ClearPlayerLayout`, `PlayerActivity`)**: With Clear Lens on, the action icons have glass circles, the title fills the free width, and a double tap on the title hides or shows the icons.
-- **Options Sheet (`MainActivity`)**: The List/Grid and Folder Card Style chips had no effect. They are replaced by working column and card style choices.
-- **Player Bar Sliders in Settings (`SettingsActivity`)**: The player uses one size for its title and seek bars, so the four sliders are now one width and one height.
-- **Removed the Dual-Tone Header (`ThemeEngine`, `SettingsActivity`, `ColorPickerDialogHelper`)**: The coloured card behind the title is gone, along with its switches and sliders.
+## v1.29.0
+- New optional glass style "Clear Lens" for the four tabs and the player. It is off by default: turn it on in Themes > Theme, Brightness & Colors. Turning it off brings your current look back.
+- New folder cards for Clear Lens: Cinema (large cover) and Stack. Classic stays available.
+- New player layout with Clear Lens: separate glass pieces, a full-width title and circled icons. Double tap the title to hide or show the icons.
+- New sliders for the space between the player buttons (Customize > Icons).
+- Live previews in the Themes tab, Settings and all customize popups, including the player.
+- Real switches instead of the wide ON / OFF buttons.
+- Smoother scrolling and tab switching.
+- The List/Grid and folder style choices in the options sheet work again.
+- The player's title and seek bars now share one width and one height slider in Settings.
+- Removed the dual-tone header.
 
 ## v1.22.7
 - **Removed Rainbow & Glass Seek Bars, Fixed Play/Pause Resize Jump & Added Side-by-Side `Title` & `Progress` Tabs (`PlayerActivity`, `PreferencesManager`)**:

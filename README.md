@@ -5,7 +5,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
 ---
 
 ## Download & Install
-- **Direct APK (No `.zip`):** Download `UltraMxPlayer-v1.20.47.apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Menu → Settings & OTA**.
+- **Direct APK (No `.zip`):** Download the latest `UltraMxPlayer-v….apk` directly from **[Releases → Latest](../../releases/latest)** and install, or update directly inside **Menu → Settings & OTA**.
 
 ---
 
@@ -48,10 +48,18 @@ Powered by a custom `GLES20` fragment shader (`SurfaceTexture` -> `GL_TEXTURE_EX
 Switch design languages live from the top bar toggle or Settings:
 - **Material 3 Expressive:** Tonal surface hierarchy, Material cards, crisp elevation, edge-to-edge bottom navigation bar, and Material You / custom accents.
 - **ColorOS 17 Fluid Design:** Luminous translucent glass panels (`RenderEffect` backdrop blur on Android 12+ with graceful fallback), subtle 1px inner light borders, floating **Fluid Glass Bottom Capsule**, **Fluid Cloud Live Pill**, superellipse geometry, and spring-physics (`SpringAnimation`) interactions.
+- **Clear Lens (optional glass style):** Live glass bars, chips and buttons across all four tabs and the player, Cinema and Stack folder cards, and a separate player layout. Off by default; switching it off restores the previous look.
 - Supports **System / Light / Dark / AMOLED Pure Black** modes and 4 curated accent themes (*Aqua Glass*, *Emerald Silk*, *Violet Mist*, *Sunset Amber*).
 
 ### Built-in OTA Updater
 - Queries `update.json` on GitHub Releases (`releases/latest/download/update.json`), compares `versionCode`, displays release changelog, downloads the direct `.apk` with live progress, and launches Android's package installer via `FileProvider`.
+
+#### Publishing an update
+1. In `app/build.gradle.kts`, raise `versionCode` and `versionName`.
+2. In `CHANGELOG.md`, add a section titled `## v<versionName>`. Its text is the "what's new" shown in the app's update popup.
+3. Push to `main`. GitHub Actions builds the APK, checks its version and signature, publishes it with `update.json`, and only then removes the previous APK. Installed apps offer the update the next time they are opened.
+
+Installed apps only accept updates signed with the same key. That key is stored in the repository's Actions cache; `keep-signing-key.yml` reads it twice a week so GitHub does not delete it.
 
 ---
 
