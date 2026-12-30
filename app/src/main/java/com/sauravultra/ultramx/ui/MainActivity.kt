@@ -645,37 +645,13 @@ class MainActivity : AppCompatActivity() {
             root.addView(preview, LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP))
 
             if (currentTab == Tab.VIDEOS || activeFolder != null) {
-                addSectionTitle("Series Grouping")
-                val seriesPill = TextView(this).apply {
-                    text = if (groupSeriesPlaylists) "Series: ON ✓" else "Series: OFF"
-                    textSize = 12f
-                    setTypeface(null, if (groupSeriesPlaylists) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                    gravity = Gravity.CENTER
-                    setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    )
-                    background = if (groupSeriesPlaylists) {
-                        android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
-                            setColor(palette.primary)
-                        }
-                    } else {
-                        android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
-                            setColor(ColorUtils.setAlphaComponent(if (palette.isDark) Color.WHITE else Color.parseColor("#0F172A"), if (palette.isDark) 24 else 14))
-                        }
-                    }
-                    setTextColor(if (groupSeriesPlaylists) Color.WHITE else palette.textPrimary)
-                    setOnClickListener {
-                        groupSeriesPlaylists = !groupSeriesPlaylists
-                        activeSeriesVideos = null
-                        renderCurrentView()
-                        dialogRef.dismiss()
-                    }
-                }
-                root.addView(seriesPill)
+                root.addView(ToggleRow(this, "Group series into playlists", palette, read = { groupSeriesPlaylists }) { on ->
+                    groupSeriesPlaylists = on
+                    activeSeriesVideos = null
+                    buildKmFilterChips()
+                    renderCurrentView()
+                    preview.refresh()
+                })
             }
 
             addSectionTitle("View Mode & Layout")
@@ -775,6 +751,7 @@ class MainActivity : AppCompatActivity() {
 
             addSectionTitle("Fields & Theme")
             root.addView(MaterialSwitch(this).apply {
+                ThemeEngine.styleSwitch(this, palette)
                 text = "Show FPS, Quality & Size Badges"
                 isChecked = prefs.showVideoProMeta
                 setTextColor(palette.textPrimary)
@@ -785,6 +762,7 @@ class MainActivity : AppCompatActivity() {
                 }
             })
             root.addView(MaterialSwitch(this).apply {
+                ThemeEngine.styleSwitch(this, palette)
                 text = "Show Hidden Folders"
                 setTextColor(palette.textPrimary)
                 isChecked = prefs.showHiddenFolders
@@ -794,6 +772,7 @@ class MainActivity : AppCompatActivity() {
                 }
             })
             root.addView(MaterialSwitch(this).apply {
+                ThemeEngine.styleSwitch(this, palette)
                 text = "Automatic Library Refresh"
                 setTextColor(palette.textPrimary)
                 isChecked = prefs.autoRefreshLibrary
@@ -1133,7 +1112,8 @@ class MainActivity : AppCompatActivity() {
                 strokeWidthPx = 1f,
                 fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
                 aggressive = prefs.aggressiveGlassBlur,
-                clearLive = false
+                clearShade = if (palette.isDark) 0.22f else 0.14f,
+                clearSoftenDp = 2f
             )
             val logoInnerCore = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1149,12 +1129,8 @@ class MainActivity : AppCompatActivity() {
             val haloPad = (5 * density).toInt()
             tv.setTextColor(Color.WHITE)
             tv.backgroundTintList = null
-            tv.background = if (prefs.clearLensEnabled) {
-                android.graphics.drawable.InsetDrawable(logoInnerCore, 0, (2 * density).toInt(), 0, (2 * density).toInt())
-            } else {
-                android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
-                    setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
-                }
+            tv.background = android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
+                setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
             }
             val iconRes = when (prefs.logoIconStyle) {
                 1 -> R.drawable.ic_logo_frosted_play
@@ -2843,6 +2819,7 @@ class MainActivity : AppCompatActivity() {
                     })
                 }, LinearLayout.LayoutParams(0, ClearLensKit.WRAP, 1f))
                 addView(MaterialSwitch(this@MainActivity).apply {
+                    ThemeEngine.styleSwitch(this, palette)
                     contentDescription = "Clear Lens Glass"
                     isChecked = true
                     setOnCheckedChangeListener { _, on ->
@@ -3275,6 +3252,7 @@ class MainActivity : AppCompatActivity() {
 
         fun addToggle(parent: LinearLayout, label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
             parent.addView(MaterialSwitch(this).apply {
+                ThemeEngine.styleSwitch(this, palette)
                 text = label
                 textSize = 13f
                 setTextColor(palette.textPrimary)
@@ -5554,37 +5532,19 @@ class MainActivity : AppCompatActivity() {
             }
             visibleToggles.forEach { spec ->
                 var state = spec.initial
-                val toggleBtn = TextView(this).apply {
-                    textSize = 11.5f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                    gravity = android.view.Gravity.CENTER
-                    setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = (8 * d).toInt() }
-                    fun styleToggle() {
-                        text = if (state) "✓ ${spec.label}: ON" else "${spec.label}: OFF"
-                        setTextColor(if (state) Color.WHITE else palette.textPrimary)
-                        background = android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 999f * d
-                            setColor(if (state) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 30))
-                            setStroke(1, if (state) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                        }
-                    }
-                    styleToggle()
-                    setOnClickListener {
-                        state = !state
-                        spec.onToggle(state)
-                        styleToggle()
-                        wrappedRefresh()
-                    }
-                    resetters.add {
-                        state = spec.defaultVal
-                        styleToggle()
-                    }
+                val row = ToggleRow(this, spec.label, palette, read = { state }) { on ->
+                    state = on
+                    spec.onToggle(on)
+                    wrappedRefresh()
                 }
-                sliderContainer.addView(toggleBtn)
+                resetters.add {
+                    state = spec.defaultVal
+                    row.refresh()
+                }
+                sliderContainer.addView(row, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (4 * d).toInt() })
             }
         }
         tabBarRefresh = { rebuildSliderRows(it) }

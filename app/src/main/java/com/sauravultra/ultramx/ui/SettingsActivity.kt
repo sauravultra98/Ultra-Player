@@ -189,7 +189,10 @@ class SettingsActivity : AppCompatActivity() {
             b.switchGestures,
             b.switchBackgroundPlay,
             b.switchAutoOta
-        ).forEach { it.setTextColor(palette.textPrimary) }
+        ).forEach {
+            it.setTextColor(palette.textPrimary)
+            ThemeEngine.styleSwitch(it, palette)
+        }
 
         b.switchSysDarkPitchBlack.isChecked = prefs.systemDarkPitchBlack
         b.switchFolderBorder.isChecked = prefs.folderBorderEnabled

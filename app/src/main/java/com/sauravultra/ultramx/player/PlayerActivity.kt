@@ -64,6 +64,7 @@ import com.sauravultra.ultramx.data.MediaScanner
 import com.sauravultra.ultramx.databinding.ActivityPlayerBinding
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
+import com.sauravultra.ultramx.ui.ToggleRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -2670,42 +2671,13 @@ class PlayerActivity : AppCompatActivity() {
             })
         }
 
-        val stripRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
+        val stripRow = ToggleRow(
+            this, "Strip Embedded Styles & Position", palette, textSp = 12.5f, textColor = Color.WHITE,
+            read = { prefs.stripEmbeddedSubtitles }
+        ) { on ->
+            prefs.stripEmbeddedSubtitles = on
+            applySubtitleStyle()
         }
-        val stripLabel = TextView(this).apply {
-            text = "Strip Embedded Styles & Position"
-            textSize = 12.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val stripPill = TextView(this).apply {
-            textSize = 11f
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
-            fun stylePill() {
-                val on = prefs.stripEmbeddedSubtitles
-                text = if (on) "ON" else "OFF"
-                setTextColor(if (on) Color.WHITE else palette.textSecondary)
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 999f * d
-                    setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                    setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                }
-            }
-            stylePill()
-            setOnClickListener {
-                prefs.stripEmbeddedSubtitles = !prefs.stripEmbeddedSubtitles
-                stylePill()
-                applySubtitleStyle()
-            }
-        }
-        stripRow.addView(stripLabel)
-        stripRow.addView(stripPill)
 
         container.addView(stylePreview, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -4264,125 +4236,27 @@ class PlayerActivity : AppCompatActivity() {
                     resetters.add { refreshBars(prefs.playerSeekBarStyle) }
                     catContainer.addView(barScroll)
 
-                    val chapterToggleRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
+                    val chapterRow = ToggleRow(this, "Chapters on Seekbar", palette, textSp = 12f, read = { prefs.playerShowChapters }) { on ->
+                        prefs.playerShowChapters = on
+                        applySeekBarStyle()
+                        applyLive()
                     }
-                    val chapterToggleLabel = TextView(this).apply {
-                        text = "Chapters on Seekbar"
-                        textSize = 11.5f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textPrimary)
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    }
-                    val chapterTogglePill = TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
-                        fun stylePill() {
-                            val on = prefs.playerShowChapters
-                            text = if (on) "ON" else "OFF"
-                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        stylePill()
-                        setOnClickListener {
-                            prefs.playerShowChapters = !prefs.playerShowChapters
-                            stylePill()
-                            applySeekBarStyle()
-                            applyLive()
-                        }
-                        resetters.add { stylePill() }
-                    }
-                    chapterToggleRow.addView(chapterToggleLabel)
-                    chapterToggleRow.addView(chapterTogglePill)
-                    catContainer.addView(chapterToggleRow)
+                    resetters.add { chapterRow.refresh() }
+                    catContainer.addView(chapterRow)
                 }
                 4 -> {
-                    val glassToggleCell = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        gravity = Gravity.CENTER_VERTICAL
+                    val glassToggleCell = ToggleRow(this, "Liquid Glass", palette, textSp = 12f, read = { prefs.playerLiquidGlassBlur }) { on ->
+                        prefs.playerLiquidGlassBlur = on
+                        syncRenderSurfaceMode()
+                        applyLive()
+                        b.controlsOverlay.post { updateHudBlurRegions() }
                     }
-                    val glassToggleLabel = TextView(this).apply {
-                        text = "Liquid Glass"
-                        textSize = 10.5f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textSecondary)
-                        setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
-                    }
-                    val glassTogglePill = TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-                        fun stylePill() {
-                            val on = prefs.playerLiquidGlassBlur
-                            text = if (on) "ON" else "OFF"
-                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        stylePill()
-                        setOnClickListener {
-                            prefs.playerLiquidGlassBlur = !prefs.playerLiquidGlassBlur
-                            stylePill()
-                            syncRenderSurfaceMode()
-                            applyLive()
-                            b.controlsOverlay.post { updateHudBlurRegions() }
-                        }
-                        resetters.add { stylePill() }
-                    }
-                    glassToggleCell.addView(glassToggleLabel)
-                    glassToggleCell.addView(glassTogglePill)
-                    val lensRow = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(0, (8 * d).toInt(), 0, (2 * d).toInt())
-                    }
-                    lensRow.addView(TextView(this).apply {
-                        text = "Clear Lens Glass"
-                        textSize = 11.5f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textPrimary)
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    resetters.add { glassToggleCell.refresh() }
+                    catContainer.addView(ToggleRow(this, "Clear Lens Glass", palette, textSp = 12f, read = { prefs.clearLensEnabled }) { on ->
+                        prefs.clearLensEnabled = on
+                        syncRenderSurfaceMode()
+                        applyLive()
                     })
-                    lensRow.addView(TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
-                        fun stylePill() {
-                            val on = prefs.clearLensEnabled
-                            text = if (on) "ON" else "OFF"
-                            setTextColor(if (on) Color.WHITE else palette.textSecondary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        stylePill()
-                        setOnClickListener {
-                            prefs.clearLensEnabled = !prefs.clearLensEnabled
-                            stylePill()
-                            syncRenderSurfaceMode()
-                            applyLive()
-                        }
-                    })
-                    catContainer.addView(lensRow)
                     addCatPair(
                         glassToggleCell,
                         makeSliderCell("Glass Effect", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%") {
@@ -4428,33 +4302,12 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerSideIconInnerScalePct = it; applyLive()
                         }
                     )
-                    catContainer.addView(TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = (4 * d).toInt() }
-                        fun refreshSwapStyle() {
-                            val swapped = prefs.playerSwapSkipSeek
-                            text = if (swapped) "✓ Swapped: 10s ↔ Prev/Next" else "Swap 10s ↔ Prev/Next"
-                            setTextColor(if (swapped) Color.WHITE else palette.textPrimary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (swapped) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (swapped) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        refreshSwapStyle()
-                        setOnClickListener {
-                            prefs.playerSwapSkipSeek = !prefs.playerSwapSkipSeek
-                            refreshSwapStyle()
-                            applyLive()
-                        }
-                        resetters.add { refreshSwapStyle() }
-                    })
+                    val swapRow = ToggleRow(this, "Swap 10s ↔ Prev/Next", palette, textSp = 12f, read = { prefs.playerSwapSkipSeek }) { on ->
+                        prefs.playerSwapSkipSeek = on
+                        applyLive()
+                    }
+                    resetters.add { swapRow.refresh() }
+                    catContainer.addView(swapRow)
                     addCatPair(
                         makeSliderCell("Vol/Bright Size", 70, 160, prefs.playerOsdSliderScalePct, 100, "%") {
                             prefs.playerOsdSliderScalePct = it
@@ -4574,33 +4427,12 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.playerPlayCoreInsetDp = it; applyLive()
                         }
                     )
-                    catContainer.addView(TextView(this).apply {
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        gravity = Gravity.CENTER
-                        setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = (6 * d).toInt() }
-                        fun refreshCoreToggle() {
-                            val on = prefs.playerPlayCoreEnabled
-                            text = if (on) "✓ Color Circle Behind Play: ON" else "Color Circle Behind Play: OFF"
-                            setTextColor(if (on) Color.WHITE else palette.textPrimary)
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = 999f * d
-                                setColor(if (on) palette.primary else ColorUtils.setAlphaComponent(palette.textSecondary, 34))
-                                setStroke(1, if (on) palette.primary else ColorUtils.setAlphaComponent(Color.WHITE, 55))
-                            }
-                        }
-                        refreshCoreToggle()
-                        setOnClickListener {
-                            prefs.playerPlayCoreEnabled = !prefs.playerPlayCoreEnabled
-                            refreshCoreToggle()
-                            applyLive()
-                        }
-                        resetters.add { refreshCoreToggle() }
-                    })
+                    val coreRow = ToggleRow(this, "Color Circle Behind Play", palette, textSp = 12f, read = { prefs.playerPlayCoreEnabled }) { on ->
+                        prefs.playerPlayCoreEnabled = on
+                        applyLive()
+                    }
+                    resetters.add { coreRow.refresh() }
+                    catContainer.addView(coreRow)
                     addCatPair(
                         makeSliderCell("Core Inset", 2, 24, prefs.playerPlayCoreInsetDp, 11, " dp") {
                             prefs.playerPlayCoreInsetDp = it; applyLive()

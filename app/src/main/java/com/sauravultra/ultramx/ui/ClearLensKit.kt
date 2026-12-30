@@ -104,7 +104,7 @@ internal object ClearLensKit {
         layoutParams = LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = px(context, 14f) }
     }
 
-    /** Settings row: coloured icon tile, title, current value and a chevron. */
+    /** Settings row: round coloured icon, title, current value and a chevron. */
     fun settingRow(context: Context, iconRes: Int, tileColor: Int, title: String, value: String, open: Boolean, textColor: Int, subColor: Int): LinearLayout {
         fun dp(v: Float) = px(context, v)
         return LinearLayout(context).apply {
@@ -112,13 +112,13 @@ internal object ClearLensKit {
             minimumHeight = dp(58f)
             setPadding(dp(14f), 0, dp(14f), 0)
             val tile = FrameLayout(context).apply {
-                background = rounded(10f * resources.displayMetrics.density, tileColor)
+                background = oval(tileColor)
                 addView(ImageView(context).apply {
                     setImageResource(iconRes)
                     setColorFilter(Color.WHITE)
                 }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
             }
-            addView(tile, LinearLayout.LayoutParams(dp(32f), dp(32f)).apply { marginEnd = dp(13f) })
+            addView(tile, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(12f) })
             addView(label(context, 15f, textColor).apply { text = title }, LinearLayout.LayoutParams(0, WRAP, 1f))
             addView(label(context, 13f, subColor).apply { text = value }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(8f) })
             addView(label(context, 19f, subColor).apply {

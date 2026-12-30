@@ -9,6 +9,8 @@
 - **Glass Chips (`GlassChipRowDrawable`, `ChipGlassRenderer`, `MainActivity`)**: With Clear Lens on, the chips on Folders and Videos are live glass. Folders has a chip to choose the card style and columns, and Videos has a Playlists chip that groups series.
 - **Tab Icons (`BottomBarGlass`)**: With Clear Lens on, the bottom bar uses four new, larger and bolder icons.
 - **Live Previews Everywhere (`SettingPreviews`, `CardPreviewStage`, `BottomBarGlass`)**: Every section of the Themes tab and Settings, the customize popups, the options sheet and the player's subtitle popup now show a live preview made of your real cards, bottom bar, popup, player bars or text. They follow the sliders while you drag.
+- **Real Switches (`ToggleRow`, `ThemeEngine`)**: Every full-width "ON / OFF" button in the customize popups, the options sheet and the player's popups is now a normal switch, and all switches use the accent colour.
+- **Logo Glass Ring (`MainActivity`)**: With Clear Lens on, the ULTRA Player logo has its glass ring around the accent pill again.
 - **Options Sheet (`MainActivity`)**: The List/Grid and Folder Card Style chips had no effect. They are replaced by working column and card style choices.
 - **Player Bar Sliders in Settings (`SettingsActivity`)**: The player uses one size for its title and seek bars, so the four sliders are now one width and one height.
 - **Removed the Dual-Tone Header (`ThemeEngine`, `SettingsActivity`, `ColorPickerDialogHelper`)**: The coloured card behind the title is gone, along with its switches and sliders.

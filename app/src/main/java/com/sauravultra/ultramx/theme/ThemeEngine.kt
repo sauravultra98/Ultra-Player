@@ -726,6 +726,17 @@ object ThemeEngine {
         icon.alpha = if (pack == IconPackStyle.OUTLINED) 0.86f else 1.0f
     }
 
+    /** Switch in the app's accent colour. */
+    fun styleSwitch(switch: com.google.android.material.materialswitch.MaterialSwitch, palette: ThemePalette) {
+        fun states(on: Int, off: Int) = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(on, off)
+        )
+        val quiet = palette.textSecondary
+        switch.trackTintList = states(palette.primary, ColorUtils.setAlphaComponent(quiet, 48))
+        switch.trackDecorationTintList = states(Color.TRANSPARENT, ColorUtils.setAlphaComponent(quiet, 130))
+        switch.thumbTintList = states(Color.WHITE, ColorUtils.setAlphaComponent(quiet, 220))
+    }
+
     fun applyFontRecursively(root: View, fontStyle: AppFontStyle) {
         val baseTypeface = when (fontStyle) {
             AppFontStyle.DEFAULT -> Typeface.DEFAULT
