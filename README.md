@@ -48,7 +48,7 @@ Powered by a custom `GLES20` fragment shader (`SurfaceTexture` -> `GL_TEXTURE_EX
 Switch design languages live from the top bar toggle or Settings:
 - **Material 3 Expressive:** Tonal surface hierarchy, Material cards, crisp elevation, edge-to-edge bottom navigation bar, and Material You / custom accents.
 - **ColorOS 17 Fluid Design:** Luminous translucent glass panels (`RenderEffect` backdrop blur on Android 12+ with graceful fallback), subtle 1px inner light borders, floating **Fluid Glass Bottom Capsule**, **Fluid Cloud Live Pill**, superellipse geometry, and spring-physics (`SpringAnimation`) interactions.
-- **Clear Lens (optional glass style):** Live glass bars, chips and buttons across all four tabs and the player, Cinema and Stack folder cards, and a separate player layout. Off by default; switching it off restores the previous look.
+- **Clear Lens (optional glass style):** Live glass bars, chips and buttons across all four tabs and the player, five new folder card styles, and a separate player layout. Off by default; switching it off restores the previous look.
 - Supports **System / Light / Dark / AMOLED Pure Black** modes and 4 curated accent themes (*Aqua Glass*, *Emerald Silk*, *Violet Mist*, *Sunset Amber*).
 
 ### Built-in OTA Updater

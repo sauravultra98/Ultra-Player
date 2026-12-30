@@ -1,6 +1,7 @@
 package com.sauravultra.ultramx.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -26,10 +27,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** What a Clear Lens folder card can do. */
+/** What a folder card can do. */
 class FolderCardActions(
     val open: (VideoFolder) -> Unit,
     val play: (VideoFolder) -> Unit,
+    val playVideo: (VideoFolder, VideoItem) -> Unit,
     val menu: (VideoFolder, View) -> Unit,
     val collapseChanged: () -> Unit
 )
@@ -53,6 +55,8 @@ abstract class ClearFolderVH(
 
     protected var accent = Color.WHITE
         private set
+    protected lateinit var look: ThemePalette
+        private set
 
     protected fun px(dp: Float) = (dp * d).toInt()
 
@@ -61,7 +65,8 @@ abstract class ClearFolderVH(
     }
 
     protected abstract fun show(folder: VideoFolder, videos: List<VideoItem>, collapsed: Boolean, textScale: Float)
-    protected abstract val menuButton: View
+    /** Null when a card has no menu button; holding the card opens the menu as well. */
+    protected abstract val menuButton: View?
 
     fun bind(folder: VideoFolder, palette: ThemePalette) {
         jobs.forEach { it.cancel() }
@@ -70,6 +75,7 @@ abstract class ClearFolderVH(
         val videos = visible.filter { it.durationMs > 0L }.ifEmpty { visible }
         val collapsed = prefs.isFolderCollapsed(folder.bucketId)
         accent = palette.primary
+        look = palette
         name.text = folder.name
         newDot.background = ClearLensKit.oval(ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.28f))
         val hasNew = videos.any { !prefs.isWatched(it.uriString) }
@@ -78,23 +84,47 @@ abstract class ClearFolderVH(
         card.contentDescription = "${folder.name}, ${countText(folder)}${if (hasNew) ", new videos" else ""}"
         card.setOnClickListener { actions.open(folder) }
         card.setOnLongClickListener { actions.menu(folder, it); true }
-        ClearLensKit.menuTaps(menuButton, { actions.menu(folder, menuButton) }) {
-            prefs.setFolderCollapsed(folder.bucketId, !prefs.isFolderCollapsed(folder.bucketId))
-            actions.collapseChanged()
+        menuButton?.let { button ->
+            ClearLensKit.menuTaps(button, { actions.menu(folder, button) }) {
+                prefs.setFolderCollapsed(folder.bucketId, !prefs.isFolderCollapsed(folder.bucketId))
+                actions.collapseChanged()
+            }
         }
         ThemeEngine.applyFontRecursively(card, prefs.appFontStyle)
     }
 
     protected fun play(folder: VideoFolder) = actions.play(folder)
+    protected fun play(folder: VideoFolder, video: VideoItem) = actions.playVideo(folder, video)
 
     protected fun loadArt(video: VideoItem, onReady: (ClearLensArt) -> Unit) {
-        jobs += CoroutineScope(Dispatchers.Main).launch { ClearLensArt.load(context, video)?.let(onReady) }
+        jobs += CoroutineScope(Dispatchers.Main.immediate).launch { ClearLensArt.load(context, video)?.let(onReady) }
     }
 
-    protected fun loadThumb(video: VideoItem, into: ImageView) {
-        jobs += CoroutineScope(Dispatchers.Main).launch {
-            MediaScanner.loadThumbnail(context, video)?.let { into.setImageBitmap(it) }
-        }
+    protected fun loadThumb(video: VideoItem, into: ImageView) = loadPicture(video) { into.setImageBitmap(it) }
+
+    protected fun loadPicture(video: VideoItem, onReady: (Bitmap) -> Unit) {
+        jobs += CoroutineScope(Dispatchers.Main.immediate).launch { MediaScanner.loadThumbnail(context, video)?.let(onReady) }
+    }
+
+    /** Live glass showing [source], which must not contain [target]. Plain frosted glass while Clear Lens is off. */
+    protected fun glass(target: View, source: View, radiusDp: Float = 99f, shade: Float = 0.24f, softenDp: Float = 3f): FrostedGlassBackdropDrawable {
+        val clear = prefs.clearLensEnabled
+        return FrostedGlassBackdropDrawable(
+            targetView = target,
+            backdropSourceProvider = { source },
+            cornerRadiusPx = radiusDp * d,
+            tintTop = if (clear) Color.TRANSPARENT else Color.argb(70, 60, 66, 82),
+            tintBottom = if (clear) Color.TRANSPARENT else Color.argb(130, 16, 20, 30),
+            strokeColor = if (clear) Color.TRANSPARENT else Color.argb(150, 255, 255, 255),
+            strokeWidthPx = if (clear) 0f else d,
+            fallbackBgColor = Color.parseColor("#3A4152"),
+            liquidGlass = clear,
+            glassIntensity = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f,
+            glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f,
+            clearShade = shade,
+            clearSoftenDp = softenDp,
+            clearStill = true
+        )
     }
 
     protected fun countText(folder: VideoFolder) =
@@ -200,8 +230,8 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         stripBack.setImageDrawable(null)
         stripFront.setImageDrawable(null)
         paintFade(ClearLensKit.COVER_BASE, collapsed)
-        playButton.background = ClearLensKit.accentPlay(glass(playButton), accent, px(6f))
-        menuButton.background = glass(menuButton)
+        playButton.background = ClearLensKit.accentPlay(glass(playButton, cover), accent, px(6f))
+        menuButton.background = glass(menuButton, cover)
         plate.background = glass(plate, scene, RADIUS - PLATE_GAP, shade = 0.22f, softenDp = 4f)
         videos.firstOrNull()?.let { video ->
             loadArt(video) { art ->
@@ -223,23 +253,6 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         fade.background = if (collapsed) CoverFadeDrawable(tint, RADIUS * d, d, edge(), from = -0.9f, to = 1.15f)
         else CoverFadeDrawable(tint, RADIUS * d, d, edge(), from = 0.36f, to = 1f)
     }
-
-    private fun glass(target: View, source: View = cover, radiusDp: Float = 99f, shade: Float = 0.24f, softenDp: Float = 3f) = FrostedGlassBackdropDrawable(
-        targetView = target,
-        backdropSourceProvider = { source },
-        cornerRadiusPx = radiusDp * d,
-        tintTop = Color.TRANSPARENT,
-        tintBottom = Color.TRANSPARENT,
-        strokeColor = Color.TRANSPARENT,
-        strokeWidthPx = 0f,
-        fallbackBgColor = Color.parseColor("#3A4152"),
-        liquidGlass = true,
-        glassIntensity = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f,
-        glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f,
-        clearShade = shade,
-        clearSoftenDp = softenDp,
-        clearStill = true
-    )
 
     private fun stripThumb() = ClearLensKit.thumb(context, 9f).apply {
         foreground = ClearLensKit.rounded(9f * d, Color.TRANSPARENT).apply { setStroke(px(1.5f), Color.argb(165, 255, 255, 255)) }

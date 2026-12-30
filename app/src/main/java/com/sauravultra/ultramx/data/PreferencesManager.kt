@@ -714,13 +714,22 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("clear_lens_enabled", false)
         set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
 
-    // Clear Lens folder cards: 0 = Cinema, 1 = Stack, 2 = the original cards. Used with one folder column.
+    // Clear Lens folder cards: 0 = Cinema, 1 = Stack, 2 = the original cards, 3 = 3 Cards, 4 = Folder Tab, 5 = Mini.
+    // Used with one folder column.
     var clearFolderStyle: Int
-        get() = prefs.getInt("clear_folder_style", 0).coerceIn(0, 2)
-        set(value) = prefs.edit().putInt("clear_folder_style", value.coerceIn(0, 2)).apply()
+        get() = prefs.getInt("clear_folder_style", 0).coerceIn(0, 5)
+        set(value) = prefs.edit().putInt("clear_folder_style", value.coerceIn(0, 5)).apply()
 
     val clearFolderCardsActive: Boolean
-        get() = clearLensEnabled && clearFolderStyle < 2 && homeGridColumns == 1
+        get() = clearLensEnabled && clearFolderStyle != 2 && homeGridColumns == 1
+
+    /** The card style in use, numbered like [clearFolderStyle]. The original "3 Cards" option uses the same card as style 3. */
+    val folderCardKind: Int
+        get() = when {
+            clearFolderCardsActive -> clearFolderStyle
+            homeGridColumns == 1 && acrylicFolderCardsEnabled && folderCarouselStyle == 0 -> 3
+            else -> 2
+        }
 
     // Clear Lens video list. Off keeps the original video cards. Used with one video column.
     var clearVideoList: Boolean

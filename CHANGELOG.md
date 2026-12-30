@@ -2,7 +2,8 @@
 
 ## v1.29.0
 - New optional glass style "Clear Lens" for the four tabs and the player. It is off by default: turn it on in Themes > Theme, Brightness & Colors. Turning it off brings your current look back.
-- New folder cards for Clear Lens: Cinema (large cover) and Stack. Classic stays available.
+- New folder cards for Clear Lens: Cinema, Stack, 3 Cards, Folder Tab and Mini. Classic stays available. Swipe the videos on 3 Cards and Folder Tab to look through a folder.
+- The original "3 Cards" folder style has the new look too, also with Clear Lens off.
 - New player layout with Clear Lens: separate glass pieces, a full-width title and circled icons. Double tap the title to hide or show the icons.
 - New sliders for the space between the player buttons (Customize > Icons).
 - Live previews in the Themes tab, Settings and all customize popups, including the player.

@@ -239,7 +239,8 @@ class MainActivity : AppCompatActivity() {
                 if (folder.videos.isNotEmpty()) {
                     launchPlayer(folder.videos, folder.videos.indexOfFirst { it.uriString == lastUri }.coerceAtLeast(0))
                 }
-            }
+            },
+            onVideoPlay = { folder, video -> launchPlayer(folder.videos, folder.videos.indexOf(video).coerceAtLeast(0)) }
         )
 
         videoAdapter = VideoAdapter(
@@ -744,17 +745,13 @@ class MainActivity : AppCompatActivity() {
 
             if (prefs.clearLensEnabled && (if (videoCards) prefs.videoGridColumns else prefs.homeGridColumns) == 1) {
                 addSectionTitle(if (videoCards) "Video Card Style" else "Folder Card Style")
-                root.addView(
-                    makeGridRow(
-                        (if (videoCards) CLEAR_VIDEO_STYLES else CLEAR_FOLDER_STYLES).mapIndexed { i, label ->
-                            Triple(label, if (videoCards) prefs.clearVideoList == (i == 0) else prefs.clearFolderStyle == i) {
-                                if (videoCards) prefs.clearVideoList = i == 0 else prefs.clearFolderStyle = i
-                                renderCurrentView()
-                                fill()
-                            }
-                        }
-                    )
-                )
+                (if (videoCards) CLEAR_VIDEO_STYLES else CLEAR_FOLDER_STYLES).mapIndexed { i, label ->
+                    Triple(label, if (videoCards) prefs.clearVideoList == (i == 0) else prefs.clearFolderStyle == i) {
+                        if (videoCards) prefs.clearVideoList = i == 0 else prefs.clearFolderStyle = i
+                        renderCurrentView()
+                        fill()
+                    }
+                }.chunked(3).forEach { root.addView(makeGridRow(it)) }
             }
 
             addSectionTitle("Sort By")
@@ -2500,11 +2497,16 @@ class MainActivity : AppCompatActivity() {
             options.removeAllViews()
             val columns = prefs.homeGridColumns
             val wide = LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP)
-            options.addView(ClearLensKit.segmented(this, CLEAR_FOLDER_STYLES.mapIndexed { i, label ->
+            CLEAR_FOLDER_STYLES.mapIndexed { i, label ->
                 Triple(label, columns == 1 && prefs.clearFolderStyle == i) {
                     choose({ prefs.homeGridColumns = 1; prefs.clearFolderStyle = i }, ::fill)
                 }
-            }, palette.isDark), LinearLayout.LayoutParams(wide).apply { topMargin = (14 * d).toInt() })
+            }.chunked(3).forEachIndexed { line, items ->
+                options.addView(
+                    ClearLensKit.segmented(this, items, palette.isDark),
+                    LinearLayout.LayoutParams(wide).apply { topMargin = ((if (line == 0) 14 else 6) * d).toInt() }
+                )
+            }
             options.addView(ClearLensKit.segmented(this, listOf("1 column", "2 columns", "3 columns").mapIndexed { i, label ->
                 Triple(label, columns == i + 1) { choose({ prefs.homeGridColumns = i + 1 }, ::fill) }
             }, palette.isDark), LinearLayout.LayoutParams(wide).apply { topMargin = (10 * d).toInt() })
@@ -3435,7 +3437,7 @@ class MainActivity : AppCompatActivity() {
                     prefs.clearFolderStyle = style
                     refreshAll()
                 }
-            })
+            }, scrollable = true)
         }
         val carouselActive = colsPrev == 1 && prefs.acrylicFolderCardsEnabled && !modernCards
         if (colsPrev == 1 && !modernCards) {
@@ -5748,10 +5750,10 @@ class MainActivity : AppCompatActivity() {
                 CompactSliderSpec("Text Size", 70, 130, prefs.folderPillSizePct, 100, "%") {
                     prefs.folderPillSizePct = it
                 },
-                CompactSliderSpec("Glass Intensity", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%", setOf(0)) {
+                CompactSliderSpec("Glass Intensity", 0, 300, prefs.playerLiquidGlassIntensityPct, 75, "%", setOf(0, 3)) {
                     prefs.playerLiquidGlassIntensityPct = it
                 },
-                CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%", setOf(0)) {
+                CompactSliderSpec("Glass Border", 0, 100, prefs.playerLiquidGlassBorderPct, 60, "%", setOf(0, 3)) {
                     prefs.playerLiquidGlassBorderPct = it
                 }
             ),
@@ -5820,7 +5822,7 @@ class MainActivity : AppCompatActivity() {
                     defaultVal = true
                 ) { prefs.liquidGlassTabsEnabled = it; prefs.aggressiveGlassBlur = it }
             ) + if (prefs.clearLensEnabled && prefs.homeGridColumns == 1) listOf(
-                CompactToggleSpec("Cinema and Stack Cards", initial = false) {
+                CompactToggleSpec("New Folder Cards", initial = false) {
                     prefs.clearFolderStyle = 0
                     reopenCustomizeDialog(::showFolderCustomizeDialog)
                 }
@@ -5987,5 +5989,5 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-private val CLEAR_FOLDER_STYLES = listOf("Cinema", "Stack", "Classic")
+private val CLEAR_FOLDER_STYLES = listOf("Cinema", "Stack", "Classic", "3 Cards", "Folder Tab", "Mini")
 private val CLEAR_VIDEO_STYLES = listOf("List", "Classic")
