@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.31.0
+- Skipping adds up: double tap a side, then keep tapping for 20, 30, 40 seconds and more. Only the progress bar appears, with the skipped part lit up.
+- Two more skip steps in Settings: 20 and 60 seconds.
+- New seek bar style Color Glow with moving colours. The styles are now Classic, Segments, Liquid and Color Glow.
+- New switch in the player's Title and Icons tabs: Circles Behind Title Icons.
+- Title bar icons now hide right away when you switch them off.
+
 ## v1.30.3
 - Player > Customize > Icons: choose a separate icon pack for all icons to the right of the title.
 - The HW / SW button can be customized like the other icons: its own pack or your own picture. It now also follows the iOS pack.

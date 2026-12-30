@@ -792,10 +792,14 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_play_core_blur_pct", 80).coerceIn(0, 100)
         set(value) = prefs.edit().putInt("player_play_core_blur_pct", value.coerceIn(0, 100)).apply()
 
-    // 0 = Classic, 1 = Rainbow, 2 = Sunset, 3 = Ocean, 4 = Neon, 5 = Segments, 6 = Liquid Red
+    // 0 = Classic, 5 = Segments, 6 = Liquid, 7 = Color Glow. 1 to 4 were colour gradients that Color Glow replaced.
     var playerSeekBarStyle: Int
-        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 6)
-        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 6)).apply()
+        get() = prefs.getInt("player_seek_bar_style", 0).coerceIn(0, 7).let { if (it in 1..4) 7 else it }
+        set(value) = prefs.edit().putInt("player_seek_bar_style", value.coerceIn(0, 7)).apply()
+
+    var playerTitleIconCircles: Boolean
+        get() = prefs.getBoolean("player_title_icon_circles", true)
+        set(value) = prefs.edit().putBoolean("player_title_icon_circles", value).apply()
 
     var playerShowChapters: Boolean
         get() = prefs.getBoolean("player_show_chapters", true)

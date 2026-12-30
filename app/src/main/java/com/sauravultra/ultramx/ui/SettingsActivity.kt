@@ -548,7 +548,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildDoubleTapChips(palette: ThemePalette) {
         b.doubleTapRow.removeAllViews()
-        listOf(5, 10, 15, 30).forEach { sec ->
+        listOf(5, 10, 15, 20, 30, 60).forEach { sec ->
             val selected = prefs.doubleTapSeekSec == sec
             val chip = makeOptionChip("${sec}s", selected, palette, matchWeight = true) {
                 prefs.doubleTapSeekSec = sec

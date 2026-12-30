@@ -29,7 +29,7 @@ A modern Android video player (`minSdk 26` / `targetSdk 35`) built on **AndroidX
   - Left vertical swipe: **Screen Brightness** (`0–100%`)
   - Right vertical swipe: **Media Volume & Software Boost** (`0–200%`)
   - Horizontal swipe: **Frame-accurate Scrubbing** with delta preview
-  - Double-tap left/right: **Configurable Skip** (`5s / 10s / 15s / 30s`)
+  - Double-tap left/right: **Configurable Skip** (`5s / 10s / 15s / 20s / 30s / 60s`); keep tapping to add up
   - Long-press anywhere: **Instant 2.0x Speed Boost** (release to return)
   - Pinch-to-Zoom & Drag Pan (`50%–400%`) + Aspect Ratio cycle (`Fit`, `Fill`, `Stretch`, `16:9`, `4:3`, `Original`)
 - **Control Lock & Kids Lock:** Lock on-screen controls with quick corner unlock or gesture lock.

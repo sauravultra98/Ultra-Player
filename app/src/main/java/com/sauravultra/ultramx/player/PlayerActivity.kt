@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Rational
 import android.util.TypedValue
@@ -42,6 +43,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -805,12 +807,12 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         b.btnRew10.setOnClickListener {
-            seekBy(-prefs.doubleTapSeekSec * 1000L)
+            skip(-1)
             scheduleHideControls()
         }
 
         b.btnFwd10.setOnClickListener {
-            seekBy(prefs.doubleTapSeekSec * 1000L)
+            skip(1)
             scheduleHideControls()
         }
 
@@ -1333,15 +1335,13 @@ class PlayerActivity : AppCompatActivity() {
                 }
 
                 override fun onDoubleTapLeft() {
-                    val sec = prefs.doubleTapSeekSec
-                    seekBy(-sec * 1000L)
-                    showCenterOsd("-${sec}s", MediaScanner.formatDuration(exoPlayer?.currentPosition ?: 0L))
+                    skip(-1)
                 }
 
+                override fun isSkipping(): Boolean = SystemClock.uptimeMillis() < skipChainEnd
+
                 override fun onDoubleTapRight() {
-                    val sec = prefs.doubleTapSeekSec
-                    seekBy(sec * 1000L)
-                    showCenterOsd("+${sec}s", MediaScanner.formatDuration(exoPlayer?.currentPosition ?: 0L))
+                    skip(1)
                 }
 
                 override fun onDoubleTapCenter() {
@@ -2169,7 +2169,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         val osdVisible = b.osdVerticalCard.visibility == View.VISIBLE || b.osdCenterCard.visibility == View.VISIBLE
         val blurActive = prefs.playerLiquidGlassActive || prefs.playerBarBlurPct > 0 || prefs.popupMenuBlur > 0
-        if (!blurActive || (!isControlsVisible && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
+        if (!blurActive || (!isControlsVisible && !seekBarOnly && !osdVisible && openSheet == null) || b.glSurfaceView.visibility != View.VISIBLE) {
             b.glSurfaceView.setHudBlurRegions(FloatArray(0), FloatArray(0), 0, 0f)
             return
         }
@@ -2200,7 +2200,7 @@ class PlayerActivity : AppCompatActivity() {
                     }
                 }
             }
-        } else if (isControlsVisible) {
+        } else if (isControlsVisible || seekBarOnly) {
             val edgeBlend = prefs.playerBarEdgeBlendPct.coerceIn(0, 100) / 100f
             if (clearLayout.active) {
                 val corner = prefs.playerBarCornerRadiusDp.coerceIn(0, 48) * d
@@ -2215,8 +2215,14 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
             val center = listOf(b.btnPrevVideo, b.btnRew10, b.btnPlayPause, b.btnFwd10, b.btnNextVideo)
-            val bars = listOf(b.btnBack, b.btnDecoder, b.btnPipWindow, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip, b.btnPlayerTools)
-            (if (clearLayout.active) center + clearLayout.actionIcons() else center + bars).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
+            val titleIcons = when {
+                !prefs.playerTitleIconCircles -> emptyList()
+                clearLayout.active -> clearLayout.actionIcons()
+                else -> listOf(b.btnBack, b.btnDecoder, b.btnPipWindow, b.btnFilters, b.btnAudio, b.btnSubtitles, b.btnPip)
+            }
+            val tools = if (clearLayout.active) emptyList() else listOf(b.btnPlayerTools)
+            (center + titleIcons + tools).forEach { v -> targets.add(v to minOf(v.width, v.height) * 0.5f) }
+            if (seekBarOnly) targets.retainAll { (v, _) -> v === b.playerBottomBar || v.parent === b.playerBottomBar }
         }
         if (b.osdVerticalCard.visibility == View.VISIBLE) {
             targets.add(b.osdVerticalCard to minOf(b.osdVerticalCard.width, b.osdVerticalCard.height) * 0.5f)
@@ -2966,6 +2972,127 @@ class PlayerActivity : AppCompatActivity() {
         p.seekTo(target)
     }
 
+    private var skipDirection = 0
+    private var skipFromMs = 0L
+    private var skipTargetMs = 0L
+    private var skipChainEnd = 0L
+    private var skipBubble: TextView? = null
+
+    /** True while a skip shows the progress bar without the other controls. */
+    private var seekBarOnly = false
+
+    private val endSkipRunnable = object : Runnable {
+        override fun run() {
+            if (seekBarOnly && isUserSeeking) handler.postDelayed(this, 600L)
+            else if (seekBarOnly) setControlsVisible(false)
+            else clearSkip()
+        }
+    }
+
+    /** Skips one step. Skips that follow quickly in the same direction add up: 10, 20, 30 seconds. */
+    private fun skip(direction: Int) {
+        val p = exoPlayer ?: return
+        val dur = p.duration.coerceAtLeast(0L)
+        val now = SystemClock.uptimeMillis()
+        if (now >= skipChainEnd || direction != skipDirection) {
+            skipDirection = direction
+            skipFromMs = p.currentPosition.coerceAtLeast(0L)
+            skipTargetMs = skipFromMs
+        }
+        skipTargetMs = (skipTargetMs + direction * prefs.doubleTapSeekSec * 1000L).coerceIn(0L, if (dur > 0L) dur else Long.MAX_VALUE)
+        skipChainEnd = now + 900L
+        p.seekTo(skipTargetMs)
+
+        val seconds = kotlin.math.abs(skipTargetMs - skipFromMs + direction * 500L) / 1000L
+        val amount = "${if (direction < 0) "-" else "+"}${seconds}s"
+        if (dur <= 0L) {
+            showCenterOsd(amount, MediaScanner.formatDuration(skipTargetMs))
+            return
+        }
+        b.osdCenterCard.visibility = View.GONE
+        b.osdVerticalCard.visibility = View.GONE
+        if (!isControlsVisible) showSeekBarOnly(true)
+        b.seekBar.progress = ((skipTargetMs * 1000L) / dur).toInt().coerceIn(0, 1000)
+        b.tvCurrentTime.text = MediaScanner.formatDuration(skipTargetMs)
+        b.tvTotalTime.text = MediaScanner.formatDuration(dur)
+        lastRenderedPosSec = -1L
+        val bubble = skipBubble ?: makeSkipBubble().also { skipBubble = it }
+        bubble.text = "$amount  ·  ${MediaScanner.formatDuration(skipTargetMs)}"
+        bubble.visibility = View.VISIBLE
+        bubble.bringToFront()
+        placeSkip(dur)
+        // The bar may only get its place on screen with the next frame.
+        b.seekBar.doOnPreDraw { if (skipBubble?.visibility == View.VISIBLE) placeSkip(dur) }
+        handler.removeCallbacks(endSkipRunnable)
+        handler.postDelayed(endSkipRunnable, 1200L)
+    }
+
+    private fun makeSkipBubble(): TextView {
+        val d = resources.displayMetrics.density
+        return TextView(this).apply {
+            textSize = 13f
+            maxLines = 1
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f * d
+                setColor(Color.argb(150, 12, 14, 20))
+                setStroke(1, Color.argb(90, 255, 255, 255))
+            }
+            (b.root as android.view.ViewGroup).addView(this, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.START
+            ))
+        }
+    }
+
+    /** Puts the bubble above the new position and lights up the skipped part of the progress bar. */
+    private fun placeSkip(dur: Long) {
+        val bubble = skipBubble ?: return
+        val bar = b.seekBar
+        if (bar.width <= 0) return
+        val d = resources.displayMetrics.density
+        val usable = (bar.width - bar.paddingLeft - bar.paddingRight).coerceAtLeast(1)
+        fun x(ms: Long) = bar.paddingLeft + usable * (ms.toFloat() / dur).coerceIn(0f, 1f)
+        val half = (prefs.progressThicknessDp.coerceIn(2, 18) * d / 2f).coerceAtLeast(2f * d)
+        bar.overlay.clear()
+        bar.overlay.add(android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = half
+            setColor(Color.argb(175, 255, 255, 255))
+            val a = x(minOf(skipFromMs, skipTargetMs))
+            val z = x(maxOf(skipFromMs, skipTargetMs))
+            setBounds(a.toInt(), (bar.height / 2f - half).toInt(), maxOf(z, a + 2 * d).toInt(), (bar.height / 2f + half).toInt())
+        })
+
+        bubble.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val barAt = IntArray(2).also { bar.getLocationInWindow(it) }
+        val panelAt = IntArray(2).also { b.playerBottomBar.getLocationInWindow(it) }
+        val rootAt = IntArray(2).also { b.root.getLocationInWindow(it) }
+        val edge = 12 * d
+        bubble.translationX = (barAt[0] - rootAt[0] + x(skipTargetMs) - bubble.measuredWidth / 2f)
+            .coerceIn(edge, (b.root.width - bubble.measuredWidth - edge).coerceAtLeast(edge))
+        bubble.translationY = (panelAt[1] - rootAt[1] - bubble.measuredHeight - 8 * d).coerceAtLeast(edge)
+    }
+
+    private fun clearSkip() {
+        handler.removeCallbacks(endSkipRunnable)
+        skipBubble?.visibility = View.GONE
+        b.seekBar.overlay.clear()
+    }
+
+    private fun showSeekBarOnly(only: Boolean) {
+        if (seekBarOnly == only) return
+        seekBarOnly = only
+        listOf(b.playerTopBar, b.centerControls, b.floatingSideActions).forEach { it.visibility = if (only) View.INVISIBLE else View.VISIBLE }
+        b.controlsOverlay.background?.mutate()?.alpha = if (only) 0 else 255
+        if (only) {
+            b.controlsOverlay.visibility = View.VISIBLE
+            b.controlsOverlay.post { updateHudBlurRegions() }
+        }
+    }
+
     private fun setLockedState(locked: Boolean) {
         isLocked = locked
         if (locked) {
@@ -2982,6 +3109,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun setControlsVisible(visible: Boolean) {
         isControlsVisible = visible
+        showSeekBarOnly(false)
+        if (!visible) clearSkip()
         b.controlsOverlay.visibility = if (visible) View.VISIBLE else View.GONE
         if (visible) {
             b.controlsOverlay.post { updateHudBlurRegions() }
@@ -3134,7 +3263,11 @@ class PlayerActivity : AppCompatActivity() {
         b.btnDecoder.setPadding(0, 0, 0, 0)
         b.btnDecoder.setTextColor(Color.TRANSPARENT)
         b.btnDecoder.text = label
-        val circle = if (prefs.clearLensEnabled) actionCircle(d) else frostCircle
+        val circle = when {
+            !prefs.playerTitleIconCircles -> android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            prefs.clearLensEnabled -> actionCircle(d)
+            else -> frostCircle
+        }
         b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(circle, chipDrawable)).apply {
             // An own picture keeps its shape; the drawn chips are square.
             val w = custom?.intrinsicWidth?.coerceAtLeast(1) ?: 1
@@ -3225,7 +3358,13 @@ class PlayerActivity : AppCompatActivity() {
         listOf(b.btnBack, b.btnPipWindow, b.btnAudio, b.btnPip, b.btnFilters, b.btnSubtitles).forEach { ic ->
             ic.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             ic.adjustViewBounds = false
-            ic.background = if (prefs.clearLensEnabled && ic !== b.btnBack) actionCircle(d) else makeFrostCircle()
+            ic.background = when {
+                // In Clear Lens the back button is a glass piece of its own, not part of the icon group.
+                prefs.clearLensEnabled && ic === b.btnBack -> makeFrostCircle()
+                !prefs.playerTitleIconCircles -> null
+                prefs.clearLensEnabled -> actionCircle(d)
+                else -> makeFrostCircle()
+            }
             applyScaledGlyph(ic, topScale, titleIconSz, 0.58f)
         }
         val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
@@ -3314,9 +3453,7 @@ class PlayerActivity : AppCompatActivity() {
         val thicknessDp = prefs.progressThicknessDp.coerceIn(2, 18)
         val liquidGlass = prefs.playerLiquidGlassActive
         val trackInactive = ColorUtils.setAlphaComponent(Color.WHITE, if (liquidGlass) 72 else 68)
-        val seekStyle = prefs.playerSeekBarStyle.coerceIn(0, 6)
-        b.seekBar.progressDrawable = when (seekStyle) {
-            0 -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
+        b.seekBar.progressDrawable = when (prefs.playerSeekBarStyle) {
             6 -> {
                 val glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f
                 val tubeStrokeAlpha = (glassBorder * 185f).toInt().coerceIn(28, 210)
@@ -3488,59 +3625,14 @@ class PlayerActivity : AppCompatActivity() {
                     setId(0, android.R.id.progress)
                 }
             }
-            else -> {
-                val colors = when (seekStyle) {
-                    1 -> intArrayOf(
-                        Color.parseColor("#EC4899"),
-                        Color.parseColor("#F97316"),
-                        Color.parseColor("#FACC15"),
-                        Color.parseColor("#10B981"),
-                        Color.parseColor("#06B6D4"),
-                        Color.parseColor("#6366F1")
-                    )
-                    2 -> intArrayOf(
-                        Color.parseColor("#F43F5E"),
-                        Color.parseColor("#FB923C"),
-                        Color.parseColor("#FACC15")
-                    )
-                    3 -> intArrayOf(
-                        Color.parseColor("#06B6D4"),
-                        Color.parseColor("#3B82F6"),
-                        Color.parseColor("#8B5CF6")
-                    )
-                    else -> intArrayOf(
-                        Color.parseColor("#00F5D4"),
-                        Color.parseColor("#7B2CBF"),
-                        Color.parseColor("#F15BB5")
-                    )
-                }
-                val bg = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 999f * d
-                    setColor(trackInactive)
-                }
-                val prog = android.graphics.drawable.ClipDrawable(
-                    android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        colors
-                    ).apply {
-                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                        cornerRadius = 999f * d
-                    },
-                    Gravity.START,
-                    android.graphics.drawable.ClipDrawable.HORIZONTAL
-                )
-                android.graphics.drawable.LayerDrawable(arrayOf(bg, prog)).apply {
-                    setId(0, android.R.id.background)
-                    setId(1, android.R.id.progress)
-                    val h = (thicknessDp * d).toInt().coerceAtLeast(2)
-                    setLayerHeight(0, h)
-                    setLayerHeight(1, h)
-                    setLayerGravity(0, Gravity.CENTER_VERTICAL)
-                    setLayerGravity(1, Gravity.CENTER_VERTICAL)
-                }
+            7 -> android.graphics.drawable.LayerDrawable(arrayOf(GlowSeekDrawable(d, thicknessDp, trackInactive))).apply {
+                setId(0, android.R.id.progress)
             }
+            else -> ThemeEngine.createProgressDrawable(d, thicknessDp, palette.primary, trackInactive)
         }
+        // The glow reaches past the bar and would be cut off at the edge of a view that is only as tall as its thumb.
+        val barHeight = if (prefs.playerSeekBarStyle == 7) ((thicknessDp + 28) * d).toInt() else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        if (b.seekBar.layoutParams.height != barHeight) b.seekBar.layoutParams = b.seekBar.layoutParams.apply { height = barHeight }
         val chDurMs = exoPlayer?.duration?.coerceAtLeast(0L) ?: 0L
         val chList = currentChapters
         if (prefs.playerShowChapters && chList.isNotEmpty() && chDurMs > 0L) {
@@ -3588,7 +3680,15 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         when (prefs.playerSeekThumbStyle.coerceIn(0, 5)) {
-            0 -> if (prefs.clearLensEnabled) {
+            0 -> if (prefs.playerSeekBarStyle == 7) {
+                // Small, so the bright end of the glow stays visible around it.
+                b.seekBar.thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Color.WHITE)
+                    setSize((10 * d).toInt(), (10 * d).toInt())
+                }
+                b.seekBar.thumbTintList = null
+            } else if (prefs.clearLensEnabled) {
                 b.seekBar.thumb = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     intArrayOf(Color.argb(190, 255, 255, 255), Color.argb(80, 255, 255, 255), Color.argb(150, 255, 255, 255))
@@ -3995,6 +4095,10 @@ class PlayerActivity : AppCompatActivity() {
             }
             catContainer.addView(row)
         }
+        fun circleToggle() = ToggleRow(this, "Circles Behind Title Icons", palette, textSp = 12f, read = { prefs.playerTitleIconCircles }) { on ->
+            prefs.playerTitleIconCircles = on
+            applyLive()
+        }
         fun buildCat(idx: Int) {
             catContainer.removeAllViews()
             resetters.clear()
@@ -4056,7 +4160,7 @@ class PlayerActivity : AppCompatActivity() {
                         "pip" to "Aspect",
                         "filters" to "Filters",
                         "subtitles" to "Subs",
-                        "decoder" to "Decoder"
+                        "decoder" to "HW / SW"
                     )
                     val titleToggleRow = android.widget.HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
@@ -4086,8 +4190,12 @@ class PlayerActivity : AppCompatActivity() {
                             }
                             refresh()
                             setOnClickListener {
-                                prefs.setTitleIconVisible(key, !prefs.isTitleIconVisible(key))
+                                val show = !prefs.isTitleIconVisible(key)
+                                prefs.setTitleIconVisible(key, show)
+                                // All icons may be hidden by a double tap on the title; one that is switched on should show.
+                                if (show) prefs.playerTitleBarIconsHidden = false
                                 refresh()
+                                applyTitleBarIconsVisibility()
                                 applyLive()
                             }
                             resetters.add { refresh() }
@@ -4096,6 +4204,7 @@ class PlayerActivity : AppCompatActivity() {
                     }
                     titleToggleRow.addView(titleToggleInner)
                     catContainer.addView(titleToggleRow)
+                    catContainer.addView(circleToggle())
                 }
                 2 -> {
                     addCatPair(
@@ -4173,7 +4282,7 @@ class PlayerActivity : AppCompatActivity() {
                         setTextColor(palette.textSecondary)
                         setPadding((2 * d).toInt(), (2 * d).toInt(), 0, (4 * d).toInt())
                     })
-                    val barNames = listOf("Classic", "Rainbow", "Sunset", "Ocean", "Neon", "Segments", "Liquid")
+                    val barStyles = listOf(0 to "Classic", 5 to "Segments", 6 to "Liquid", 7 to "Color Glow")
                     val barScroll = android.widget.HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
                         layoutParams = LinearLayout.LayoutParams(
@@ -4188,7 +4297,7 @@ class PlayerActivity : AppCompatActivity() {
                     val barViews = mutableListOf<TextView>()
                     fun refreshBars(sel: Int) {
                         barViews.forEachIndexed { idx, tv ->
-                            val s = idx == sel
+                            val s = barStyles[idx].first == sel
                             tv.setTextColor(if (s) Color.WHITE else palette.textSecondary)
                             tv.background = android.graphics.drawable.GradientDrawable().apply {
                                 cornerRadius = 999f * d
@@ -4196,7 +4305,7 @@ class PlayerActivity : AppCompatActivity() {
                             }
                         }
                     }
-                    barNames.forEachIndexed { idx, name ->
+                    barStyles.forEachIndexed { idx, (style, name) ->
                         val chip = TextView(this).apply {
                             text = name
                             textSize = 10.5f
@@ -4206,10 +4315,10 @@ class PlayerActivity : AppCompatActivity() {
                             layoutParams = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.WRAP_CONTENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply { if (idx < barNames.lastIndex) marginEnd = (5 * d).toInt() }
+                            ).apply { if (idx < barStyles.lastIndex) marginEnd = (5 * d).toInt() }
                             setOnClickListener {
-                                prefs.playerSeekBarStyle = idx
-                                refreshBars(idx)
+                                prefs.playerSeekBarStyle = style
+                                refreshBars(style)
                                 applyLive()
                             }
                         }
@@ -4270,6 +4379,7 @@ class PlayerActivity : AppCompatActivity() {
                         titleRightKeys.forEach { key -> prefs.setPlayerIconPackOverride(key, -1) }
                         refreshPackBtn()
                     })
+                    catContainer.addView(circleToggle())
                     addCatPair(
                         makeSliderCell("Title Icon Size", 28, 72, prefs.playerTitleIconSizeDp, 38, " dp") {
                             prefs.playerTitleIconSizeDp = it; applyLive()
@@ -4694,6 +4804,7 @@ class PlayerActivity : AppCompatActivity() {
                 prefs.playerPlayCoreColorMode = 0
                 prefs.playerPlayCoreBlurPct = 80
                 prefs.playerSeekBarStyle = 0
+                prefs.playerTitleIconCircles = true
                 prefs.playerSwapSkipSeek = false
                 buildCat(activeCat)
                 applyLive()

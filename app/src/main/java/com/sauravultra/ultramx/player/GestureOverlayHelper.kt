@@ -22,6 +22,8 @@ class GestureOverlayHelper(
         fun onDoubleTapLeft()
         fun onDoubleTapRight()
         fun onDoubleTapCenter()
+        /** True shortly after a skip, while each further tap on a side skips again. */
+        fun isSkipping(): Boolean
         fun onLongPressSpeed(active: Boolean)
         fun onBrightnessStart(): Float
         fun onBrightnessDelta(startValue: Float, deltaFraction: Float)
@@ -54,8 +56,25 @@ class GestureOverlayHelper(
     private val gestureDetector = GestureDetector(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
+            private var tapWasSkip = false
+
+            private fun skipAt(x: Float): Boolean {
+                val w = hostView.width.coerceAtLeast(1)
+                when {
+                    x < w * 0.34f -> listener.onDoubleTapLeft()
+                    x > w * 0.66f -> listener.onDoubleTapRight()
+                    else -> return false
+                }
+                return true
+            }
+
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                tapWasSkip = !listener.isLocked() && listener.isSkipping() && skipAt(e.x)
+                return tapWasSkip
+            }
+
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                listener.onSingleTap()
+                if (!tapWasSkip) listener.onSingleTap()
                 return true
             }
 
@@ -64,13 +83,7 @@ class GestureOverlayHelper(
                     listener.onSingleTap()
                     return true
                 }
-                val w = hostView.width.coerceAtLeast(1)
-                val x = e.x
-                when {
-                    x < w * 0.34f -> listener.onDoubleTapLeft()
-                    x > w * 0.66f -> listener.onDoubleTapRight()
-                    else -> listener.onDoubleTapCenter()
-                }
+                if (!skipAt(e.x)) listener.onDoubleTapCenter()
                 return true
             }
 
