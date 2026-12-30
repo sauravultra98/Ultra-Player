@@ -56,6 +56,7 @@ import com.sauravultra.ultramx.ota.OtaUpdateManager
 import com.sauravultra.ultramx.player.PlayerActivity
 import com.sauravultra.ultramx.player.PlayerHolder
 import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
+import com.sauravultra.ultramx.theme.PageBackground
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
 import kotlinx.coroutines.Job
@@ -118,6 +119,18 @@ class MainActivity : AppCompatActivity() {
             config.densityDpi = (newBase.resources.displayMetrics.densityDpi * densityScale).toInt().coerceAtLeast(120)
         }
         super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
+    private val backgroundPickerLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            if (PageBackground.savePhoto(this@MainActivity, prefs, uri) && PageBackground.loadPhoto(this@MainActivity, prefs)) {
+                prefs.pageBgStyle = PageBackground.PHOTO
+                applyTheme()
+                if (currentTab == Tab.THEMES) renderHomeThemesTab()
+            } else {
+                Toast.makeText(this@MainActivity, "Could not open this photo", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private val avatarPickerLauncher = registerForActivityResult(
@@ -1274,6 +1287,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             }
+            val pageTop = PageBackground.topColor(palette, prefs)
             val cherry = palette.primary
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
@@ -1283,15 +1297,19 @@ class MainActivity : AppCompatActivity() {
             b.headerContainer.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    ColorUtils.setAlphaComponent(palette.background, 225),
-                    ColorUtils.setAlphaComponent(palette.background, 120),
-                    ColorUtils.setAlphaComponent(palette.background, 0)
+                    ColorUtils.setAlphaComponent(pageTop, 225),
+                    ColorUtils.setAlphaComponent(pageTop, 120),
+                    ColorUtils.setAlphaComponent(pageTop, 0)
                 )
             )
         } else {
             b.tvQuickSearchLabel.visibility = View.VISIBLE
             b.bottomNavContainer.visibility = View.VISIBLE
             topCinematicNavRow?.visibility = View.GONE
+        }
+        PageBackground.create(palette, prefs)?.let { b.rootContainer.background = it }
+        if (PageBackground.needsPhoto(prefs)) lifecycleScope.launch {
+            if (PageBackground.loadPhoto(this@MainActivity, prefs)) applyTheme()
         }
         val dHeader = resources.displayMetrics.density
         val headerSourceProvider: () -> View? = {
@@ -2436,7 +2454,7 @@ class MainActivity : AppCompatActivity() {
         }
         // The row draws the glass for all chips at once from the page scrolling underneath.
         b.kmFilterChipsRow.background = com.sauravultra.ultramx.theme.GlassChipRowDrawable(
-            b.kmFilterChipsRow, { b.swipeRefresh }, d, palette.isDark, palette.background, palette.primary
+            b.kmFilterChipsRow, { b.swipeRefresh }, d, palette.isDark, PageBackground.topColor(palette, prefs), palette.primary
         )
         b.kmQuickFilterScroll.setOnScrollChangeListener { _, _, _, _, _ -> b.kmFilterChipsRow.invalidate() }
         if (currentTab == Tab.FOLDERS && activeFolder == null) {
@@ -2906,6 +2924,9 @@ class MainActivity : AppCompatActivity() {
             title.contains("Theme") -> {
                 icon = R.drawable.ic_theme_contrast; color = "#E0457B"; label = "Style and effects"; value = prefs.designStyle.label
             }
+            title.contains("Background") -> {
+                icon = R.drawable.ic_palette; color = "#0EA5C6"; label = "Background"; value = PageBackground.STYLES[prefs.pageBgStyle]
+            }
             title.contains("Folder") -> {
                 icon = R.drawable.ic_theme_grid; color = "#2F6FFF"; label = "Folder cards"
                 value = if (prefs.homeGridColumns > 1) "${prefs.homeGridColumns} columns" else CLEAR_FOLDER_STYLES[prefs.clearFolderStyle]
@@ -2945,6 +2966,51 @@ class MainActivity : AppCompatActivity() {
         rows.addView(row, LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP))
         rows.addView(content, LinearLayout.LayoutParams(ClearLensKit.MATCH, ClearLensKit.WRAP))
         return content
+    }
+
+    /** Round swatches: the accent colour, the ready-made sets and the user's own colour. */
+    private fun buildBackgroundColors(refreshAll: () -> Unit): LinearLayout {
+        fun dp(v: Float) = ClearLensKit.px(this, v)
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val names = listOf("Accent") + PageBackground.COLORS.map { it.first } + "Custom"
+        names.forEachIndexed { i, name ->
+            val on = prefs.pageBgColors.coerceAtMost(PageBackground.CUSTOM) == i
+            val colors = PageBackground.colors(i, palette, prefs)
+            row.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                contentDescription = "$name background"
+                addView(TextView(this@MainActivity).apply {
+                    gravity = Gravity.CENTER
+                    textSize = 14f
+                    setTextColor(Color.WHITE)
+                    text = if (on) "✓" else if (i == PageBackground.CUSTOM) "+" else ""
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TL_BR, intArrayOf(colors[0], colors[1])
+                    ).apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        if (on) setStroke(dp(2f), palette.textPrimary)
+                    }
+                }, LinearLayout.LayoutParams(dp(38f), dp(38f)))
+                addView(ClearLensKit.label(this@MainActivity, 10.5f, if (on) palette.textPrimary else palette.textSecondary, bold = on).apply {
+                    text = name
+                    setPadding(0, dp(5f), 0, 0)
+                })
+                setOnClickListener {
+                    if (i == PageBackground.CUSTOM) {
+                        ColorPickerDialogHelper.showColorDialog(this@MainActivity, prefs, "Background Color", prefs.pageBgCustomColor) {
+                            prefs.pageBgCustomColor = it
+                            prefs.pageBgColors = i
+                            refreshAll()
+                        }
+                    } else {
+                        prefs.pageBgColors = i
+                        refreshAll()
+                    }
+                }
+            }, LinearLayout.LayoutParams(dp(58f), ClearLensKit.WRAP))
+        }
+        return row
     }
 
     private val expandedThemeCards = mutableSetOf("Theme, Brightness & Colors")
@@ -3054,6 +3120,8 @@ class MainActivity : AppCompatActivity() {
             val (medallionColors, medallionIconRes) = when {
                 title.contains("Theme", ignoreCase = true) ->
                     intArrayOf(Color.parseColor("#F43F5E"), Color.parseColor("#E11D48")) to R.drawable.ic_theme_contrast
+                title.contains("Background", ignoreCase = true) ->
+                    intArrayOf(Color.parseColor("#22B8D6"), Color.parseColor("#0891B2")) to R.drawable.ic_palette
                 title.contains("Folder", ignoreCase = true) ->
                     intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#2563EB")) to R.drawable.ic_theme_grid
                 title.contains("Header", ignoreCase = true) ->
@@ -3138,6 +3206,7 @@ class MainActivity : AppCompatActivity() {
             // Live preview badge
             val badgeText = when {
                 title.contains("Theme", ignoreCase = true) -> if (palette.isDark) "Dark" else "Light"
+                title.contains("Background", ignoreCase = true) -> PageBackground.STYLES[prefs.pageBgStyle]
                 title.contains("Folder", ignoreCase = true) -> "Grid & Glass"
                 title.contains("Header", ignoreCase = true) -> "Live Blur"
                 title.contains("Video", ignoreCase = true) -> "16:9 Cinema"
@@ -3410,6 +3479,48 @@ class MainActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             addView(buildAccentRow())
         })
+
+        // Page background of all tabs
+        val cardBackground = createCard("Page Background", "Colour, glow or photo behind all tabs")
+        val backgroundPreview = addPreview(cardBackground) { previews.home() }
+        fun pickPhoto() = backgroundPickerLauncher.launch(
+            androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+        addChipRow(cardBackground, PageBackground.STYLES.mapIndexed { style, label ->
+            Triple(label, prefs.pageBgStyle == style) {
+                if (style == PageBackground.PHOTO && prefs.pageBgPhotoStamp == 0L) {
+                    pickPhoto()
+                } else {
+                    prefs.pageBgStyle = style
+                    refreshAll()
+                }
+            }
+        })
+        fun addBackgroundSlider(label: String, max: Int, now: Int, live: Boolean, save: (Int) -> Unit) =
+            addSeekSlider(cardBackground, label, 0, max, now, "%", onPreview = {
+                if (live) {
+                    save(it)
+                    PageBackground.create(palette, prefs)?.let { page -> b.rootContainer.background = page }
+                    backgroundPreview.refresh()
+                }
+            }) {
+                save(it)
+                applyTheme()
+                backgroundPreview.refresh()
+            }
+        if (prefs.pageBgStyle == PageBackground.PLAIN || prefs.pageBgStyle == PageBackground.GLOW) {
+            addSubTitle(cardBackground, "Background Color")
+            cardBackground.addView(android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                addView(buildBackgroundColors(::refreshAll))
+            })
+            addBackgroundSlider("Color Strength", 100, prefs.pageBgStrength, live = true) { prefs.pageBgStrength = it }
+        } else if (prefs.pageBgStyle == PageBackground.PHOTO) {
+            addBackgroundSlider("Photo Blur", 100, prefs.pageBgBlur, live = false) { prefs.pageBgBlur = it }
+            addBackgroundSlider("Photo Fade", 90, prefs.pageBgFade, live = true) { prefs.pageBgFade = it }
+            addSubTitle(cardBackground, "More fade makes text easier to read")
+            addChipRow(cardBackground, listOf(Triple("Change Photo", false, ::pickPhoto)))
+        }
 
         // CARD 2: Homepage Folder, Icon Badge Shape & App Icon Pack
         val cardFolder = createCard("Homepage Folder & Icon Style", "Only options applicable to your active layout are shown")
@@ -4855,7 +4966,7 @@ class MainActivity : AppCompatActivity() {
         SettingPreviews(
             this, prefs,
             palette = { palette },
-            pageBackground = { b.rootContainer.background?.constantState?.newDrawable(resources) },
+            pageBackground = { PageBackground.create(palette, prefs) ?: b.rootContainer.background?.constantState?.newDrawable(resources) },
             folders = { allFolders },
             videos = { allVideos },
             styleLogo = ::styleLogo

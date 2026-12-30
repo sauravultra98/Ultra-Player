@@ -19,9 +19,33 @@ object ColorPickerDialogHelper {
         prefs: PreferencesManager,
         onChanged: () -> Unit
     ) {
+        showDialog(
+            context, prefs, "Multi-Color Theme Studio", ThemeEngine.resolvePalette(context, prefs).primary,
+            onPreset = {
+                prefs.accentPreset = it
+                prefs.customAccentHex = 0
+            },
+            onCustom = { prefs.customAccentHex = it },
+            onApply = { onChanged() }
+        )
+    }
+
+    /** Picks any colour. Nothing changes until Apply. */
+    fun showColorDialog(context: Context, prefs: PreferencesManager, title: String, initial: Int, onApply: (Int) -> Unit) =
+        showDialog(context, prefs, title, initial, onPreset = {}, onCustom = {}, onApply = onApply)
+
+    private fun showDialog(
+        context: Context,
+        prefs: PreferencesManager,
+        title: String,
+        initial: Int,
+        onPreset: (AccentPreset) -> Unit,
+        onCustom: (Int) -> Unit,
+        onApply: (Int) -> Unit
+    ) {
         val d = context.resources.displayMetrics.density
         val palette = ThemeEngine.resolvePalette(context, prefs)
-        var selectedColor = palette.primary
+        var selectedColor = initial
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,8 +105,7 @@ object ColorPickerDialogHelper {
                     setStroke((2 * d).toInt(), Color.WHITE)
                 }
                 setOnClickListener {
-                    prefs.accentPreset = preset
-                    prefs.customAccentHex = 0
+                    onPreset(preset)
                     Color.colorToHSV(preset.primaryHex, hsv)
                     seekHue.progress = hsv[0].toInt()
                     seekSat.progress = (hsv[1] * 100).toInt()
@@ -125,19 +148,19 @@ object ColorPickerDialogHelper {
         seekHue = addHsvSlider("Custom Hue", 360, hsv[0].toInt()) { h ->
             hsv[0] = h.toFloat()
             val c = Color.HSVToColor(hsv)
-            prefs.customAccentHex = c
+            onCustom(c)
             updatePreviewColor(c)
         }
         seekSat = addHsvSlider("Color Intensity", 100, (hsv[1] * 100).toInt()) { s ->
             hsv[1] = (s / 100f).coerceIn(0.25f, 1f)
             val c = Color.HSVToColor(hsv)
-            prefs.customAccentHex = c
+            onCustom(c)
             updatePreviewColor(c)
         }
         seekVal = addHsvSlider("Brightness", 100, (hsv[2] * 100).toInt()) { v ->
             hsv[2] = (v / 100f).coerceIn(0.35f, 1f)
             val c = Color.HSVToColor(hsv)
-            prefs.customAccentHex = c
+            onCustom(c)
             updatePreviewColor(c)
         }
 
@@ -146,10 +169,10 @@ object ColorPickerDialogHelper {
         ThemeEngine.showStyledDialog(
             context = context,
             palette = palette,
-            title = "Multi-Color Theme Studio",
+            title = title,
             bodyView = root,
             positiveText = "Apply",
-            onPositive = { onChanged() },
+            onPositive = { onApply(selectedColor) },
             negativeText = "Cancel"
         )
     }

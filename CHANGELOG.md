@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.30.0
+- New in Themes: Background. Choose what is behind all tabs and Settings: Original, Plain, Glow or Photo, with a live preview.
+- Plain and Glow: use your accent colour, seven ready-made colours or your own, with a strength slider.
+- Photo: use any picture from your gallery, with sliders for blur and fade.
+- Original keeps the background you have now.
+
 ## v1.29.0
 - New optional glass style "Clear Lens" for the four tabs and the player. It is off by default: turn it on in Themes > Theme, Brightness & Colors. Turning it off brings your current look back.
 - New folder cards for Clear Lens: Cinema, Stack, 3 Cards, Folder Tab and Mini. Classic stays available. Swipe the videos on 3 Cards and Folder Tab to look through a folder.

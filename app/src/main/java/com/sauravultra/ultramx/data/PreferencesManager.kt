@@ -714,6 +714,37 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean("clear_lens_enabled", false)
         set(value) = prefs.edit().putBoolean("clear_lens_enabled", value).apply()
 
+    // Page behind the home tabs and settings: 0 = Original, 1 = Plain, 2 = Glow, 3 = Photo. See PageBackground.
+    var pageBgStyle: Int
+        get() = prefs.getInt("page_bg_style", 0).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("page_bg_style", value.coerceIn(0, 3)).apply()
+
+    // 0 = accent colour, then the ready-made sets, then the custom colour.
+    var pageBgColors: Int
+        get() = prefs.getInt("page_bg_colors", 0).coerceAtLeast(0)
+        set(value) = prefs.edit().putInt("page_bg_colors", value.coerceAtLeast(0)).apply()
+
+    var pageBgCustomColor: Int
+        get() = prefs.getInt("page_bg_custom_color", 0xFF7C5CFF.toInt())
+        set(value) = prefs.edit().putInt("page_bg_custom_color", value).apply()
+
+    var pageBgStrength: Int
+        get() = prefs.getInt("page_bg_strength", 50).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("page_bg_strength", value.coerceIn(0, 100)).apply()
+
+    var pageBgBlur: Int
+        get() = prefs.getInt("page_bg_blur", 40).coerceIn(0, 100)
+        set(value) = prefs.edit().putInt("page_bg_blur", value.coerceIn(0, 100)).apply()
+
+    var pageBgFade: Int
+        get() = prefs.getInt("page_bg_fade", 45).coerceIn(0, 90)
+        set(value) = prefs.edit().putInt("page_bg_fade", value.coerceIn(0, 90)).apply()
+
+    // When the photo was chosen; 0 without a photo.
+    var pageBgPhotoStamp: Long
+        get() = prefs.getLong("page_bg_photo_stamp", 0L)
+        set(value) = prefs.edit().putLong("page_bg_photo_stamp", value).apply()
+
     // Clear Lens folder cards: 0 = Cinema, 1 = Stack, 2 = the original cards, 3 = 3 Cards, 4 = Folder Tab, 5 = Mini.
     // Used with one folder column.
     var clearFolderStyle: Int

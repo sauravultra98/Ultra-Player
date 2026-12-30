@@ -12,6 +12,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.lifecycleScope
 import com.sauravultra.ultramx.BuildConfig
 import com.sauravultra.ultramx.R
 import com.sauravultra.ultramx.UltraMxApp
@@ -26,8 +27,10 @@ import com.sauravultra.ultramx.data.IconPackStyle
 import com.sauravultra.ultramx.data.ThemeBrightness
 import com.sauravultra.ultramx.databinding.ActivitySettingsBinding
 import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
+import com.sauravultra.ultramx.theme.PageBackground
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
+import kotlinx.coroutines.launch
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -132,6 +135,10 @@ class SettingsActivity : AppCompatActivity() {
     private fun refreshThemeUi() {
         val palette = ThemeEngine.resolvePalette(this, prefs)
         ThemeEngine.applyRootBackground(b.settingsRoot, palette)
+        PageBackground.create(palette, prefs)?.let { b.settingsRoot.background = it }
+        if (PageBackground.needsPhoto(prefs)) lifecycleScope.launch {
+            if (PageBackground.loadPhoto(this@SettingsActivity, prefs)) refreshThemeUi()
+        }
 
         b.btnSettingsBack.setColorFilter(palette.textPrimary)
         b.tvSettingsTitle.setTextColor(palette.textPrimary)
@@ -229,7 +236,7 @@ class SettingsActivity : AppCompatActivity() {
         SettingPreviews(
             this, prefs,
             palette = { ThemeEngine.resolvePalette(this, prefs) },
-            pageBackground = { b.settingsRoot.background?.constantState?.newDrawable(resources) },
+            pageBackground = { PageBackground.create(ThemeEngine.resolvePalette(this, prefs), prefs) ?: b.settingsRoot.background?.constantState?.newDrawable(resources) },
             folders = { PreviewLibrary.folders },
             videos = { PreviewLibrary.videos }
         )
