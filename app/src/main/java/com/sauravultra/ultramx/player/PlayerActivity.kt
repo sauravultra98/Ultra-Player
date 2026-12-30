@@ -3682,10 +3682,6 @@ class PlayerActivity : AppCompatActivity() {
     private fun showBarCustomizeDialog(isTopBar: Boolean) {
         val d = resources.displayMetrics.density
         val title = if (isTopBar) "Customize Title Bar" else "Customize Progress Bar"
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((2 * d).toInt(), 0, (2 * d).toInt(), 0)
-        }
         val resetters = mutableListOf<() -> Unit>()
 
         // Icon Pack selector row (Stock / Plumpy / Colorful / Accent)
@@ -3849,27 +3845,6 @@ class PlayerActivity : AppCompatActivity() {
             return cell
         }
 
-        fun addSliderPair(left: LinearLayout, right: LinearLayout?) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-            }
-            left.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = if (right != null) (8 * d).toInt() else 0
-            }
-            row.addView(left)
-            if (right != null) {
-                right.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (8 * d).toInt()
-                }
-                row.addView(right)
-            }
-            body.addView(row)
-        }
-
         fun applyLive() {
             clearLayout.setActive(prefs.clearLensEnabled)
             val unifiedW = prefs.playerSeekWidthPct.coerceIn(50, 100) / 100f
@@ -3970,15 +3945,18 @@ class PlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding((2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (1 * d).toInt(); bottomMargin = (4 * d).toInt() }
+        }
+        // Seven names don't fit side by side on a phone held upright, so the row can be swiped.
+        val catTabs = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = true
+            clipToOutline = true
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 999f * d
                 setColor(ColorUtils.setAlphaComponent(palette.textSecondary, 30))
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 48))
             }
+            addView(catRow)
         }
         val catContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -4571,6 +4549,42 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
         }
+        val sideways = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        // The popup covers and blurs the player, so a small live copy shows the part the open tab changes.
+        val mirror = PlayerMirrorView(
+            this, b.controlsOverlay,
+            maxHeight = (110 * d).toInt(),
+            video = { if (useGlShader) b.glSurfaceView else b.directSurfaceView },
+            parts = {
+                when (activeCat) {
+                    1 -> listOf(b.playerTopBar)
+                    2, 3 -> listOf(b.playerBottomBar)
+                    5 -> listOf(b.playerTopBar, b.centerControls)
+                    6 -> listOf(b.centerControls)
+                    else -> listOf(b.playerTopBar, b.playerBottomBar)
+                }
+            }
+        )
+        // Long tabs scroll below the header, the preview and the tab names, which stay in place.
+        val catScroll = object : android.widget.ScrollView(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val room = (resources.displayMetrics.heightPixels - 120 * d).toInt().coerceAtLeast((80 * d).toInt())
+                val given = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) room else MeasureSpec.getSize(heightMeasureSpec)
+                val mode = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.EXACTLY else MeasureSpec.AT_MOST
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(minOf(given, room), mode))
+            }
+        }.apply {
+            isScrollbarFadingEnabled = false
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength((18 * d).toInt())
+            scrollBarStyle = View.SCROLLBARS_OUTSIDE_INSET
+            addView(catContainer)
+        }
+        fun showActiveTab(smooth: Boolean) = catTabs.post {
+            val tab = catViews[activeCat]
+            val x = (tab.left - (catTabs.width - tab.width) / 2).coerceAtLeast(0)
+            if (smooth) catTabs.smoothScrollTo(x, 0) else catTabs.scrollTo(x, 0)
+        }
         catNames.forEachIndexed { idx, label ->
             val tv = TextView(this).apply {
                 text = label
@@ -4578,13 +4592,17 @@ class PlayerActivity : AppCompatActivity() {
                 minHeight = (38 * d).toInt()
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 gravity = Gravity.CENTER
-                setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                maxLines = 1
+                setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
                     activeCat = idx
                     prefs.playerCustomizeTab = idx
                     styleCatTabs(idx)
                     buildCat(idx)
+                    catScroll.scrollTo(0, 0)
+                    showActiveTab(smooth = true)
+                    mirror.refresh()
                 }
             }
             catViews.add(tv)
@@ -4592,8 +4610,6 @@ class PlayerActivity : AppCompatActivity() {
         }
         styleCatTabs(activeCat)
         buildCat(activeCat)
-        body.addView(catRow)
-        body.addView(catContainer)
 
         val dialog = android.app.Dialog(this)
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -4694,30 +4710,34 @@ class PlayerActivity : AppCompatActivity() {
             setOnClickListener { dialog.dismiss() }
         })
 
-        // The popup covers and blurs the player, so a small live copy of it shows every change.
-        val mirror = PlayerMirrorView(
-            this, b.controlsOverlay,
-            video = { if (useGlShader) b.glSurfaceView else b.directSurfaceView },
-            parts = { listOf(b.playerTopBar, b.centerControls, b.playerBottomBar) }
-        )
-        val sideways = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        fun addControls(to: LinearLayout) {
+            to.addView(catTabs, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (1 * d).toInt()
+                bottomMargin = (4 * d).toInt()
+            })
+            // The weight lets it shrink to the space that is left.
+            to.addView(catScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
         if (sideways) {
             val controls = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(topHeader)
-                addView(body)
+                addControls(this)
             }
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
-            card.addView(mirror, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.62f).apply { marginEnd = (14 * d).toInt() })
+            card.addView(mirror, LinearLayout.LayoutParams((200 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (14 * d).toInt() })
             card.addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
             card.addView(topHeader)
             card.addView(mirror, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (8 * d).toInt() })
-            card.addView(body)
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (8 * d).toInt()
+            })
+            addControls(card)
         }
         dialog.setContentView(card)
         setControlsVisible(true)
@@ -4730,6 +4750,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         dialog.show()
+        showActiveTab(smooth = false)
         dialog.window?.setLayout(
             if (sideways) (resources.displayMetrics.widthPixels * 0.94f).toInt().coerceAtMost((860 * d).toInt())
             else (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((560 * d).toInt()),

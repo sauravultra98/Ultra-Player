@@ -20,11 +20,13 @@ import android.view.ViewOutlineProvider
 /**
  * Small live copy of the player: the current video frame, including its glass, with the real controls on top.
  * Upright, only the strips around [parts] are shown so the controls stay large enough to judge.
+ * It never gets taller than [maxHeight]; it becomes narrower instead.
  */
 @SuppressLint("ViewConstructor")
 internal class PlayerMirrorView(
     context: Context,
     private val controls: View,
+    private val maxHeight: Int,
     private val video: () -> View,
     private val parts: () -> List<View>
 ) : View(context) {
@@ -80,7 +82,7 @@ internal class PlayerMirrorView(
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val areas = strips.ifEmpty { findStrips() }
         val h = if (areas.isEmpty()) w * 9 / 16 else areas.sumOf { it.height() } * w / controls.width
-        setMeasuredDimension(w, h)
+        if (h > maxHeight) setMeasuredDimension(w * maxHeight / h, maxHeight) else setMeasuredDimension(w, h)
     }
 
     fun refresh() {

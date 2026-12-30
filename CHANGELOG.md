@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.30.2
+- Player customize popup: the settings now scroll, so everything on the Icons tab can be reached.
+- The live preview there is much smaller and shows only the part you are changing.
+- The tab names are readable again. Swipe the row to see them all.
+
 ## v1.30.1
 - New background choice in Themes > Background: Blur. Frosted glass cards and bars on a calm page, without the colour glow.
 - Blur is neutral by default. Pick a colour or move Color Tint to add some.
