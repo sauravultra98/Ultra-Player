@@ -124,18 +124,23 @@ abstract class ClearFolderVH(
     }
 }
 
-/** One large cover that melts into its own colour, with the folder name, two more thumbnails and a play button. */
+/** One large cover with the folder name on a glass plate, two more thumbnails and a play button. */
 class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: FolderCardActions) :
     ClearFolderVH(shell(parent, 14f, RADIUS), prefs, actions) {
 
     private val cover = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     private val fade = View(context)
+    /** The picture as seen on the card. The plate bends this, so its text stays readable on bright pictures. */
+    private val scene = FrameLayout(context).apply {
+        addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
+        addView(fade, FrameLayout.LayoutParams(MATCH, MATCH))
+    }
     private val meta = ClearLensKit.label(context, 12.5f, Color.argb(208, 255, 255, 255))
     private val stripBack = stripThumb()
     private val stripFront = stripThumb()
     private val strip = FrameLayout(context).apply {
         addView(stripBack, FrameLayout.LayoutParams(px(50f), px(34f)))
-        addView(stripFront, FrameLayout.LayoutParams(px(50f), px(34f)).apply { marginStart = px(36f) })
+        addView(stripFront, FrameLayout.LayoutParams(px(50f), px(34f)).apply { marginStart = px(28f) })
     }
     private val playButton = ImageView(context).apply {
         setImageResource(R.drawable.ic_play)
@@ -144,23 +149,24 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         setPadding(px(14f), px(14f), px(14f), px(14f))
     }
     override val menuButton = ClearLensKit.menuIcon(context, Color.WHITE, 10f)
+    private val plate = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(nameRow, LinearLayout.LayoutParams(WRAP, WRAP))
+        addView(meta, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = px(3f) })
+    }
 
     init {
-        card.addView(cover, FrameLayout.LayoutParams(MATCH, MATCH))
-        card.addView(fade, FrameLayout.LayoutParams(MATCH, MATCH))
-        val texts = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(nameRow, LinearLayout.LayoutParams(WRAP, WRAP))
-            addView(meta, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = px(5f) })
-        }
+        card.addView(scene, FrameLayout.LayoutParams(MATCH, MATCH))
+        // The plate hugs its text; the holder takes the free width and stops long names there.
+        val plateHolder = FrameLayout(context).apply { addView(plate, FrameLayout.LayoutParams(WRAP, WRAP)) }
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(texts, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(strip, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(10f) })
-            addView(playButton, LinearLayout.LayoutParams(px(52f), px(52f)).apply { marginStart = px(12f) })
+            addView(plateHolder, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(strip, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = px(8f) })
+            addView(playButton, LinearLayout.LayoutParams(px(52f), px(52f)).apply { marginStart = px(10f) })
         }
         card.addView(row, FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM).apply {
-            setMargins(px(18f), 0, px(14f), px(14f))
+            setMargins(px(PLATE_GAP), 0, px(14f), px(PLATE_GAP))
         })
         card.addView(menuButton, FrameLayout.LayoutParams(px(40f), px(40f), Gravity.TOP or Gravity.END))
     }
@@ -168,8 +174,8 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
     override fun show(folder: VideoFolder, videos: List<VideoItem>, collapsed: Boolean, textScale: Float) {
         val h = if (collapsed) px(76f) else px(212f * heightScale()).coerceAtLeast(px(128f))
         card.layoutParams = card.layoutParams.apply { height = h }
-        // The fade is solid below 86% of the card, so the image can stop there and keep a wider crop.
-        cover.layoutParams = (cover.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = if (collapsed) 0 else (h * 0.13f).toInt() }
+        val padV = px(if (collapsed) 6f else 9f)
+        plate.setPadding(px(14f), padV, px(14f), padV)
         (menuButton.layoutParams as FrameLayout.LayoutParams).apply {
             gravity = (if (collapsed) Gravity.CENTER_VERTICAL else Gravity.TOP) or Gravity.END
             topMargin = if (collapsed) 0 else px(12f)
@@ -181,19 +187,24 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         playButton.visibility = if (collapsed || videos.isEmpty()) View.GONE else View.VISIBLE
         playButton.setOnClickListener { play(folder) }
 
-        // Tall enough cards have room beside the title for the extra thumbnails.
-        strip.visibility = if (collapsed || videos.size < 3) View.GONE else View.VISIBLE
+        // The extra thumbnails give way when the name and details need the room.
+        plate.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val cardWidth = card.width.takeIf { it > 0 } ?: (context.resources.displayMetrics.widthPixels - px(28f))
+        val fits = plate.measuredWidth <= cardWidth - px(PLATE_GAP + 8f + 78f + 10f + 52f + 14f)
+        strip.visibility = if (collapsed || videos.size < 3 || !fits) View.GONE else View.VISIBLE
         cover.setImageDrawable(null)
         stripBack.setImageDrawable(null)
         stripFront.setImageDrawable(null)
         paintFade(ClearLensKit.COVER_BASE, collapsed)
         playButton.background = ClearLensKit.accentPlay(glass(playButton), accent, px(6f))
         menuButton.background = glass(menuButton)
+        plate.background = glass(plate, scene, RADIUS - PLATE_GAP, shade = 0.22f, softenDp = 4f)
         videos.firstOrNull()?.let { video ->
             loadArt(video) { art ->
                 cover.setImageBitmap(art.image)
                 paintFade(art.tint, collapsed)
                 playButton.invalidate()
+                plate.invalidate()
                 (menuButton.background as? FrostedGlassBackdropDrawable)?.forceRefresh()
             }
         }
@@ -206,13 +217,13 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
     private fun paintFade(tint: Int, collapsed: Boolean) {
         card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(tint))
         fade.background = if (collapsed) CoverFadeDrawable(tint, RADIUS * d, d, edge(), from = -0.9f, to = 1.15f)
-        else CoverFadeDrawable(tint, RADIUS * d, d, edge())
+        else CoverFadeDrawable(tint, RADIUS * d, d, edge(), from = 0.36f, to = 1f)
     }
 
-    private fun glass(target: View) = FrostedGlassBackdropDrawable(
+    private fun glass(target: View, source: View = cover, radiusDp: Float = 99f, shade: Float = 0.24f, softenDp: Float = 3f) = FrostedGlassBackdropDrawable(
         targetView = target,
-        backdropSourceProvider = { cover },
-        cornerRadiusPx = 99f * d,
+        backdropSourceProvider = { source },
+        cornerRadiusPx = radiusDp * d,
         tintTop = Color.TRANSPARENT,
         tintBottom = Color.TRANSPARENT,
         strokeColor = Color.TRANSPARENT,
@@ -221,8 +232,8 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
         liquidGlass = true,
         glassIntensity = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f,
         glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f,
-        clearShade = 0.24f,
-        clearSoftenDp = 3f
+        clearShade = shade,
+        clearSoftenDp = softenDp
     )
 
     private fun stripThumb() = ClearLensKit.thumb(context, 9f).apply {
@@ -231,6 +242,7 @@ class CinemaFolderVH(parent: ViewGroup, prefs: PreferencesManager, actions: Fold
 
     private companion object {
         const val RADIUS = 28f
+        const val PLATE_GAP = 10f
     }
 }
 
