@@ -153,14 +153,46 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    private val customIcons = mutableMapOf<String, Pair<String, android.graphics.Bitmap>>()
+
     private fun loadCustomIconDrawable(key: String): android.graphics.drawable.Drawable? {
         val uriStr = prefs.getPlayerCustomIconUri(key) ?: return null
-        return runCatching {
-            contentResolver.openInputStream(Uri.parse(uriStr))?.use { stream ->
-                val bmp = android.graphics.BitmapFactory.decodeStream(stream) ?: return null
-                android.graphics.drawable.BitmapDrawable(resources, bmp)
-            }
-        }.getOrNull()
+        val bitmap = customIcons[key]?.takeIf { it.first == uriStr }?.second ?: runCatching {
+            val uri = Uri.parse(uriStr)
+            val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, options) }
+            options.inSampleSize = 1
+            while (maxOf(options.outWidth, options.outHeight) / (options.inSampleSize * 2) >= 384) options.inSampleSize *= 2
+            options.inJustDecodeBounds = false
+            contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, options) }
+        }.getOrNull()?.also { customIcons[key] = uriStr to it } ?: return null
+        return android.graphics.drawable.BitmapDrawable(resources, bitmap)
+    }
+
+    /** The icons to the right of the title, which can have a pack of their own. */
+    private val titleRightKeys = listOf("decoder", "pip_window", "filters", "audio", "subtitles", "pip")
+
+    /** The icon's own pack, else that of its group, else the one for all icons. */
+    private fun iconPackFor(key: String): Int {
+        val own = prefs.getPlayerIconPackOverride(key)
+        if (own >= 0) return own
+        val group = if (key in titleRightKeys) prefs.playerTitleRightPack else -1
+        return if (group >= 0) group else prefs.playerIconPack
+    }
+
+    private fun showPlayIcon(playing: Boolean) {
+        val custom = loadCustomIconDrawable("play_pause")
+        val pack = iconPackFor("play_pause")
+        b.btnPlayPause.setImageDrawable(
+            custom ?: PlayerIconPack.getDrawable(
+                this,
+                if (playing) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY,
+                pack,
+                palette.primary,
+                if (playing) R.drawable.ic_pause else R.drawable.ic_play
+            )
+        )
+        if (custom == null && pack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
     }
 
     private val externalSubLauncher = registerForActivityResult(
@@ -321,15 +353,7 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             PlaybackLogger.log(this@PlayerActivity, "onIsPlayingChanged isPlaying=$isPlaying pos=${exoPlayer?.currentPosition}")
-            b.btnPlayPause.setImageDrawable(
-                PlayerIconPack.getDrawable(
-                    this@PlayerActivity,
-                    if (isPlaying) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY,
-                    prefs.playerIconPack,
-                    palette.primary,
-                    if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                )
-            )
+            showPlayIcon(isPlaying)
             applyPlayerIconPadding()
             if (isInPictureInPictureMode) updatePipParams()
         }
@@ -693,15 +717,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!sameVideo) {
             loadCurrentMedia()
         } else {
-            b.btnPlayPause.setImageDrawable(
-                PlayerIconPack.getDrawable(
-                    this@PlayerActivity,
-                    if (p.isPlaying) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY,
-                    prefs.playerIconPack,
-                    palette.primary,
-                    if (p.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                )
-            )
+            showPlayIcon(p.isPlaying)
             applyPlayerIconPadding()
         }
     }
@@ -1883,7 +1899,7 @@ class PlayerActivity : AppCompatActivity() {
             b.btnPlayPause.setPadding(pad, pad, pad, pad)
         }
         val haloInset = if (liquidGlass) (11 * d).toInt() else (12 * d).toInt()
-        val isColoredPack = prefs.playerIconPack == 2 || prefs.playerIconPack == 3
+        val isColoredPack = iconPackFor("play_pause") in 2..3
         b.btnPlayPause.background = if (isColoredPack) {
             android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -1900,7 +1916,8 @@ class PlayerActivity : AppCompatActivity() {
                 setLayerInset(1, haloInset, haloInset, haloInset, haloInset)
             }
         }
-        if (prefs.playerIconPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
+        if (iconPackFor("play_pause") == 0 && prefs.getPlayerCustomIconUri("play_pause") == null) b.btnPlayPause.setColorFilter(Color.WHITE)
+        else b.btnPlayPause.clearColorFilter()
         b.btnPlayPause.elevation = if (isColoredPack) 0f else 2f * d
 
         applyDecoderButtonStyle()
@@ -3011,8 +3028,7 @@ class PlayerActivity : AppCompatActivity() {
             b.osdVerticalIcon.clearColorFilter()
         } else {
             b.osdVerticalIcon.setImageResource(iconRes)
-            val osdPack = prefs.getPlayerIconPackOverride(osdKey).let { if (it in 0..3) it else prefs.playerIconPack }
-            val osdTint = when (osdPack) {
+            val osdTint = when (iconPackFor(osdKey)) {
                 2 -> if (osdKey == "brightness") Color.parseColor("#FBBF24") else Color.parseColor("#38BDF8")
                 3 -> palette.primary
                 else -> Color.WHITE
@@ -3045,9 +3061,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerIconPack() {
-        val pack = prefs.playerIconPack.coerceIn(0, 4)
         val accent = palette.primary
-        fun effectivePack(key: String): Int = prefs.getPlayerIconPackOverride(key).let { if (it in 0..4) it else pack }
         val map = listOf(
             Triple(b.btnBack, Pair("back", PlayerIconPack.IconType.BACK), R.drawable.ic_back),
             Triple(b.btnPipWindow, Pair("pip_window", PlayerIconPack.IconType.PIP), R.drawable.ic_pip),
@@ -3067,24 +3081,13 @@ class PlayerActivity : AppCompatActivity() {
                 iv.setImageDrawable(customDr)
                 iv.clearColorFilter()
             } else {
-                val p = effectivePack(key)
+                val p = iconPackFor(key)
                 iv.setImageDrawable(PlayerIconPack.getDrawable(this, type, p, accent, stockRes))
                 if (p == 0) iv.setColorFilter(Color.WHITE) else iv.clearColorFilter()
             }
         }
         applyTitleBarIconsVisibility()
-        val playing = exoPlayer?.isPlaying == true
-        val customPlay = loadCustomIconDrawable("play_pause")
-        if (customPlay != null) {
-            b.btnPlayPause.setImageDrawable(customPlay)
-            b.btnPlayPause.clearColorFilter()
-        } else {
-            val playType = if (playing) PlayerIconPack.IconType.PAUSE else PlayerIconPack.IconType.PLAY
-            val playStock = if (playing) R.drawable.ic_pause else R.drawable.ic_play
-            val playPack = effectivePack("play_pause")
-            b.btnPlayPause.setImageDrawable(PlayerIconPack.getDrawable(this, playType, playPack, accent, playStock))
-            if (playPack == 0) b.btnPlayPause.setColorFilter(Color.WHITE) else b.btnPlayPause.clearColorFilter()
-        }
+        showPlayIcon(exoPlayer?.isPlaying == true)
         applyDecoderButtonStyle()
         applyPlayerIconPadding()
     }
@@ -3100,7 +3103,6 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun applyDecoderButtonStyle() {
         val d = resources.displayMetrics.density
-        val pack = prefs.playerIconPack.coerceIn(0, 4)
         val liquidGlass = prefs.playerLiquidGlassActive
         val borderAlpha = prefs.playerBarBorderAlpha.coerceIn(0, 200)
         val titleIconSz = (prefs.playerTitleIconSizeDp.coerceIn(28, 72) * d).toInt()
@@ -3122,7 +3124,8 @@ class PlayerActivity : AppCompatActivity() {
                 ColorUtils.setAlphaComponent(Color.WHITE, effStrokeAlpha)
             )
         }
-        val chipDrawable = PlayerIconPack.getDecoderIconDrawable(label, pack, palette.primary, context = this)
+        val custom = loadCustomIconDrawable("decoder")
+        val chipDrawable = custom ?: PlayerIconPack.getDecoderIconDrawable(label, iconPackFor("decoder"), palette.primary, context = this)
         val topGlyphFrac = (0.58f * innerScale).coerceIn(0.32f, 1.35f)
         val inset = ((titleIconSz * (1f - topGlyphFrac)) * 0.5f).toInt()
         b.btnDecoder.backgroundTintList = null
@@ -3133,7 +3136,13 @@ class PlayerActivity : AppCompatActivity() {
         b.btnDecoder.text = label
         val circle = if (prefs.clearLensEnabled) actionCircle(d) else frostCircle
         b.btnDecoder.background = android.graphics.drawable.LayerDrawable(arrayOf(circle, chipDrawable)).apply {
-            setLayerInset(1, inset, inset, inset, inset)
+            // An own picture keeps its shape; the drawn chips are square.
+            val w = custom?.intrinsicWidth?.coerceAtLeast(1) ?: 1
+            val h = custom?.intrinsicHeight?.coerceAtLeast(1) ?: 1
+            val room = titleIconSz - 2 * inset
+            val x = inset + (room - room * w / maxOf(w, h)) / 2
+            val y = inset + (room - room * h / maxOf(w, h)) / 2
+            setLayerInset(1, x, y, x, y)
         }
     }
 
@@ -3232,7 +3241,7 @@ class PlayerActivity : AppCompatActivity() {
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         val showCore = prefs.playerPlayCoreEnabled
-        val playPack = prefs.getPlayerIconPackOverride("play_pause").let { if (it in 0..4) it else prefs.playerIconPack }
+        val playPack = iconPackFor("play_pause")
         val effectivePlayPad = if (playPack == 0) (if (prefs.clearLensEnabled) (playSz * 0.28f).toInt() else (14 * d).toInt()) else if (playPack == 1) 0 else playPadPx
         if (rawPlay != null) {
             b.btnPlayPause.setPadding(effectivePlayPad, effectivePlayPad, effectivePlayPad, effectivePlayPad)
@@ -3684,30 +3693,32 @@ class PlayerActivity : AppCompatActivity() {
         val title = if (isTopBar) "Customize Title Bar" else "Customize Progress Bar"
         val resetters = mutableListOf<() -> Unit>()
 
-        // Icon Pack selector row (Stock / Plumpy / Colorful / Accent)
-        val packRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (4 * d).toInt() }
-        }
-        packRow.addView(TextView(this).apply {
-            text = "Icons:"
-            textSize = 11f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(palette.textSecondary)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (6 * d).toInt() }
-        })
-        val packChips = mutableListOf<TextView>()
-        fun stylePackChips() {
-            val active = prefs.playerIconPack.coerceIn(0, 4)
-            packChips.forEachIndexed { idx, tv ->
-                val sel = idx == active
+        /** A caption and a row of icon packs to pick from. */
+        fun packChooser(caption: String, options: List<Pair<Int, String>>, current: () -> Int, pick: (Int) -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (2 * d).toInt(), 0, (4 * d).toInt())
+            addView(TextView(this@PlayerActivity).apply {
+                text = caption
+                textSize = 11f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(palette.textSecondary)
+                setPadding(0, 0, 0, (4 * d).toInt())
+            })
+            val row = LinearLayout(this@PlayerActivity)
+            val chips = options.map { (pack, label) ->
+                TextView(this@PlayerActivity).apply {
+                    text = label
+                    contentDescription = "$caption: $label"
+                    textSize = 10.5f
+                    maxLines = 1
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+                    tag = pack
+                }
+            }
+            fun style() = chips.forEach { tv ->
+                val sel = tv.tag == current()
                 tv.setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 tv.background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 999f * d
@@ -3715,32 +3726,18 @@ class PlayerActivity : AppCompatActivity() {
                     setStroke(1, if (sel) ColorUtils.setAlphaComponent(Color.WHITE, 72) else ColorUtils.setAlphaComponent(palette.textPrimary, 40))
                 }
             }
-        }
-        PlayerIconPack.PACK_LABELS.forEachIndexed { idx, label ->
-            val tv = TextView(this).apply {
-                text = label
-                textSize = 10f
-                maxLines = 1
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                gravity = Gravity.CENTER
-                setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx < PlayerIconPack.PACK_LABELS.lastIndex) marginEnd = (4 * d).toInt()
-                }
-                setOnClickListener {
-                    prefs.playerIconPack = idx
-                    stylePackChips()
+            chips.forEachIndexed { i, tv ->
+                tv.setOnClickListener {
+                    pick(tv.tag as Int)
+                    style()
                     applyPlayerIconPack()
                 }
+                row.addView(tv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i < chips.lastIndex) marginEnd = (4 * d).toInt()
+                })
             }
-            packChips.add(tv)
-            packRow.addView(tv)
-        }
-        stylePackChips()
-        resetters.add {
-            prefs.playerIconPack = 0
-            stylePackChips()
-            applyPlayerIconPack()
+            style()
+            addView(row)
         }
 
         fun makeSliderCell(
@@ -4056,7 +4053,7 @@ class PlayerActivity : AppCompatActivity() {
                     val titleToggles = listOf(
                         "pip_window" to "PiP Win",
                         "audio" to "Audio",
-                        "pip" to "PiP",
+                        "pip" to "Aspect",
                         "filters" to "Filters",
                         "subtitles" to "Subs",
                         "decoder" to "Decoder"
@@ -4264,8 +4261,15 @@ class PlayerActivity : AppCompatActivity() {
                     )
                 }
                 5 -> {
-                    (packRow.parent as? android.view.ViewGroup)?.removeView(packRow)
-                    catContainer.addView(packRow)
+                    var refreshPackBtn = {}
+                    val packs = PlayerIconPack.PACK_LABELS.mapIndexed { i, label -> i to label }
+                    catContainer.addView(packChooser("All icons", packs, { prefs.playerIconPack }) { prefs.playerIconPack = it })
+                    catContainer.addView(packChooser("Icons right of the title", listOf(-1 to "Same") + packs, { prefs.playerTitleRightPack }) {
+                        prefs.playerTitleRightPack = it
+                        // The whole group changes, also icons that had a pack of their own.
+                        titleRightKeys.forEach { key -> prefs.setPlayerIconPackOverride(key, -1) }
+                        refreshPackBtn()
+                    })
                     addCatPair(
                         makeSliderCell("Title Icon Size", 28, 72, prefs.playerTitleIconSizeDp, 38, " dp") {
                             prefs.playerTitleIconSizeDp = it; applyLive()
@@ -4313,8 +4317,8 @@ class PlayerActivity : AppCompatActivity() {
                         }
                     )
                     val perIcons = listOf(
-                        "back" to "Back", "pip_window" to "PiP Win", "audio" to "Audio",
-                        "pip" to "PiP", "filters" to "Filters", "subtitles" to "Subs",
+                        "back" to "Back", "decoder" to "HW / SW", "pip_window" to "PiP Win", "audio" to "Audio",
+                        "pip" to "Aspect", "filters" to "Filters", "subtitles" to "Subs",
                         "prev" to "Prev", "rew10" to "Rew10", "play_pause" to "Play",
                         "fwd10" to "Fwd10", "next" to "Next", "brightness" to "Bright", "volume" to "Vol"
                     )
@@ -4370,7 +4374,8 @@ class PlayerActivity : AppCompatActivity() {
                             val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
                             prefs.setPlayerCustomIconUri(key, null)
                             prefs.setPlayerIconPackOverride(key, -1)
-                            applyLive()
+                            refreshPackBtn()
+                            applyPlayerIconPack()
                         }
                     }
                     val packShort = mapOf(-1 to "Auto", 0 to "Stock", 1 to "Plumpy", 2 to "Color", 3 to "Accent", 4 to "iOS")
@@ -4387,7 +4392,7 @@ class PlayerActivity : AppCompatActivity() {
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { marginEnd = (5 * d).toInt() }
-                        fun refreshPackBtn() {
+                        refreshPackBtn = {
                             val key = perIcons[iconSpinner.selectedItemPosition.coerceIn(0, perIcons.lastIndex)].first
                             val ov = prefs.getPlayerIconPackOverride(key)
                             text = packShort[ov] ?: "Auto"
@@ -4404,7 +4409,7 @@ class PlayerActivity : AppCompatActivity() {
                             prefs.setPlayerCustomIconUri(key, null)
                             prefs.setPlayerIconPackOverride(key, next)
                             refreshPackBtn()
-                            applyLive()
+                            applyPlayerIconPack()
                         }
                         resetters.add { refreshPackBtn() }
                     }

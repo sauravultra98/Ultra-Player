@@ -612,6 +612,11 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt("player_icon_pack", 0).coerceIn(0, 4)
         set(value) = prefs.edit().putInt("player_icon_pack", value.coerceIn(0, 4)).apply()
 
+    // Own pack for the icons to the right of the player title; -1 = same as playerIconPack.
+    var playerTitleRightPack: Int
+        get() = prefs.getInt("player_title_right_pack", -1).coerceIn(-1, 4)
+        set(value) = prefs.edit().putInt("player_title_right_pack", value.coerceIn(-1, 4)).apply()
+
     var playerIconInnerScalePct: Int
         get() = prefs.getInt("player_icon_inner_scale_pct", 100).coerceIn(50, 200)
         set(value) = prefs.edit().putInt("player_icon_inner_scale_pct", value.coerceIn(50, 200)).apply()

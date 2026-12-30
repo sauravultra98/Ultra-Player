@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.30.3
+- Player > Customize > Icons: choose a separate icon pack for all icons to the right of the title.
+- The HW / SW button can be customized like the other icons: its own pack or your own picture. It now also follows the iOS pack.
+- Changing the pack of a single icon shows right away.
+- The Play button keeps its own pack or picture when you play or pause.
+
 ## v1.30.2
 - Player customize popup: the settings now scroll, so everything on the Icons tab can be reached.
 - The live preview there is much smaller and shows only the part you are changing.

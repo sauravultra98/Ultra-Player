@@ -427,7 +427,7 @@ object PlayerIconPack {
                 }
             }
         }
-        return LayeredDecoderChipDrawable(label, pack.coerceIn(0, 3), accentColor)
+        return LayeredDecoderChipDrawable(label, pack.coerceIn(0, 4), accentColor)
     }
 
     private class LayeredDecoderChipDrawable(
@@ -492,6 +492,10 @@ object PlayerIconPack {
                 strokePaint.color = Color.WHITE
                 strokePaint.strokeWidth = 1.7f
                 canvas.drawRoundRect(bodyRect, 2.4f, 2.4f, strokePaint)
+            } else if (packStyle == 4) {
+                fillPaint.shader = null
+                fillPaint.color = Color.WHITE
+                canvas.drawRoundRect(bodyRect, 3.6f, 3.6f, fillPaint)
             } else {
                 fillPaint.shader = LinearGradient(5.5f, 5.5f, 18.5f, 18.5f, chipColors, null, Shader.TileMode.CLAMP)
                 canvas.drawRoundRect(bodyRect, 2.6f, 2.6f, fillPaint)
@@ -503,7 +507,7 @@ object PlayerIconPack {
                 }
             }
 
-            txtPaint.color = if (packStyle == 1) Color.parseColor("#1E293B") else Color.WHITE
+            txtPaint.color = if (packStyle == 1 || packStyle == 4) Color.parseColor("#1E293B") else Color.WHITE
             txtPaint.textSize = when (label.length) {
                 1, 2 -> 6.0f
                 else -> 4.9f
