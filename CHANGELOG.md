@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.31.2
+- The player's customize popup is much smaller. The tab names sit in two short rows with Reset and Done beside them, and it covers less of the video.
+- All tab names are visible at once, also when the phone is upright.
+- Seekbar tab: thumb and style choices take one line each.
+
 ## v1.31.1
 - Seek bar Color Glow has a new look: your accent colour turning white at the end, with a soft light behind it. No dot, and it no longer moves.
 - Less heat and battery use: videos without a filter are drawn in a much lighter way, also with glass switched on.

@@ -4096,22 +4096,15 @@ class PlayerActivity : AppCompatActivity() {
         // Category tabs so only a compact set of controls shows at once (persisted across opens)
         val catNames = listOf("Bars", "Title", "Progress", "Seekbar", "Liquid", "Icons", "Play Core")
         var activeCat = prefs.playerCustomizeTab.coerceIn(0, 6)
-        val catRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        // Two short rows, so all names are visible without swiping and the popup can stay narrow.
+        val catTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding((2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
-        }
-        // Seven names don't fit side by side on a phone held upright, so the row can be swiped.
-        val catTabs = android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            isFillViewport = true
-            clipToOutline = true
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 999f * d
+                cornerRadius = 18f * d
                 setColor(ColorUtils.setAlphaComponent(palette.textSecondary, 30))
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 48))
             }
-            addView(catRow)
         }
         val catContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -4283,21 +4276,24 @@ class PlayerActivity : AppCompatActivity() {
                     )
                 }
                 3 -> {
-                    catContainer.addView(TextView(this).apply {
-                        text = "Thumb Style"
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textSecondary)
-                        setPadding((2 * d).toInt(), (4 * d).toInt(), 0, (4 * d).toInt())
-                    })
+                    fun captioned(caption: String, chips: View) = LinearLayout(this).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, (3 * d).toInt(), 0, (3 * d).toInt())
+                        addView(TextView(this@PlayerActivity).apply {
+                            text = caption
+                            textSize = 11f
+                            maxLines = 1
+                            minWidth = (46 * d).toInt()
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(palette.textSecondary)
+                            setPadding((2 * d).toInt(), 0, (6 * d).toInt(), 0)
+                        })
+                        addView(chips, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    }
                     val thumbNames = listOf("Stock", "Dot", "Pill", "Ring", "Glow", "None")
                     val thumbRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { bottomMargin = (8 * d).toInt() }
                     }
                     val thumbViews = mutableListOf<TextView>()
                     fun refreshThumbs(sel: Int) {
@@ -4316,7 +4312,8 @@ class PlayerActivity : AppCompatActivity() {
                             textSize = 10.5f
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding((8 * d).toInt(), (7 * d).toInt(), (8 * d).toInt(), (7 * d).toInt())
+                            maxLines = 1
+                            setPadding((3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt())
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                                 if (idx < thumbNames.lastIndex) marginEnd = (4 * d).toInt()
                             }
@@ -4331,22 +4328,12 @@ class PlayerActivity : AppCompatActivity() {
                     }
                     refreshThumbs(prefs.playerSeekThumbStyle)
                     resetters.add { refreshThumbs(prefs.playerSeekThumbStyle) }
-                    catContainer.addView(thumbRow)
+                    catContainer.addView(captioned("Thumb", thumbRow))
 
-                    catContainer.addView(TextView(this).apply {
-                        text = "Seek Bar Style"
-                        textSize = 11f
-                        setTypeface(null, android.graphics.Typeface.BOLD)
-                        setTextColor(palette.textSecondary)
-                        setPadding((2 * d).toInt(), (2 * d).toInt(), 0, (4 * d).toInt())
-                    })
                     val barStyles = listOf(0 to "Classic", 5 to "Segments", 6 to "Liquid", 7 to "Color Glow")
                     val barScroll = android.widget.HorizontalScrollView(this).apply {
                         isHorizontalScrollBarEnabled = false
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
+                        isFillViewport = true
                     }
                     val barRow = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -4369,11 +4356,12 @@ class PlayerActivity : AppCompatActivity() {
                             textSize = 10.5f
                             setTypeface(null, android.graphics.Typeface.BOLD)
                             gravity = Gravity.CENTER
-                            setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                            maxLines = 1
+                            setPadding((8 * d).toInt(), (7 * d).toInt(), (8 * d).toInt(), (7 * d).toInt())
                             layoutParams = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply { if (idx < barStyles.lastIndex) marginEnd = (5 * d).toInt() }
+                                LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                            ).apply { if (idx < barStyles.lastIndex) marginEnd = (4 * d).toInt() }
                             setOnClickListener {
                                 prefs.playerSeekBarStyle = style
                                 refreshBars(style)
@@ -4386,7 +4374,7 @@ class PlayerActivity : AppCompatActivity() {
                     barScroll.addView(barRow)
                     refreshBars(prefs.playerSeekBarStyle)
                     resetters.add { refreshBars(prefs.playerSeekBarStyle) }
-                    catContainer.addView(barScroll)
+                    catContainer.addView(captioned("Style", barScroll))
 
                     val chapterRow = ToggleRow(this, "Chapters on Seekbar", palette, textSp = 12f, read = { prefs.playerShowChapters }) { on ->
                         prefs.playerShowChapters = on
@@ -4753,44 +4741,44 @@ class PlayerActivity : AppCompatActivity() {
             scrollBarStyle = View.SCROLLBARS_OUTSIDE_INSET
             addView(catContainer)
         }
-        fun showActiveTab(smooth: Boolean) = catTabs.post {
-            val tab = catViews[activeCat]
-            val x = (tab.left - (catTabs.width - tab.width) / 2).coerceAtLeast(0)
-            if (smooth) catTabs.smoothScrollTo(x, 0) else catTabs.scrollTo(x, 0)
+        val tabRows = List(2) {
+            LinearLayout(this).also { row ->
+                catTabs.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
         }
         catNames.forEachIndexed { idx, label ->
             val tv = TextView(this).apply {
                 text = label
-                textSize = 12f
-                minHeight = (38 * d).toInt()
+                textSize = 11.5f
+                minHeight = (31 * d).toInt()
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 gravity = Gravity.CENTER
                 maxLines = 1
-                setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
                     activeCat = idx
                     prefs.playerCustomizeTab = idx
                     styleCatTabs(idx)
                     buildCat(idx)
                     catScroll.scrollTo(0, 0)
-                    showActiveTab(smooth = true)
                     mirror.refresh()
                 }
             }
             catViews.add(tv)
-            catRow.addView(tv)
+            tabRows[idx / 4].addView(tv)
         }
         styleCatTabs(activeCat)
         buildCat(activeCat)
 
         val dialog = android.app.Dialog(this)
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        dialog.setTitle(title)
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
             val bgTop = ColorUtils.setAlphaComponent(
                 if (palette.isDark) Color.parseColor("#181818") else Color.parseColor("#FFFFFF"),
                 if (palette.isDark) 196 else 212
@@ -4809,26 +4797,16 @@ class PlayerActivity : AppCompatActivity() {
             elevation = 6f * d
         }
 
-        val topHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, (4 * d).toInt())
-        }
-        topHeader.addView(TextView(this).apply {
-            text = title
-            textSize = 13.5f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(palette.textPrimary)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        topHeader.addView(TextView(this).apply {
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        buttons.addView(TextView(this).apply {
             text = "↺"
+            contentDescription = "Reset all"
             textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(palette.primary)
-            val sz = (30 * d).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (8 * d).toInt() }
+            val sz = (31 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { bottomMargin = (4 * d).toInt() }
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(ColorUtils.setAlphaComponent(palette.primary, 28))
@@ -4868,13 +4846,14 @@ class PlayerActivity : AppCompatActivity() {
                 applyLive()
             }
         })
-        topHeader.addView(TextView(this).apply {
+        buttons.addView(TextView(this).apply {
             text = "✓"
+            contentDescription = "Done"
             textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            val sz = (30 * d).toInt()
+            val sz = (31 * d).toInt()
             layoutParams = LinearLayout.LayoutParams(sz, sz)
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -4884,9 +4863,14 @@ class PlayerActivity : AppCompatActivity() {
             setOnClickListener { dialog.dismiss() }
         })
 
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(catTabs, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (8 * d).toInt() })
+            addView(buttons)
+        }
+
         fun addControls(to: LinearLayout) {
-            to.addView(catTabs, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (1 * d).toInt()
+            to.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = (4 * d).toInt()
             })
             // The weight lets it shrink to the space that is left.
@@ -4895,15 +4879,13 @@ class PlayerActivity : AppCompatActivity() {
         if (sideways) {
             val controls = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(topHeader)
                 addControls(this)
             }
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
-            card.addView(mirror, LinearLayout.LayoutParams((200 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (14 * d).toInt() })
+            card.addView(mirror, LinearLayout.LayoutParams((160 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (12 * d).toInt() })
             card.addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
-            card.addView(topHeader)
             card.addView(mirror, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -4924,9 +4906,8 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         dialog.show()
-        showActiveTab(smooth = false)
         dialog.window?.setLayout(
-            if (sideways) (resources.displayMetrics.widthPixels * 0.94f).toInt().coerceAtMost((860 * d).toInt())
+            if (sideways) (resources.displayMetrics.widthPixels * 0.94f).toInt().coerceAtMost((580 * d).toInt())
             else (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((560 * d).toInt()),
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         )
