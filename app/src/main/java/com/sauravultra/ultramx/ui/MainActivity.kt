@@ -48,6 +48,7 @@ import com.sauravultra.ultramx.data.FolderCardStyle
 import com.sauravultra.ultramx.data.MediaScanner
 import com.sauravultra.ultramx.data.OtaReleaseInfo
 import com.sauravultra.ultramx.data.SortOrder
+import com.sauravultra.ultramx.data.UnfinishedVideos
 import com.sauravultra.ultramx.data.VideoFolder
 import com.sauravultra.ultramx.data.VideoItem
 import com.sauravultra.ultramx.databinding.ActivityMainBinding
@@ -59,8 +60,10 @@ import com.sauravultra.ultramx.theme.ColorPickerDialogHelper
 import com.sauravultra.ultramx.theme.PageBackground
 import com.sauravultra.ultramx.theme.ThemeEngine
 import com.sauravultra.ultramx.theme.ThemePalette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -371,6 +374,61 @@ class MainActivity : AppCompatActivity() {
         // Do not rescan the entire device every time the app returns to the foreground.
         // Initial discovery happens in onCreate; users can explicitly refresh with pull-to-refresh.
         updateResumeFab()
+        lookForDownloads()
+    }
+
+    private var couldSeeAllFiles: Boolean? = null
+
+    /** Rescans when downloads started or finished in the meantime, or when access to all files was just given. */
+    private fun lookForDownloads() {
+        if (!hasMediaPermission()) return
+        val seesAll = UnfinishedVideos.canSeeAll()
+        val changed = couldSeeAllFiles != null && couldSeeAllFiles != seesAll
+        couldSeeAllFiles = seesAll
+        if (changed) {
+            loadLibrary()
+            return
+        }
+        if (!seesAll && !prefs.allFilesAsked) {
+            prefs.allFilesAsked = true
+            askForAllFiles()
+        }
+        if (!prefs.autoRefreshLibrary || libraryLoadJob?.isActive == true) return
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) { runCatching { UnfinishedVideos.find() }.getOrNull() } ?: return@launch
+            val known = allVideos.mapTo(HashSet()) { it.path }
+            val paths = found.mapTo(HashSet()) { it.file.absolutePath }
+            val gone = allVideos.any { it.title.startsWith(UnfinishedVideos.MARK) && it.path !in paths }
+            if (gone || paths.any { it !in known }) loadLibrary()
+        }
+    }
+
+    private fun askForAllFiles() {
+        ThemeEngine.showStyledDialog(
+            context = this,
+            palette = palette,
+            title = "Show Downloading Videos?",
+            bodyView = TextView(this).apply {
+                text = "Videos that are still downloading have temporary names, and Android hides those from players. " +
+                    "To show them, switch on \"All files access\" for Ultra Player on the next screen.\n\nYou can also do this later in the filter menu."
+                textSize = 14f
+                setTextColor(palette.textSecondary)
+            },
+            positiveText = "Open Settings",
+            onPositive = { openAllFilesSettings() },
+            negativeText = "Not Now"
+        )
+    }
+
+    private fun openAllFilesSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            loadLibrary()
+            return
+        }
+        val own = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
+        runCatching { startActivity(own) }.onFailure {
+            runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+        }
     }
 
     /** The last played video, if it is in [list] and only partly watched. Null hides the "Continue watching" cover. */
@@ -806,6 +864,14 @@ class MainActivity : AppCompatActivity() {
                     loadLibrary()
                 }
             )))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                root.addView(makeGridRow(listOf(
+                    Triple("Show Downloading Videos", UnfinishedVideos.canSeeAll()) {
+                        dialogRef.dismiss()
+                        openAllFilesSettings()
+                    }
+                )))
+            }
 
             addSectionTitle("Fields & Theme")
             root.addView(MaterialSwitch(this).apply {
@@ -3877,8 +3943,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun deleteFolderVideos(folder: VideoFolder) {
-        val uris = folder.videos.map { Uri.parse(it.uriString) }
-        if (uris.isEmpty()) return
+        // Android's delete request only takes videos from its own list and fails on any other file.
+        val (uris, files) = folder.videos.map { Uri.parse(it.uriString) }.partition { it.scheme == "content" }
+        if (uris.isEmpty()) {
+            val deleted = files.count { uri -> runCatching { File(uri.path.orEmpty()).delete() }.getOrDefault(false) }
+            Toast.makeText(this, "Deleted $deleted items", Toast.LENGTH_SHORT).show()
+            loadLibrary()
+            return
+        }
+        if (files.isNotEmpty()) Toast.makeText(this, "Files that are still downloading are kept", Toast.LENGTH_LONG).show()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val pi = MediaStore.createDeleteRequest(contentResolver, uris)
@@ -4906,7 +4979,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun deleteVideo(video: VideoItem) {
         val uri = Uri.parse(video.uriString)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && uri.scheme == "content") {
             val pending = MediaStore.createDeleteRequest(contentResolver, listOf(uri))
             deleteRequestLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
         } else {
@@ -4923,7 +4996,8 @@ class MainActivity : AppCompatActivity() {
                 positiveText = "Delete",
                 onPositive = {
                     try {
-                        contentResolver.delete(uri, null, null)
+                        if (uri.scheme == "content") contentResolver.delete(uri, null, null)
+                        else if (!File(video.path).delete()) Toast.makeText(this, "Delete failed", Toast.LENGTH_SHORT).show()
                         loadLibrary()
                     } catch (e: Exception) {
                         Toast.makeText(this, e.localizedMessage ?: "Delete failed", Toast.LENGTH_SHORT).show()

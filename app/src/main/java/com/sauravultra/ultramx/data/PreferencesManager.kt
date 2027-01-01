@@ -177,6 +177,11 @@ class PreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_CHECK_OTA, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_OTA, value).apply()
 
+    /** The app asks for "All files access" by itself only once. */
+    var allFilesAsked: Boolean
+        get() = prefs.getBoolean("all_files_asked", false)
+        set(value) = prefs.edit().putBoolean("all_files_asked", value).apply()
+
     var autoRefreshLibrary: Boolean
         get() = prefs.getBoolean("auto_refresh_library", true)
         set(value) = prefs.edit().putBoolean("auto_refresh_library", value).apply()

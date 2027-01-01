@@ -132,7 +132,7 @@ object MediaScanner {
 
             // Fallback: pick up very long / large videos (e.g. 8-10h MKV/TS/MP4) indexed under Files
             val seenPaths = videos.mapNotNull { it.path.takeIf { p -> p.isNotBlank() } }.toHashSet()
-            val videoExts = setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "flv", "ts", "3gp", "wmv", "mpg", "mpeg")
+            val videoExts = UnfinishedVideos.videoExts
             val filesUri = MediaStore.Files.getContentUri("external")
             val filesProj = arrayOf(
                 MediaStore.Files.FileColumns._ID,
@@ -194,45 +194,36 @@ object MediaScanner {
                 }
             }
 
-            // Direct scan of Downloads & Movies for ongoing downloads and >5h videos not yet indexed
-            val scanDirs = listOf(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
-            )
-            scanDirs.forEach { dir ->
-                if (dir != null && dir.exists() && dir.canRead()) {
-                    runCatching {
-                        dir.walkTopDown().maxDepth(3).forEach { file ->
-                            if (!file.isFile) return@forEach
-                            val path = file.absolutePath
-                            if (path in seenPaths) return@forEach
-                            val ext = file.extension.lowercase(Locale.ROOT)
-                            if (ext !in videoExts) return@forEach
-                            val sizeBytes = file.length()
-                            if (sizeBytes <= 0L) return@forEach
-                            seenPaths.add(path)
-                            val folderName = file.parentFile?.name ?: dir.name
-                            val (durMs, w, h) = probeVideoMeta(path)
-                            videos.add(
-                                VideoItem(
-                                    id = (path.hashCode().toLong() and 0x7FFFFFFFL).coerceAtLeast(1L),
-                                    title = file.nameWithoutExtension,
-                                    displayName = file.name,
-                                    uriString = Uri.fromFile(file).toString(),
-                                    path = path,
-                                    folderName = folderName,
-                                    bucketId = folderName.lowercase(Locale.ROOT),
-                                    durationMs = durMs,
-                                    sizeBytes = sizeBytes,
-                                    width = w,
-                                    height = h,
-                                    dateAddedSec = file.lastModified() / 1000L,
-                                    mimeType = "video/*"
-                                )
-                            )
-                        }
-                    }
-                }
+            // Straight from the storage: ongoing downloads and >5h videos not yet indexed. They join the folder
+            // that other videos from the same place are in.
+            val folderOf = HashMap<String, Pair<String, String>>()
+            videos.forEach { if (it.path.isNotBlank()) folderOf.putIfAbsent(it.path.substringBeforeLast('/'), it.bucketId to it.folderName) }
+            val storage = Environment.getExternalStorageDirectory()
+            runCatching { UnfinishedVideos.find(storage) }.getOrDefault(emptyList()).forEach { found ->
+                val file = found.file
+                val path = file.absolutePath
+                if (!seenPaths.add(path)) return@forEach
+                val parent = file.parentFile
+                val parentName = if (parent == null || parent == storage) "Internal Storage" else parent.name
+                val (bucketId, folderName) = folderOf[parent?.absolutePath.orEmpty()] ?: (parentName.lowercase(Locale.ROOT) to parentName)
+                val (durMs, w, h) = probeVideoMeta(path)
+                videos.add(
+                    VideoItem(
+                        id = (path.hashCode().toLong() and 0x7FFFFFFFL).coerceAtLeast(1L),
+                        title = (if (found.unfinished) UnfinishedVideos.MARK else "") + found.name.substringBeforeLast('.'),
+                        displayName = found.name,
+                        uriString = Uri.fromFile(file).toString(),
+                        path = path,
+                        folderName = folderName,
+                        bucketId = bucketId,
+                        durationMs = durMs,
+                        sizeBytes = file.length(),
+                        width = w,
+                        height = h,
+                        dateAddedSec = file.lastModified() / 1000L,
+                        mimeType = "video/*"
+                    )
+                )
             }
 
             val sortedVideos = sortVideos(videos, sortOrder)

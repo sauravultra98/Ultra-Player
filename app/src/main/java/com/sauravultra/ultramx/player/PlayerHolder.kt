@@ -478,6 +478,7 @@ object PlayerHolder {
     }
 
     private fun isLikelyOngoingDownload(file: File): Boolean {
+        if (com.sauravultra.ultramx.data.UnfinishedVideos.finalName(file.name) != null) return true
         val ext = file.extension.lowercase()
         if (ext in setOf("part", "tmp", "crdownload", "download", "!ut")) return true
         val len = file.length()

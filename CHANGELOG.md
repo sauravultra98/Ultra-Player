@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.31.4
+- Videos that are still downloading now show up, marked with an arrow in front of the name. For this, allow "All files access" when the app asks, or later with Show Downloading Videos in the filter menu.
+- They are found in every folder, not only in Download and Movies, and the list updates when you come back to the app.
+- Deleting a video that is not in Android's own list no longer fails.
+
 ## v1.31.3
 - Clear Lens player: the circles right beside Play are 15% bigger, so the buttons step down in size from the middle to the outside.
 
