@@ -83,6 +83,14 @@ class PlayerActivity : AppCompatActivity() {
     /** Clear Lens has a larger centre button to fit its glass ring. */
     private fun playButtonPx() =
         ((if (prefs.clearLensEnabled) 86 else 68) * resources.displayMetrics.density * prefs.playerButtonSizeScalePct.coerceIn(70, 200) / 100f).toInt()
+
+    /** In Clear Lens the two buttons beside Play are a step larger than the outer two, but never larger than Play. */
+    private fun sideButtonPx(button: View): Int {
+        val outer = (50 * resources.displayMetrics.density * prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f).toInt()
+        val besidePlay = if (prefs.playerSwapSkipSeek) listOf(b.btnPrevVideo, b.btnNextVideo) else listOf(b.btnRew10, b.btnFwd10)
+        if (!prefs.clearLensEnabled || button !in besidePlay) return outer
+        return (outer * 1.15f).toInt().coerceAtMost(maxOf(outer, playButtonPx()))
+    }
     private val prefs get() = UltraMxApp.instance.prefs
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var audioManager: AudioManager
@@ -2096,10 +2104,8 @@ class PlayerActivity : AppCompatActivity() {
         }
         val playSz = playButtonPx()
         b.btnPlayPause.layoutParams = b.btnPlayPause.layoutParams.apply { width = playSz; height = playSz }
-        val sideBtnScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
-        val transSz = (50 * d * sideBtnScale).toInt()
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
-            tb.layoutParams = tb.layoutParams.apply { width = transSz; height = transSz }
+            tb.layoutParams = tb.layoutParams.apply { width = sideButtonPx(tb); height = width }
         }
         applyPlayerIconPadding()
         applySwapSkipSeek()
@@ -3425,12 +3431,10 @@ class PlayerActivity : AppCompatActivity() {
             }
             applyScaledGlyph(ic, topScale, titleIconSz, 0.58f)
         }
-        val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
-        val transSz = (50 * d * sideScale).toInt()
         listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
             tb.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             tb.background = makeFrostCircle()
-            applyScaledGlyph(tb, sideGlyphScale, transSz, 0.58f)
+            applyScaledGlyph(tb, sideGlyphScale, sideButtonPx(tb), 0.58f)
         }
         val playSz = playButtonPx()
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -4078,12 +4082,10 @@ class PlayerActivity : AppCompatActivity() {
                 width = playSz
                 height = playSz
             }
-            val sideScale = prefs.playerSideBtnSizeScalePct.coerceIn(70, 200) / 100f
-            val transSz = (50 * d * sideScale).toInt()
             listOf(b.btnPrevVideo, b.btnRew10, b.btnFwd10, b.btnNextVideo).forEach { tb ->
                 tb.layoutParams = tb.layoutParams.apply {
-                    width = transSz
-                    height = transSz
+                    width = sideButtonPx(tb)
+                    height = width
                 }
             }
             applyPlayerIconPadding()

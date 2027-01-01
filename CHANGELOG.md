@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.31.3
+- Clear Lens player: the circles right beside Play are 15% bigger, so the buttons step down in size from the middle to the outside.
+
 ## v1.31.2
 - The player's customize popup is much smaller. The tab names sit in two short rows with Reset and Done beside them, and it covers less of the video.
 - All tab names are visible at once, also when the phone is upright.
