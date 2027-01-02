@@ -9,6 +9,7 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
@@ -416,17 +417,13 @@ object ThemeEngine {
     }
 
     /**
-     * Makes the dialog itself a pane of frosted glass and leaves the screen around it sharp, so changes there stay visible.
-     * Returns false when the phone cannot do that. Only call it once the dialog shows: Android crashes on a window without content.
+     * The glass panel of a dialog whose surroundings are blurred with [blurBehind], or null when this phone
+     * is not blurring now and the panel has to be nearly solid. Blurring only the window's own area
+     * (setBackgroundBlurRadius) is not used: some phones report it as working but just show the panel see-through.
      */
-    fun frostWindow(context: Context, window: android.view.Window, palette: ThemePalette, prefs: com.sauravultra.ultramx.data.PreferencesManager): Boolean {
-        val radius = popupBlurRadius(prefs)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius == 0 || !canBlurWindows(context)) return false
-        if (window.peekDecorView() == null) return false
-        window.setBackgroundDrawable(frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = popupOpacity(context, prefs)))
-        window.setBackgroundBlurRadius(radius)
-        return true
-    }
+    fun glassPanel(context: Context, palette: ThemePalette, prefs: com.sauravultra.ultramx.data.PreferencesManager): Drawable? =
+        if (popupBlurRadius(prefs) == 0 || !canBlurWindows(context)) null
+        else frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = popupOpacity(context, prefs))
 
     fun showStyledDialog(
         context: Context,

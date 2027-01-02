@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.31.7
+- Smoother after every jump: the picture no longer stands still while the sound starts, which took about a quarter of a second with Bluetooth and longer when opening a video.
+- Customize popups in the tabs and in the player are blurred again on all phones with blur. On some phones they were just see-through.
+- Slider knobs in the Customize popups use your accent colour.
+- About: the border around the profile photo is thinner (3 dp).
+
 ## v1.31.6
 - Fixed: holding the profile icon closed the app.
 - Player popups in Clear Lens are now dark frosted glass with white writing, so names and numbers stay readable over any video.

@@ -1542,7 +1542,7 @@ class MainActivity : AppCompatActivity() {
 
             // Left: thick frosted halo ring around circular avatar
             val ringSz = (92 * d).toInt()
-            val ringPad = (7 * d).toInt()
+            val ringPad = (3 * d).toInt()
             val avatarRing = android.widget.FrameLayout(this).apply {
                 tag = "profile_avatar_ring"
                 layoutParams = LinearLayout.LayoutParams(ringSz, ringSz).apply {
@@ -5793,7 +5793,12 @@ class MainActivity : AppCompatActivity() {
                 this.max = (spec.max - spec.min).coerceAtLeast(1)
                 progress = (spec.current - spec.min).coerceIn(0, this.max)
                 splitTrack = false
-                thumb = androidx.core.content.ContextCompat.getDrawable(this@MainActivity, R.drawable.seekbar_thumb_pill)
+                thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setSize((18 * d).toInt(), (18 * d).toInt())
+                    setColor(Color.WHITE)
+                    setStroke((3 * d).toInt(), palette.primary)
+                }
                 progressDrawable = ThemeEngine.createProgressDrawable(
                     d, 8, palette.primary, ColorUtils.setAlphaComponent(Color.WHITE, 64)
                 )
@@ -5970,8 +5975,9 @@ class MainActivity : AppCompatActivity() {
             .create()
         customDialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         customDialog.window?.setDimAmount(0.22f)
+        customDialog.window?.let { ThemeEngine.blurBehind(it, prefs) }
+        ThemeEngine.glassPanel(this, palette, prefs)?.let { outerCard.background = it }
         customDialog.show()
-        customDialog.window?.let { if (ThemeEngine.frostWindow(this, it, palette, prefs)) outerCard.background = null }
         customDialog.window?.setLayout((screen.widthPixels * 0.95f).toInt(), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         customizeDialog = customDialog
     }

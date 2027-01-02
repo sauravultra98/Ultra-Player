@@ -85,10 +85,13 @@ object PlayerHolder {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
-                return DefaultAudioSink.Builder(context)
+                val sink = DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(false)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .build()
+                return SoftStartAudioSink(sink) { waitedMs ->
+                    if (waitedMs >= 100L) PlaybackLogger.log(context, "sound started after ${waitedMs}ms")
+                }
             }
         }.apply {
             setEnableDecoderFallback(true)
@@ -235,6 +238,17 @@ object PlayerHolder {
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
+
+        // Tells in the log whether a stutter comes from the picture or from the sound.
+        exo.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onDroppedVideoFrames(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, droppedFrames: Int, elapsedMs: Long
+            ) = PlaybackLogger.log(context, "dropped $droppedFrames frames in ${elapsedMs}ms")
+
+            override fun onAudioUnderrun(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long
+            ) = PlaybackLogger.log(context, "sound ran dry, last fed ${elapsedSinceLastFeedMs}ms ago")
+        })
 
         if (prevItem != null) {
             exo.setMediaItem(prevItem, prevPos)

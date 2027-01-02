@@ -366,7 +366,7 @@ class PlayerActivity : AppCompatActivity() {
                         val ext = videoPath.substringAfterLast('.', videoUriString.substringAfterLast('.', "?")).lowercase()
                         PlaybackLogger.log(
                             this@PlayerActivity,
-                            "trackInfo mime=${vFmt?.sampleMimeType} container=${vFmt?.containerMimeType} ext=$ext dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
+                            "trackInfo mime=${vFmt?.sampleMimeType} size=${vFmt?.width}x${vFmt?.height} fps=${vFmt?.frameRate} sound=${p.audioFormat?.sampleMimeType} container=${vFmt?.containerMimeType} ext=$ext dur=${p.duration} seekable=${p.isCurrentMediaItemSeekable}"
                         )
                     }
                 }
@@ -4797,7 +4797,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         val sideways = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
-        // The popup covers part of the player, so a small live copy shows the part the open tab changes.
+        // The popup covers and blurs the player, so a small live copy shows the part the open tab changes.
         val mirror = PlayerMirrorView(
             this, b.controlsOverlay,
             maxHeight = (110 * d).toInt(),
@@ -5005,18 +5005,12 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(hideControlsRunnable)
         dialog.setOnDismissListener { if (isControlsVisible) scheduleHideControls() }
         dialog.window?.setDimAmount(0.16f)
-        dialog.show()
-        // Only the popup is frosted. The player around it stays sharp, so every change shows there too.
         fun frost() {
-            val window = dialog.window ?: return
-            if (ThemeEngine.frostWindow(this, window, palette, prefs)) {
-                card.background = null
-            } else {
-                ThemeEngine.blurBehind(window, prefs)
-                card.background = panel()
-            }
+            dialog.window?.let { ThemeEngine.blurBehind(it, prefs) }
+            card.background = ThemeEngine.glassPanel(this, palette, prefs) ?: panel()
         }
         frost()
+        dialog.show()
         // Switching Clear Lens can swap dark and light writing, so the open popup follows.
         restyle = {
             val wasDark = palette.isDark
