@@ -91,7 +91,7 @@ class ClearVideoRowVH(
         row.addView(more, LinearLayout.LayoutParams(px(42f), px(42f)))
     }
 
-    fun bind(video: VideoItem, palette: ThemePalette, playlistCount: Int, selection: CardSelection) {
+    fun bind(video: VideoItem, palette: ThemePalette, playlistCount: Int, selection: CardSelection, sizeBytes: Long = video.sizeBytes) {
         artJob?.cancel()
         fpsJob?.cancel()
         val collapsed = prefs.isVideoCollapsed(video.uriString)
@@ -119,7 +119,7 @@ class ClearVideoRowVH(
         title.setTextColor(palette.textPrimary)
         meta.setTextColor(palette.textSecondary)
         meta.textSize = 12.5f * textScale
-        fun details(fps: Int) = if (playlistCount > 1) "Playlist" else listOfNotNull(
+        fun details(fps: Int) = if (playlistCount > 1) "Playlist · ${MediaScanner.formatSize(sizeBytes)}" else listOfNotNull(
             video.resolutionBadge,
             if (fps > 0) "${fps}fps" else null,
             MediaScanner.formatSize(video.sizeBytes).takeIf { prefs.showVideoProMeta },

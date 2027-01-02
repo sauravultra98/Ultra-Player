@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.31.5
+- Jumping in a video is smoother: the play button and the loading circle no longer flicker on every jump, quick skips no longer pile up, and big videos load less after each jump.
+- Jumps land closer to the place you chose, and a skip can no longer end where it began.
+- Playlists show the size of all their videos together.
+- About: What's New always shows the newest three versions, and the buttons look like the ULTRA Player logo.
+- Dialogs, the video menu and the Customize windows follow the Popup Menu Blur and opacity settings.
+- The glass behind the ULTRA Player logo is 5% bigger.
+
 ## v1.31.4
 - Videos that are still downloading now show up, marked with an arrow in front of the name. For this, allow "All files access" when the app asks, or later with Show Downloading Videos in the filter menu.
 - They are found in every folder, not only in Download and Movies, and the list updates when you come back to the app.

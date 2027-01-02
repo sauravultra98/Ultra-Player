@@ -384,6 +384,48 @@ object ThemeEngine {
         }
     }
 
+    /** Blur radius in pixels for everything that opens over the app. It follows the Popup Menu Blur setting all the way. */
+    fun popupBlurRadius(prefs: com.sauravultra.ultramx.data.PreferencesManager): Int =
+        if (prefs.popupMenuBlur <= 0) 0 else (prefs.popupMenuBlur * 0.8f).toInt().coerceAtLeast(1)
+
+    /** False in battery saver and on phones that cannot blur behind a window. */
+    private fun canBlurWindows(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && runCatching {
+            context.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
+        }.getOrDefault(false)
+
+    /** Panels of popups. In Clear Lens they are thinner while something blurred lies behind, so the glass shows. */
+    fun popupOpacity(context: Context, prefs: com.sauravultra.ultramx.data.PreferencesManager): Int {
+        val thin = prefs.clearLensEnabled && prefs.popupMenuBlur > 0 && canBlurWindows(context)
+        return if (thin) (prefs.popupMenuOpacity * 0.8f).toInt() else prefs.popupMenuOpacity
+    }
+
+    fun popupDim(palette: ThemePalette, prefs: com.sauravultra.ultramx.data.PreferencesManager): Float = when {
+        prefs.clearLensEnabled -> if (palette.isDark) 0.36f else 0.22f
+        else -> if (palette.isDark) 0.48f else 0.34f
+    }
+
+    /** Blurs the whole screen behind a dialog. */
+    fun blurBehind(window: android.view.Window, prefs: com.sauravultra.ultramx.data.PreferencesManager) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val radius = popupBlurRadius(prefs)
+        if (radius > 0) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        window.attributes = window.attributes.apply { blurBehindRadius = radius }
+    }
+
+    /**
+     * Makes the dialog itself a pane of frosted glass and leaves the screen around it sharp, so changes there stay visible.
+     * Returns false when the phone cannot do that.
+     */
+    fun frostWindow(context: Context, window: android.view.Window, palette: ThemePalette, prefs: com.sauravultra.ultramx.data.PreferencesManager): Boolean {
+        val radius = popupBlurRadius(prefs)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius == 0 || !canBlurWindows(context)) return false
+        window.setBackgroundDrawable(frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = popupOpacity(context, prefs)))
+        window.setBackgroundBlurRadius(radius)
+        return true
+    }
+
     fun showStyledDialog(
         context: Context,
         palette: ThemePalette,
@@ -401,8 +443,8 @@ object ThemeEngine {
             setPadding((18 * d).toInt(), (18 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
         }
         val prefs = com.sauravultra.ultramx.data.PreferencesManager(context)
-        if (palette.isFluid) {
-            container.background = frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+        if (palette.isFluid || prefs.clearLensEnabled) {
+            container.background = frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = popupOpacity(context, prefs))
             container.clipToOutline = true
         } else {
             applyCardSurface(container, palette, cornerDp = 24f, elevated = true, clickableRipple = false)
@@ -441,12 +483,9 @@ object ThemeEngine {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             val lp = attributes
-            lp.dimAmount = if (palette.isDark) 0.48f else 0.34f
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prefs.popupMenuBlur > 0) {
-                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                lp.blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(28, 64)
-            }
+            lp.dimAmount = popupDim(palette, prefs)
             attributes = lp
+            blurBehind(this, prefs)
         }
 
         fun addActionBtn(label: String, isPrimary: Boolean, onClick: () -> Unit) {

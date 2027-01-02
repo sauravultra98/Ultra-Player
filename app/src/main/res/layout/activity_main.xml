@@ -34,13 +34,13 @@
             <TextView
                 android:id="@+id/tvAppTitle"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_height="50.4dp"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
                 android:singleLine="true"
                 android:text="ULTRA Player"
                 android:textSize="18sp" />

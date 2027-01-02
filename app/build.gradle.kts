@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// The What's New card in About shows the newest three versions of CHANGELOG.md.
+val whatsNew: String = rootProject.file("CHANGELOG.md").readText()
+    .split(Regex("(?m)^## ")).drop(1).take(3)
+    .joinToString("\n\n") { it.trim().replace(Regex("(?m)^- "), "• ") }
+
 android {
     namespace = "com.sauravultra.ultramx"
     compileSdk = 35
@@ -11,11 +16,15 @@ android {
         applicationId = "com.sauravultra.ultramx"
         minSdk = 26
         targetSdk = 35
-        versionCode = 299
-        versionName = "1.31.4"
+        versionCode = 300
+        versionName = "1.31.5"
 
         buildConfigField("String", "OTA_URL", "\"https://github.com/sauravultra98/Ultra-Player/releases/latest/download/update.json\"")
         buildConfigField("String", "GITHUB_REPO", "\"sauravultra98/Ultra-Player\"")
+        buildConfigField(
+            "String", "WHATS_NEW",
+            "\"" + whatsNew.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "").replace("\n", "\\n") + "\""
+        )
     }
 
     signingConfigs {

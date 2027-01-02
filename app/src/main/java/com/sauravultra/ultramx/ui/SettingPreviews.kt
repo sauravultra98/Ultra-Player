@@ -290,7 +290,7 @@ internal class SettingPreviews(
                 maxLines = 1
                 gravity = Gravity.CENTER
                 setPadding(dp(20f), 0, dp(20f), 0)
-                frame.addView(this, FrameLayout.LayoutParams(ClearLensKit.WRAP, dp(48f)).apply {
+                frame.addView(this, FrameLayout.LayoutParams(ClearLensKit.WRAP, dp(50.4f)).apply {
                     marginStart = dp(14f)
                     topMargin = dp(8f)
                 })
@@ -545,15 +545,15 @@ internal class SettingPreviews(
         frame.addView(card, FrameLayout.LayoutParams(dp(216f), ClearLensKit.WRAP, Gravity.CENTER))
         frame.restyle = {
             val look = palette()
-            if (look.isFluid) {
-                card.background = ThemeEngine.frostedGradientDrawable(activity, look, 24f, elevated = true, opacityPct = prefs.popupMenuOpacity)
+            if (look.isFluid || prefs.clearLensEnabled) {
+                card.background = ThemeEngine.frostedGradientDrawable(activity, look, 24f, elevated = true, opacityPct = ThemeEngine.popupOpacity(activity, prefs))
             } else {
                 ThemeEngine.applyCardSurface(card, look, cornerDp = 24f, elevated = true, clickableRipple = false)
             }
             labels.forEachIndexed { i, tv -> tv.setTextColor(if (i == 0) look.textPrimary else look.textSecondary) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val r = (prefs.popupMenuBlur * 0.64f).coerceIn(28f, 64f)
-                cover.setRenderEffect(if (prefs.popupMenuBlur > 0) RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) else null)
+                val r = ThemeEngine.popupBlurRadius(prefs).toFloat()
+                cover.setRenderEffect(if (r > 0f) RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) else null)
             }
         }
         frame.restyle()

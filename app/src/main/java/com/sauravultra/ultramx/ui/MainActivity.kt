@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
@@ -1097,6 +1098,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Styles the "ULTRA Player" pill in the header, and its copies in the settings previews. */
+    /** The logo's look: a ring of glass around a pill in the accent colour. Also used by the buttons in About. */
+    private fun logoGlass(view: View, source: () -> View?): android.graphics.drawable.Drawable {
+        val density = resources.displayMetrics.density
+        val logoOuterHalo = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = view,
+            backdropSourceProvider = source,
+            cornerRadiusPx = 999f * density,
+            tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
+            tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
+            strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
+            strokeWidthPx = 1f,
+            fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
+            aggressive = prefs.aggressiveGlassBlur,
+            clearShade = if (palette.isDark) 0.22f else 0.14f,
+            clearSoftenDp = 2f
+        )
+        val logoInnerCore = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
+                palette.primary,
+                ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
+            )
+        ).apply {
+            cornerRadius = 999f * density
+            setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
+        }
+        val haloPad = (5 * density).toInt()
+        return android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
+            setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
+        }
+    }
+
     private fun styleLogo(tv: TextView, source: () -> View?) {
         val titleSpan = android.text.SpannableString("ULTRA Player").apply {
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, 5, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -1226,36 +1260,9 @@ class MainActivity : AppCompatActivity() {
             tv.text = "ULTRA Player"
             tv.setTypeface(null, android.graphics.Typeface.BOLD)
             val density = resources.displayMetrics.density
-            val logoOuterHalo = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
-                targetView = tv,
-                backdropSourceProvider = source,
-                cornerRadiusPx = 999f * density,
-                tintTop = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 42 else 160),
-                tintBottom = ColorUtils.setAlphaComponent(if (palette.isDark) Color.BLACK else Color.parseColor("#E8EEF6"), if (palette.isDark) 46 else 130),
-                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145),
-                strokeWidthPx = 1f,
-                fallbackBgColor = if (palette.isDark) Color.parseColor("#18181E") else Color.parseColor("#EAEEF4"),
-                aggressive = prefs.aggressiveGlassBlur,
-                clearShade = if (palette.isDark) 0.22f else 0.14f,
-                clearSoftenDp = 2f
-            )
-            val logoInnerCore = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    ColorUtils.blendARGB(palette.primary, Color.WHITE, 0.20f),
-                    palette.primary,
-                    ColorUtils.blendARGB(palette.primary, Color.BLACK, 0.14f)
-                )
-            ).apply {
-                cornerRadius = 999f * density
-                setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, 60))
-            }
-            val haloPad = (5 * density).toInt()
             tv.setTextColor(Color.WHITE)
             tv.backgroundTintList = null
-            tv.background = android.graphics.drawable.LayerDrawable(arrayOf(logoOuterHalo, logoInnerCore)).apply {
-                setLayerInset(1, haloPad, haloPad, haloPad, haloPad)
-            }
+            tv.background = logoGlass(tv, source)
             val iconRes = when (prefs.logoIconStyle) {
                 1 -> R.drawable.ic_logo_frosted_play
                 2 -> R.drawable.ic_logo_glass_prism
@@ -1267,10 +1274,10 @@ class MainActivity : AppCompatActivity() {
                 dr?.setBounds(0, 0, iconSz, iconSz)
                 tv.setCompoundDrawablesRelative(dr, null, null, null)
                 tv.compoundDrawablePadding = (7 * density).toInt()
-                tv.setPadding((14 * density).toInt(), (10 * density).toInt(), (19 * density).toInt(), (10 * density).toInt())
+                tv.setPadding((18 * density).toInt(), (10 * density).toInt(), (23 * density).toInt(), (10 * density).toInt())
             } else {
                 tv.setCompoundDrawablesRelative(null, null, null, null)
-                tv.setPadding((19 * density).toInt(), (10 * density).toInt(), (19 * density).toInt(), (10 * density).toInt())
+                tv.setPadding((23 * density).toInt(), (10 * density).toInt(), (23 * density).toInt(), (10 * density).toInt())
             }
             tv.clipToOutline = true
             tv.elevation = 0f
@@ -1696,6 +1703,24 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             invalidate()
         }
+        if (prefs.cinematicUiEnabled) {
+            listOf(b.tvProfileName, b.btnCheckOtaFromAbout).forEach { button ->
+                // The card behind is plain, so the ring needs no picture of it.
+                button.background = logoGlass(button) { null }
+                button.stateListAnimator = null
+                button.elevation = 0f
+                button.foreground = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(Color.WHITE, 50)),
+                    null,
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 999f * d
+                        setColor(Color.WHITE)
+                    }
+                )
+            }
+        } else {
+            listOf(b.tvProfileName, b.btnCheckOtaFromAbout).forEach { it.foreground = null }
+        }
         updateAboutStorageCard()
         b.tvProfileName.text = prefs.userProfileName
         b.tvProfileName.setTextColor(Color.WHITE)
@@ -1733,16 +1758,7 @@ class MainActivity : AppCompatActivity() {
         b.tvAboutBody.setTextColor(palette.textSecondary)
         b.tvAboutChangelogTitle.setTextColor(palette.textPrimary)
         b.tvAboutChangelogBody.setTextColor(palette.textSecondary)
-        b.tvAboutChangelogBody.text = """
-            v1.21.3
-            • Glass border on ULTRA Player logo, center-tile folder open (scroll-safe), crystal glass back tab, 5% wider card spacing, deeper liquid bottom dock blur, expanded What's New & 20% compact About buttons
-
-            v1.21.2
-            • Larger Themes medallion icons, Videos tab chip overlap fix & 3-layer physical folder depth with radial badge glow
-
-            v1.21.1
-            • Real GPU video blur behind player popups, readable Light mode popup titles & 2-border folder card stack
-        """.trimIndent()
+        b.tvAboutChangelogBody.text = com.sauravultra.ultramx.BuildConfig.WHATS_NEW
 
         ThemeEngine.applyCardSurface(b.emptyStateCard, palette, clickableRipple = false)
         b.ivEmptyIcon.setColorFilter(palette.primary)
@@ -2490,11 +2506,13 @@ class MainActivity : AppCompatActivity() {
                     val (displayList, countsMap, groupsMap) = buildSeriesVideoItems(videos)
                     activeSeriesGroups = groupsMap
                     videoAdapter.seriesPlaylistCounts = countsMap
+                    videoAdapter.seriesPlaylistSizes = groupsMap.mapValues { (_, group) -> group.sumOf { it.sizeBytes } }
                     videoAdapter.submit(withContinueWatching(displayList), palette, useCinematic || videoCols > 1)
                     videoAdapter.notifyDataSetChanged()
                 } else {
                     activeSeriesGroups = emptyMap()
                     videoAdapter.seriesPlaylistCounts = emptyMap()
+                    videoAdapter.seriesPlaylistSizes = emptyMap()
                     videoAdapter.submit(withContinueWatching(videos), palette, useCinematic || videoCols > 1)
                     videoAdapter.notifyDataSetChanged()
                 }
@@ -3870,7 +3888,8 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = (8 * d).toInt() }
                 val color = if (isDanger) Color.parseColor("#EF4444") else palette.primary
-                setTextColor(color)
+                // The glass behind lets more through in Clear Lens, so the writing is a little darker on light.
+                setTextColor(if (prefs.clearLensEnabled && !palette.isDark) ColorUtils.blendARGB(color, Color.BLACK, 0.3f) else color)
                 ThemeEngine.applyPillSurface(
                     this,
                     ColorUtils.setAlphaComponent(color, 22),
@@ -3988,13 +4007,14 @@ class MainActivity : AppCompatActivity() {
         lateinit var popupWin: android.widget.PopupWindow
 
         val cornerPx = 24f * d
+        val menuOpacity = prefs.popupMenuOpacity / 94f
         val topCol = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#1E2028") else Color.parseColor("#FFFFFF"),
-            if (palette.isDark) 156 else 188
+            ((if (palette.isDark) 156 else 188) * menuOpacity).toInt().coerceIn(40, 255)
         )
         val botCol = ColorUtils.setAlphaComponent(
             if (palette.isDark) Color.parseColor("#101218") else Color.parseColor("#EDF1F7"),
-            if (palette.isDark) 172 else 172
+            (172 * menuOpacity).toInt().coerceIn(40, 255)
         )
         val tintLayer = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -4212,7 +4232,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val w = root.width
                 val h = root.height
-                if (w <= 4 || h <= 4 || !popupWin.isShowing) return@post
+                if (w <= 4 || h <= 4 || !popupWin.isShowing || prefs.popupMenuBlur <= 0) return@post
                 val popLoc = IntArray(2)
                 val srcLoc = IntArray(2)
                 root.getLocationOnScreen(popLoc)
@@ -4230,7 +4250,7 @@ class MainActivity : AppCompatActivity() {
                 val pixels = IntArray(bw * bh)
                 val tmp = IntArray(bw * bh)
                 repeat(2) {
-                    val rad = if (it == 0) 4 else 3
+                    val rad = ((if (it == 0) 4 else 3) * prefs.popupMenuBlur / 75f).roundToInt().coerceAtLeast(1)
                     val div = rad * 2 + 1
                     bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
                     for (y in 0 until bh) {
@@ -5863,7 +5883,10 @@ class MainActivity : AppCompatActivity() {
         customDialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setView(outerCard)
             .create()
-        customDialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        customDialog.window?.let { window ->
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            if (ThemeEngine.frostWindow(this, window, palette, prefs)) outerCard.background = null
+        }
         customDialog.window?.setDimAmount(0.22f)
         customDialog.show()
         customDialog.window?.setLayout((screen.widthPixels * 0.95f).toInt(), android.view.WindowManager.LayoutParams.WRAP_CONTENT)

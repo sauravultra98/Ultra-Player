@@ -937,6 +937,11 @@ class VideoAdapter(
     var cinematicMode: Boolean = false
     var seriesPlaylistCounts: Map<String, Int> = emptyMap()
 
+    /** Size of all videos in a playlist, by the video that stands for it. */
+    var seriesPlaylistSizes: Map<String, Long> = emptyMap()
+
+    private fun shownSize(video: VideoItem) = seriesPlaylistSizes[video.uriString] ?: video.sizeBytes
+
     /** Video shown as the "Continue watching" cover. It must be the first item. Clear Lens list only. */
     var continueUri: String? = null
     val selectedUris = LinkedHashSet<String>()
@@ -1009,7 +1014,7 @@ class VideoAdapter(
         val selection = CardSelection(isSelectionMode, item.uriString in selectedUris)
         when (holder) {
             is ClearVideoHeroVH -> holder.bind(item, palette, selection)
-            is ClearVideoRowVH -> holder.bind(item, palette, seriesPlaylistCounts[item.uriString] ?: 0, selection)
+            is ClearVideoRowVH -> holder.bind(item, palette, seriesPlaylistCounts[item.uriString] ?: 0, selection, shownSize(item))
             is CinematicVH -> holder.bind(item, position)
             is ListVH -> holder.bind(item, position)
             is GridVH -> holder.bind(item, position)
@@ -1155,7 +1160,7 @@ class VideoAdapter(
             b.tvVideoTitle.text = video.title
             b.tvVideoTitle.textSize = if (isCompact) 10.5f else 13f
             b.tvVideoTitle.maxLines = 2
-            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            val sizeText = MediaScanner.formatSize(shownSize(video))
             val showSizePill = prefs.videoSizePillEnabled
             val existingSizePill = b.leftBadgesGroup.findViewWithTag<TextView>("video_size_pill")
             if (showSizePill) {
@@ -1553,7 +1558,7 @@ class VideoAdapter(
             b.tvResolution.text = video.resolutionBadge
             b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
 
-            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            val sizeText = MediaScanner.formatSize(shownSize(video))
             b.tvVideoMeta.text = if (showPro) {
                 "${video.resolutionBadge} • $sizeText • ${video.folderName}"
             } else {
@@ -1669,7 +1674,7 @@ class VideoAdapter(
             b.tvResolution.visibility = if (showPro) View.VISIBLE else View.GONE
             b.tvResolution.text = video.resolutionBadge
             b.tvDuration.text = MediaScanner.formatDuration(video.durationMs)
-            val sizeText = MediaScanner.formatSize(video.sizeBytes)
+            val sizeText = MediaScanner.formatSize(shownSize(video))
             b.tvVideoMeta.text = if (showPro) "${video.resolutionBadge} • $sizeText" else video.folderName
             b.tvVideoMeta.setTextColor(if (cinematicMode) Color.parseColor("#D4D4D8") else palette.textSecondary)
 

@@ -53,13 +53,9 @@ class OtaBottomSheet(
             setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             val lp = attributes
-            lp.dimAmount = if (palette.isDark) 0.48f else 0.34f
-            val prefs = UltraMxApp.instance.prefs
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && prefs.popupMenuBlur > 0) {
-                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                lp.blurBehindRadius = (prefs.popupMenuBlur * 0.64f).toInt().coerceIn(28, 64)
-            }
+            lp.dimAmount = ThemeEngine.popupDim(palette, UltraMxApp.instance.prefs)
             attributes = lp
+            ThemeEngine.blurBehind(this, UltraMxApp.instance.prefs)
         }
 
         val topBg = ColorUtils.setAlphaComponent(
@@ -71,12 +67,14 @@ class OtaBottomSheet(
             if (palette.isDark) 212 else 228
         )
         val rim = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 105 else 240)
-        binding.otaSheetRoot.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(topBg, botBg)
-        ).apply {
-            cornerRadius = 24f * d
-            setStroke((1.2f * d).toInt().coerceAtLeast(1), rim)
+        val prefs = UltraMxApp.instance.prefs
+        binding.otaSheetRoot.background = if (prefs.clearLensEnabled) {
+            ThemeEngine.frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = ThemeEngine.popupOpacity(context, prefs))
+        } else {
+            GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(topBg, botBg)).apply {
+                cornerRadius = 24f * d
+                setStroke((1.2f * d).toInt().coerceAtLeast(1), rim)
+            }
         }
         binding.otaSheetRoot.clipToOutline = true
         binding.otaSheetRoot.elevation = 18f * d

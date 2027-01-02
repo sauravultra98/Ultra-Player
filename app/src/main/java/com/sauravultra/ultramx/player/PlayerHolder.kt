@@ -120,7 +120,9 @@ object PlayerHolder {
         }
 
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 50_000, 800, 2_000)
+            .setBufferDurationsMs(15_000, 50_000, 500, 1_500)
+            // Every jump outside the buffer fills it again. A smaller one keeps that short for big videos.
+            .setTargetBufferBytes(64 * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
@@ -229,15 +231,12 @@ object PlayerHolder {
             .setMediaSourceFactory(mediaSourceFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
-            .setSeekParameters(androidx.media3.exoplayer.SeekParameters.PREVIOUS_SYNC)
+            .setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
 
         if (prevItem != null) {
-            if (!prevItem.localConfiguration?.subtitleConfigurations.isNullOrEmpty()) {
-                exo.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
-            }
             exo.setMediaItem(prevItem, prevPos)
             exo.playbackParameters = PlaybackParameters(prevSpeed)
             exo.playWhenReady = prevPlay

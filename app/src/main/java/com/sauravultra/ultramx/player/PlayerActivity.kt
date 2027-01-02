@@ -190,7 +190,30 @@ class PlayerActivity : AppCompatActivity() {
         return if (group >= 0) group else prefs.playerIconPack
     }
 
+    private val showSpinnerRunnable = Runnable { b.bufferingSpinner.visibility = View.VISIBLE }
+
+    /** What the play button says. Loading after a jump still counts as playing. */
+    private fun showsPlaying(p: Player? = exoPlayer): Boolean =
+        p != null && !androidx.media3.common.util.Util.shouldShowPlayButton(p)
+
+    private var shownPlaying: Boolean? = null
+
+    /** Redraws the play button and what depends on it only when it really changed, not on every jump. */
+    private fun refreshPlayState() {
+        val playing = showsPlaying()
+        if (playing == shownPlaying) return
+        showPlayIcon(playing)
+        applyPlayerIconPadding()
+        updateSmooth60()
+        if (isInPictureInPictureMode) updatePipParams()
+    }
+
+    private fun togglePlay(p: Player) {
+        if (showsPlaying(p)) p.pause() else p.play()
+    }
+
     private fun showPlayIcon(playing: Boolean) {
+        shownPlaying = playing
         val custom = loadCustomIconDrawable("play_pause")
         val pack = iconPackFor("play_pause")
         b.btnPlayPause.setImageDrawable(
@@ -220,7 +243,7 @@ class PlayerActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val p = exoPlayer ?: return
             when (intent?.action) {
-                ACTION_PIP_TOGGLE -> if (p.isPlaying) p.pause() else p.play()
+                ACTION_PIP_TOGGLE -> togglePlay(p)
                 ACTION_PIP_REW -> p.seekTo((p.currentPosition - prefs.doubleTapSeekSec * 1000L).coerceAtLeast(0L))
                 ACTION_PIP_FWD -> p.seekTo((p.currentPosition + prefs.doubleTapSeekSec * 1000L).coerceAtMost(p.duration.coerceAtLeast(0L)))
             }
@@ -348,8 +371,15 @@ class PlayerActivity : AppCompatActivity() {
                     }
                 }
             }
-            b.bufferingSpinner.visibility =
-                if (playbackState == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+            // Most jumps are over in a moment, so the spinner only shows when it takes longer.
+            handler.removeCallbacks(showSpinnerRunnable)
+            if (playbackState == Player.STATE_BUFFERING) {
+                handler.postDelayed(showSpinnerRunnable, 350L)
+            } else {
+                b.bufferingSpinner.visibility = View.GONE
+                if (jumpRunning) finishJump()
+            }
+            refreshPlayState()
 
             if (playbackState == Player.STATE_ENDED) {
                 if (sleepAtVideoEnd) {
@@ -369,14 +399,16 @@ class PlayerActivity : AppCompatActivity() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             PlaybackLogger.log(this@PlayerActivity, "onIsPlayingChanged isPlaying=$isPlaying pos=${exoPlayer?.currentPosition}")
-            showPlayIcon(isPlaying)
-            applyPlayerIconPadding()
-            updateSmooth60()
-            if (isInPictureInPictureMode) updatePipParams()
+            refreshPlayState()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             updateScreenOn()
+            refreshPlayState()
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) checkSkipLanding(newPosition.positionMs)
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -740,7 +772,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!sameVideo) {
             loadCurrentMedia()
         } else {
-            showPlayIcon(p.isPlaying)
+            showPlayIcon(showsPlaying(p))
             applyPlayerIconPadding()
         }
         updateScreenOn()
@@ -802,6 +834,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun loadCurrentMedia() {
         if (videoUriString.isBlank()) return
+        forgetJump()
         restoreDecoderAfterFallback()
         val p = exoPlayer ?: return
 
@@ -835,7 +868,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun reloadMediaWithSubtitles() {
         val p = exoPlayer ?: return
         val pos = p.currentPosition
-        val wasPlaying = p.isPlaying
+        val wasPlaying = p.playWhenReady
         val item = PlayerHolder.buildMediaItem(Uri.parse(videoUriString), videoPath, extraSubtitleUris)
         applySubtitleGate(p)
         p.setMediaItem(item, pos)
@@ -849,7 +882,7 @@ class PlayerActivity : AppCompatActivity() {
 
         b.btnPlayPause.setOnClickListener {
             val p = exoPlayer ?: return@setOnClickListener
-            if (p.isPlaying) p.pause() else p.play()
+            togglePlay(p)
             scheduleHideControls()
         }
 
@@ -930,29 +963,12 @@ class PlayerActivity : AppCompatActivity() {
                 val p = exoPlayer
                 val dur = p?.duration?.coerceAtLeast(0L) ?: 0L
                 val target = (dur * (sb?.progress ?: 0)) / 1000L
-                val wasPlaying = p?.playWhenReady == true
-                p?.seekTo(target)
+                jumpTo(target)
                 if (useGlShader) b.glSurfaceView.requestRender()
-                if (wasPlaying && p != null) {
-                    val baselinePos = p.currentPosition
-                    handler.postDelayed({
-                        if (!isFinishing && !isDestroyed && !isUserSeeking) {
-                            val curP = exoPlayer ?: return@postDelayed
-                            val curPos = curP.currentPosition
-                            if (curP.playWhenReady && curP.playbackState == Player.STATE_READY &&
-                                kotlin.math.abs(curPos - baselinePos) < 15L &&
-                                kotlin.math.abs(curPos - target) > 2500L
-                            ) {
-                                PlaybackLogger.log(this@PlayerActivity, "seekWatchdog nudge cur=$curPos target=$target")
-                                curP.seekTo((curPos + 120L).coerceAtMost(dur))
-                                curP.play()
-                                if (useGlShader) b.glSurfaceView.requestRender()
-                            } else if (curP.playWhenReady && curP.playbackState == Player.STATE_READY && useGlShader) {
-                                b.glSurfaceView.requestRender()
-                            }
-                        }
-                    }, 450L)
-                }
+                // Some phones show the new picture only after one more draw.
+                handler.postDelayed({
+                    if (!isFinishing && !isDestroyed && useGlShader) b.glSurfaceView.requestRender()
+                }, 450L)
                 scheduleHideControls()
             }
         })
@@ -1060,7 +1076,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun requestScrubFrame(targetMs: Long) {
-        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 350L && scrubPreviewThumb?.drawable != null) {
+        if (kotlin.math.abs(targetMs - lastScrubDecodeMs) < 1000L && scrubPreviewThumb?.drawable != null) {
             return
         }
         pendingScrubDecodeMs = targetMs
@@ -1127,7 +1143,10 @@ class PlayerActivity : AppCompatActivity() {
                     } else {
                         bmp?.recycle()
                     }
-                    if (pendingScrubDecodeMs < 0L || !isUserSeeking) break
+                    if (!isUserSeeking) break
+                    // The running video needs the decoder too, so the preview leaves it some room.
+                    Thread.sleep(90L)
+                    if (pendingScrubDecodeMs < 0L) break
                 }
             } catch (_: Exception) {
             } finally {
@@ -1393,7 +1412,7 @@ class PlayerActivity : AppCompatActivity() {
 
                 override fun onDoubleTapCenter() {
                     val p = exoPlayer ?: return
-                    if (p.isPlaying) {
+                    if (showsPlaying(p)) {
                         p.pause()
                         showCenterOsd("Paused", "")
                     } else {
@@ -1489,7 +1508,7 @@ class PlayerActivity : AppCompatActivity() {
                     val p = exoPlayer ?: return
                     val dur = p.duration.coerceAtLeast(0L)
                     val target = (seekBasePosMs + deltaMs).coerceIn(0L, if (dur > 0) dur else Long.MAX_VALUE)
-                    p.seekTo(target)
+                    jumpTo(target)
                 }
 
                 override fun onPinchZoom(scaleFactor: Float) {
@@ -2343,7 +2362,7 @@ class PlayerActivity : AppCompatActivity() {
 
     /** 60 FPS mode draws all the time, so it only runs while a video plays and the phone is not hot. */
     private fun updateSmooth60() {
-        val run = prefs.force60FpsEnabled && !phoneIsHot && exoPlayer?.isPlaying == true
+        val run = prefs.force60FpsEnabled && !phoneIsHot && showsPlaying()
         if (run == smooth60Running) return
         smooth60Running = run
         b.glSurfaceView.setFrameBlendEnabled(run)
@@ -3033,7 +3052,62 @@ class PlayerActivity : AppCompatActivity() {
         val p = exoPlayer ?: return
         val dur = p.duration.coerceAtLeast(0L)
         val target = (p.currentPosition + deltaMs).coerceIn(0L, if (dur > 0L) dur else Long.MAX_VALUE)
-        p.seekTo(target)
+        jumpTo(target)
+    }
+
+    private var jumpRunning = false
+    private var nextJumpMs = -1L
+    private var lastJumpMs = -1L
+    private val finishJumpRunnable = Runnable { finishJump() }
+
+    /**
+     * Goes to a place in the video. While the player is still busy with the last jump, only the newest
+     * target is kept, so quick taps on a heavy video don't pile up.
+     */
+    private fun jumpTo(targetMs: Long) {
+        val p = exoPlayer ?: return
+        if (jumpRunning && p.playbackState == Player.STATE_BUFFERING) {
+            nextJumpMs = targetMs
+            return
+        }
+        nextJumpMs = -1L
+        jumpRunning = true
+        handler.removeCallbacks(finishJumpRunnable)
+        handler.postDelayed(finishJumpRunnable, 700L)
+        lastJumpMs = targetMs
+        p.seekTo(targetMs)
+    }
+
+    private fun finishJump() {
+        handler.removeCallbacks(finishJumpRunnable)
+        jumpRunning = false
+        val next = nextJumpMs
+        nextJumpMs = -1L
+        if (next >= 0L && !isDestroyed) jumpTo(next)
+    }
+
+    private fun forgetJump() {
+        handler.removeCallbacks(finishJumpRunnable)
+        jumpRunning = false
+        nextJumpMs = -1L
+        skipChainEnd = 0L
+    }
+
+    /**
+     * Jumps land on the nearest full picture, which is quick. In videos with few of those a skip could end
+     * where it began, so it is then repeated to the exact place.
+     */
+    private fun checkSkipLanding(landedMs: Long) {
+        val p = exoPlayer ?: return
+        if (SystemClock.uptimeMillis() >= skipChainEnd || nextJumpMs >= 0L || lastJumpMs != skipTargetMs) return
+        val wanted = kotlin.math.abs(skipTargetMs - skipFromMs)
+        val moved = (landedMs - skipFromMs) * skipDirection
+        // A file without an index always lands at its start. Going to the exact place would take far too long there.
+        if (wanted < 1000L || moved >= wanted / 2 || kotlin.math.abs(skipTargetMs - landedMs) > 30_000L) return
+        PlaybackLogger.log(this, "skip landed=$landedMs target=$skipTargetMs, going exact")
+        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
+        p.seekTo(skipTargetMs)
+        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC)
     }
 
     private var skipDirection = 0
@@ -3065,7 +3139,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         skipTargetMs = (skipTargetMs + direction * prefs.doubleTapSeekSec * 1000L).coerceIn(0L, if (dur > 0L) dur else Long.MAX_VALUE)
         skipChainEnd = now + 900L
-        p.seekTo(skipTargetMs)
+        jumpTo(skipTargetMs)
 
         val seconds = kotlin.math.abs(skipTargetMs - skipFromMs + direction * 500L) / 1000L
         val amount = "${if (direction < 0) "-" else "+"}${seconds}s"
@@ -3280,7 +3354,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         applyTitleBarIconsVisibility()
-        showPlayIcon(exoPlayer?.isPlaying == true)
+        showPlayIcon(showsPlaying())
         applyDecoderButtonStyle()
         applyPlayerIconPadding()
     }
@@ -3438,7 +3512,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         val playSz = playButtonPx()
         b.btnPlayPause.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        val playOpticalOffset = if (exoPlayer?.isPlaying == true) 0f else 0.045f
+        val playOpticalOffset = if (showsPlaying()) 0f else 0.045f
         val playPadPx = (prefs.playerPlayBtnPaddingDp.coerceIn(0, 24) * d).toInt()
         val rawPlay = (b.btnPlayPause.drawable as? ScaledGlyphDrawable)?.inner ?: b.btnPlayPause.drawable
         val showCore = prefs.playerPlayCoreEnabled
@@ -4902,10 +4976,7 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(hideControlsRunnable)
         dialog.setOnDismissListener { if (isControlsVisible) scheduleHideControls() }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            dialog.window?.attributes = dialog.window?.attributes?.apply {
-                blurBehindRadius = ((prefs.popupMenuBlur.coerceIn(0, 100) / 100f) * 48f).toInt().coerceAtLeast(18)
-            }
+            dialog.window?.let { ThemeEngine.blurBehind(it, prefs) }
         }
         dialog.show()
         dialog.window?.setLayout(
@@ -4942,7 +5013,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         val clamped = ratioFloat.coerceIn(0.45f, 2.35f)
         val ratio = Rational((clamped * 1000f).roundToInt(), 1000)
-        val isPlaying = exoPlayer?.isPlaying == true
+        val isPlaying = showsPlaying()
         val actions = listOf(
             RemoteAction(
                 Icon.createWithResource(this, R.drawable.ic_replay_10),
@@ -5113,7 +5184,7 @@ class PlayerActivity : AppCompatActivity() {
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
             android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
                 if (p != null) {
-                    if (p.isPlaying) p.pause() else p.play()
+                    togglePlay(p)
                 }
                 return true
             }
