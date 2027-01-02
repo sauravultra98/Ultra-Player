@@ -1498,7 +1498,8 @@ class MainActivity : AppCompatActivity() {
             }
             card.elevation = 0f
         }
-        b.profileCard.setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+        // The row inside brings the padding, so the picture reaches the edges of the card.
+        b.profileCard.setPadding(0, 0, 0, 0)
         b.aboutAppCard.setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         b.aboutChangelogCard.setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         b.tvAboutBody.visibility = View.GONE
@@ -1595,8 +1596,25 @@ class MainActivity : AppCompatActivity() {
 
             heroRow.addView(avatarRing)
             heroRow.addView(rightStack)
-            b.profileCard.addView(heroRow, 0)
+            rightStack.tag = "profile_plate"
+            // The picture lies beside the row, not around it, so the glass plate can bend it without drawing itself.
+            val scene = object : android.widget.ImageView(this) {
+                // Takes the size of the card instead of giving it one.
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+                    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) MeasureSpec.getSize(heightMeasureSpec) else 0)
+            }.apply {
+                tag = "profile_scene"
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val match = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            b.profileCard.addView(android.widget.FrameLayout(this).apply {
+                addView(scene, android.widget.FrameLayout.LayoutParams(match, match))
+                // Both fill the frame, which makes it measure them again once its height is known.
+                addView(heroRow, android.widget.FrameLayout.LayoutParams(match, match))
+            }, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
+        styleProfilePlate(heroRow, aboutRadPx)
         b.btnEditProfileName.visibility = View.GONE
         b.btnOpenSettingsFromAbout.visibility = View.GONE
         b.btnPickAvatarPhoto.visibility = View.GONE
@@ -1895,6 +1913,71 @@ class MainActivity : AppCompatActivity() {
         updateResumeFab()
     }
 
+    /** Clear Lens: the first card in About gets a picture and a glass plate like the folder cards. */
+    private fun styleProfilePlate(row: View, radiusPx: Float) {
+        val d = resources.displayMetrics.density
+        val clear = prefs.clearLensEnabled
+        val scene = b.profileCard.findViewWithTag<ImageView>("profile_scene") ?: return
+        val plate = b.profileCard.findViewWithTag<View>("profile_plate") ?: return
+        val edge = (14 * d).toInt()
+        row.setPadding(edge, edge, edge, edge)
+        scene.visibility = if (clear) View.VISIBLE else View.GONE
+        if (!clear) {
+            plate.setPadding(0, 0, 0, 0)
+            plate.background = null
+            return
+        }
+        val inside = (12 * d).toInt()
+        plate.setPadding(inside, inside, inside, inside)
+        plate.background = com.sauravultra.ultramx.theme.FrostedGlassBackdropDrawable(
+            targetView = plate,
+            backdropSourceProvider = { scene },
+            cornerRadiusPx = (radiusPx - 4 * d).coerceAtLeast(10 * d),
+            tintTop = Color.TRANSPARENT,
+            tintBottom = Color.TRANSPARENT,
+            strokeColor = Color.TRANSPARENT,
+            strokeWidthPx = 0f,
+            fallbackBgColor = Color.parseColor("#3A4152"),
+            liquidGlass = true,
+            glassIntensity = prefs.playerLiquidGlassIntensityPct.coerceIn(0, 300) / 100f,
+            glassBorder = prefs.playerLiquidGlassBorderPct.coerceIn(0, 100) / 100f,
+            clearShade = 0.22f,
+            clearSoftenDp = 4f,
+            clearStill = true
+        )
+        val base = if (palette.isDark) Color.parseColor("#12151C") else Color.parseColor("#E8EDF4")
+        scene.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                ColorUtils.blendARGB(base, palette.primary, 0.75f),
+                ColorUtils.blendARGB(base, palette.primary, 0.30f),
+                ColorUtils.blendARGB(base, palette.secondary, 0.60f)
+            )
+        )
+        scene.foreground = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = radiusPx
+            setStroke((1.1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 90 else 170))
+        }
+        scene.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+            }
+        }
+        scene.clipToOutline = true
+    }
+
+    /** Puts a very soft version of the profile photo into the first card in About. Null leaves the accent colours. */
+    private fun setProfileScene(photo: android.graphics.Bitmap?) {
+        val scene = b.profileCard.findViewWithTag<ImageView>("profile_scene") ?: return
+        // Shrinking to a few pixels and letting them grow again is a blur that costs nothing.
+        scene.setImageBitmap(photo?.let {
+            val small = android.graphics.Bitmap.createScaledBitmap(it, 48, 48, true)
+            android.graphics.Bitmap.createScaledBitmap(small, 12, 12, true)
+        })
+        scene.invalidate()
+        b.profileCard.findViewWithTag<View>("profile_plate")?.invalidate()
+    }
+
     private fun applyProfileAvatar() {
         val customUri = prefs.userAvatarUri
         val idx = prefs.userAvatarIndex.coerceIn(0, avatarIcons.lastIndex)
@@ -1902,6 +1985,7 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val borderPx = (2f * d).toInt().coerceAtLeast(2)
         val borderColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 72 else 145)
+        if (customUri.isBlank()) setProfileScene(null)
         targets.forEach { iv ->
             iv.clipToOutline = true
             iv.outlineProvider = object : ViewOutlineProvider() {
@@ -1926,6 +2010,7 @@ class MainActivity : AppCompatActivity() {
                             setAntiAlias(true)
                         }
                     } else null
+                    if (iv == b.ivProfilePreview) setProfileScene(rawBmp)
                     if (iv == b.ivProfileAvatar) {
                         val pad = (3 * d).toInt()
                         iv.setPadding(pad, pad, pad, pad)
@@ -5883,12 +5968,10 @@ class MainActivity : AppCompatActivity() {
         customDialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setView(outerCard)
             .create()
-        customDialog.window?.let { window ->
-            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-            if (ThemeEngine.frostWindow(this, window, palette, prefs)) outerCard.background = null
-        }
+        customDialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         customDialog.window?.setDimAmount(0.22f)
         customDialog.show()
+        customDialog.window?.let { if (ThemeEngine.frostWindow(this, it, palette, prefs)) outerCard.background = null }
         customDialog.window?.setLayout((screen.widthPixels * 0.95f).toInt(), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         customizeDialog = customDialog
     }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.31.6
+- Fixed: holding the profile icon closed the app.
+- Player popups in Clear Lens are now dark frosted glass with white writing, so names and numbers stay readable over any video.
+- The player's Customize popup no longer blurs the whole screen. Only the popup is glass, and you see every change on the player.
+- Reset moved to the top left in the Customize and Color popups, away from Done and Close.
+- About: the first card has a soft picture of your profile photo and a glass plate like the folder cards.
+
 ## v1.31.5
 - Jumping in a video is smoother: the play button and the loading circle no longer flicker on every jump, quick skips no longer pile up, and big videos load less after each jump.
 - Jumps land closer to the place you chose, and a skip can no longer end where it began.

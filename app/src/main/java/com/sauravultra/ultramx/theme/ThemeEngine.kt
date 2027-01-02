@@ -57,7 +57,8 @@ data class ThemePalette(
 
 object ThemeEngine {
 
-    fun resolvePalette(context: Context, prefs: PreferencesManager): ThemePalette {
+    /** [forceDark] is for glass that lies over a video, where only light writing stays readable. */
+    fun resolvePalette(context: Context, prefs: PreferencesManager, forceDark: Boolean = false): ThemePalette {
         val style = prefs.designStyle
         val brightness = prefs.themeBrightness
         val accent = prefs.accentPreset
@@ -66,7 +67,7 @@ object ThemeEngine {
         val systemDark = (context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-        val isDark = when (brightness) {
+        val isDark = forceDark || when (brightness) {
             ThemeBrightness.SYSTEM -> systemDark
             ThemeBrightness.LIGHT -> false
             ThemeBrightness.DARK, ThemeBrightness.AMOLED -> true
@@ -416,11 +417,12 @@ object ThemeEngine {
 
     /**
      * Makes the dialog itself a pane of frosted glass and leaves the screen around it sharp, so changes there stay visible.
-     * Returns false when the phone cannot do that.
+     * Returns false when the phone cannot do that. Only call it once the dialog shows: Android crashes on a window without content.
      */
     fun frostWindow(context: Context, window: android.view.Window, palette: ThemePalette, prefs: com.sauravultra.ultramx.data.PreferencesManager): Boolean {
         val radius = popupBlurRadius(prefs)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || radius == 0 || !canBlurWindows(context)) return false
+        if (window.peekDecorView() == null) return false
         window.setBackgroundDrawable(frostedGradientDrawable(context, palette, 24f, elevated = true, opacityPct = popupOpacity(context, prefs)))
         window.setBackgroundBlurRadius(radius)
         return true

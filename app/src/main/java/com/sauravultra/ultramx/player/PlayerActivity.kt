@@ -487,7 +487,7 @@ class PlayerActivity : AppCompatActivity() {
                 PlayerHolder.setLoudnessBoostPercent((savedVol - 100).coerceIn(0, 100))
             }
         }
-        palette = ThemeEngine.resolvePalette(this, prefs)
+        palette = ThemeEngine.resolvePalette(this, prefs, forceDark = prefs.clearLensEnabled)
         isBackgroundPlayEnabled = prefs.backgroundPlay
         currentFilter = prefs.defaultFilterConfig
         currentAspect = prefs.savedAspectMode
@@ -1751,7 +1751,8 @@ class PlayerActivity : AppCompatActivity() {
             text = formatter(initialVal)
             textSize = 12f
             gravity = Gravity.END
-            setTextColor(palette.secondary)
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(if (prefs.clearLensEnabled) palette.textPrimary else palette.secondary)
             layoutParams = LinearLayout.LayoutParams((50 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val seek = SeekBar(this).apply {
@@ -1776,6 +1777,8 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerTheme() {
+        // In Clear Lens every popup is dark glass like the controls. Black writing got lost over the video.
+        palette = ThemeEngine.resolvePalette(this, prefs, forceDark = prefs.clearLensEnabled)
         clearLayout.setActive(prefs.clearLensEnabled)
         val glassFill = palette.surfaceGlass
         val stroke = palette.strokeColor
@@ -2028,7 +2031,7 @@ class PlayerActivity : AppCompatActivity() {
             sheet.background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    if (liquidGlass) ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 34 else 118) else popupBgColorTop,
+                    if (liquidGlass) ColorUtils.setAlphaComponent(Color.WHITE, if (prefs.clearLensEnabled) 16 else if (palette.isDark) 34 else 118) else popupBgColorTop,
                     popupBgColorBot
                 )
             ).apply {
@@ -2330,7 +2333,7 @@ class PlayerActivity : AppCompatActivity() {
             0f
         }
         val clearLens = prefs.clearLensEnabled
-        b.glSurfaceView.setClearLens(clearLens, d, if (openSheet != null) 0.72f else 0f)
+        b.glSurfaceView.setClearLens(clearLens, d, if (openSheet != null) 1f else 0f)
         b.glSurfaceView.setHudBlurRegions(
             regions, radii, count,
             // Clear Lens reads scene brightness from the blur buffer, so keep it available at any bar blur.
@@ -4005,7 +4008,7 @@ class PlayerActivity : AppCompatActivity() {
                 text = "$current$suffix"
                 textSize = 10.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(palette.primary)
+                setTextColor(if (prefs.clearLensEnabled) palette.textPrimary else palette.primary)
             }
             val btnResetOne = TextView(this).apply {
                 text = "↺"
@@ -4029,7 +4032,12 @@ class PlayerActivity : AppCompatActivity() {
                 this.max = (max - min).coerceAtLeast(1)
                 progress = (current - min).coerceIn(0, this.max)
                 splitTrack = false
-                thumb = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.seekbar_thumb_pill)
+                thumb = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setSize((18 * d).toInt(), (18 * d).toInt())
+                    setColor(Color.WHITE)
+                    setStroke((3 * d).toInt(), palette.primary)
+                }
                 progressDrawable = ThemeEngine.createProgressDrawable(
                     d, 7, palette.primary, ColorUtils.setAlphaComponent(palette.textPrimary, 56)
                 )
@@ -4173,6 +4181,7 @@ class PlayerActivity : AppCompatActivity() {
         val catNames = listOf("Bars", "Title", "Progress", "Seekbar", "Liquid", "Icons", "Play Core")
         var activeCat = prefs.playerCustomizeTab.coerceIn(0, 6)
         // Two short rows, so all names are visible without swiping and the popup can stay narrow.
+        var restyle = {}
         val catTabs = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
@@ -4472,6 +4481,7 @@ class PlayerActivity : AppCompatActivity() {
                         prefs.clearLensEnabled = on
                         syncRenderSurfaceMode()
                         applyLive()
+                        restyle()
                     })
                     addCatPair(
                         glassToggleCell,
@@ -4787,7 +4797,7 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         val sideways = resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
-        // The popup covers and blurs the player, so a small live copy shows the part the open tab changes.
+        // The popup covers part of the player, so a small live copy shows the part the open tab changes.
         val mirror = PlayerMirrorView(
             this, b.controlsOverlay,
             maxHeight = (110 * d).toInt(),
@@ -4852,9 +4862,7 @@ class PlayerActivity : AppCompatActivity() {
         dialog.setTitle(title)
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
 
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
+        fun panel(): android.graphics.drawable.Drawable {
             val bgTop = ColorUtils.setAlphaComponent(
                 if (palette.isDark) Color.parseColor("#181818") else Color.parseColor("#FFFFFF"),
                 if (palette.isDark) 196 else 212
@@ -4863,31 +4871,32 @@ class PlayerActivity : AppCompatActivity() {
                 if (palette.isDark) Color.parseColor("#101010") else Color.parseColor("#F5F5F5"),
                 if (palette.isDark) 180 else 196
             )
-            background = android.graphics.drawable.GradientDrawable(
+            return android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(bgTop, bgBot)
             ).apply {
                 cornerRadius = 24f * d
                 setStroke(1, ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 58 else 110))
             }
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
+            background = panel()
             elevation = 6f * d
         }
 
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        buttons.addView(TextView(this).apply {
-            text = "↺"
+        // Top left, far from Done, so it is not hit by accident.
+        val resetAll = TextView(this).apply {
+            text = if (sideways) "↺  Reset" else "↺"
             contentDescription = "Reset all"
-            textSize = 14f
+            textSize = if (sideways) 12f else 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-            setTextColor(palette.primary)
             val sz = (31 * d).toInt()
-            layoutParams = LinearLayout.LayoutParams(sz, sz).apply { bottomMargin = (4 * d).toInt() }
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ColorUtils.setAlphaComponent(palette.primary, 28))
-                setStroke(1, ColorUtils.setAlphaComponent(palette.primary, 96))
-            }
+            layoutParams = LinearLayout.LayoutParams(if (sideways) LinearLayout.LayoutParams.WRAP_CONTENT else sz, sz)
+            if (sideways) setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
             setOnClickListener {
                 prefs.playerSeekWidthPct = 88
                 prefs.playerTopBarWidthPct = 88
@@ -4921,7 +4930,16 @@ class PlayerActivity : AppCompatActivity() {
                 buildCat(activeCat)
                 applyLive()
             }
-        })
+        }
+        fun styleReset() {
+            resetAll.setTextColor(palette.textPrimary)
+            resetAll.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 99f * d
+                setColor(ColorUtils.setAlphaComponent(palette.textPrimary, 26))
+                setStroke(1, ColorUtils.setAlphaComponent(palette.textPrimary, 70))
+            }
+        }
+        styleReset()
         buttons.addView(TextView(this).apply {
             text = "✓"
             contentDescription = "Done"
@@ -4943,6 +4961,10 @@ class PlayerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             addView(catTabs, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (8 * d).toInt() })
             addView(buttons)
+            if (!sideways) addView(resetAll, 0, LinearLayout.LayoutParams((31 * d).toInt(), (31 * d).toInt()).apply {
+                gravity = Gravity.TOP
+                marginEnd = (8 * d).toInt()
+            })
         }
 
         fun addControls(to: LinearLayout) {
@@ -4959,7 +4981,14 @@ class PlayerActivity : AppCompatActivity() {
             }
             card.orientation = LinearLayout.HORIZONTAL
             card.gravity = Gravity.CENTER_VERTICAL
-            card.addView(mirror, LinearLayout.LayoutParams((160 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (12 * d).toInt() })
+            card.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(resetAll)
+                addView(mirror, LinearLayout.LayoutParams((160 * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * d).toInt() })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.TOP
+                marginEnd = (12 * d).toInt()
+            })
             card.addView(controls, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
             card.addView(mirror, LinearLayout.LayoutParams(
@@ -4975,10 +5004,30 @@ class PlayerActivity : AppCompatActivity() {
         setControlsVisible(true)
         handler.removeCallbacks(hideControlsRunnable)
         dialog.setOnDismissListener { if (isControlsVisible) scheduleHideControls() }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dialog.window?.let { ThemeEngine.blurBehind(it, prefs) }
-        }
+        dialog.window?.setDimAmount(0.16f)
         dialog.show()
+        // Only the popup is frosted. The player around it stays sharp, so every change shows there too.
+        fun frost() {
+            val window = dialog.window ?: return
+            if (ThemeEngine.frostWindow(this, window, palette, prefs)) {
+                card.background = null
+            } else {
+                ThemeEngine.blurBehind(window, prefs)
+                card.background = panel()
+            }
+        }
+        frost()
+        // Switching Clear Lens can swap dark and light writing, so the open popup follows.
+        restyle = {
+            val wasDark = palette.isDark
+            applyPlayerTheme()
+            if (palette.isDark != wasDark) {
+                frost()
+                styleReset()
+                styleCatTabs(activeCat)
+                handler.post { if (dialog.isShowing) buildCat(activeCat) }
+            }
+        }
         dialog.window?.setLayout(
             if (sideways) (resources.displayMetrics.widthPixels * 0.94f).toInt().coerceAtMost((580 * d).toInt())
             else (resources.displayMetrics.widthPixels * 0.92f).toInt().coerceAtMost((560 * d).toInt()),
